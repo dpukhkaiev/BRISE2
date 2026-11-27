@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 import { visualizer } from 'rollup-plugin-visualizer'
@@ -55,6 +55,8 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'jsdom',
+          // the browser tests run in Playwright (playwright.config.ts)
+          exclude: [...configDefaults.exclude, 'e2e/**'],
           setupFiles: ['./src/tests/setup/resizeObserver.ts']
         }
       }
