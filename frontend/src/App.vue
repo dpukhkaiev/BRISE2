@@ -233,6 +233,7 @@ watch(
             value="charts"
             prepend-icon="mdi-menu-down"
             density="compact"
+            aria-label="Visible charts"
           />
         </template>
         <v-list
