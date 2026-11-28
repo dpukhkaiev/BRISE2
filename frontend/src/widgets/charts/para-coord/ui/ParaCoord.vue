@@ -48,6 +48,7 @@ useChartRender({
 <template>
   <div
     ref="paraCoord"
+    data-testid="region-plot"
     style="min-height: 450px"
   />
 </template>

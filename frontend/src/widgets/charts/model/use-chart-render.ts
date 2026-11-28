@@ -8,7 +8,8 @@ export const CLIENT_REDRAW_INTERVAL_MS = 250
 export const PLOT_REQUEST_INTERVAL_MS = 2000
 // a chart counts as in view this far above and below the viewport: under half a panel (Plotly's default height is 450 px),
 // so that a panel is drawn just before it is visible while few panels are in range, each holding 3 WebGL contexts
-const IN_VIEW_MARGIN = '200px 0px'
+export const IN_VIEW_MARGIN_PX = 200
+const IN_VIEW_MARGIN = `${IN_VIEW_MARGIN_PX}px 0px`
 
 interface ChartRender {
     // the chart's element
