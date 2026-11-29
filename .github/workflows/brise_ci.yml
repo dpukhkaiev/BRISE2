@@ -44,6 +44,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/main_node/coverage-data"
           echo "COV_ARGS=--cov=. --cov-report=" >> "$GITHUB_ENV"
+          echo "COVERAGE_CORE=sysmon" >> "$GITHUB_ENV"
           echo "COVERAGE_FILE=$GITHUB_WORKSPACE/main_node/coverage-data/unit" >> "$GITHUB_ENV"
 
       - name: Phase 1 - Unit tests
@@ -92,6 +93,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/main_node/coverage-data"
           echo "COV_ARGS=--cov=. --cov-report=" >> "$GITHUB_ENV"
+          echo "COVERAGE_CORE=sysmon" >> "$GITHUB_ENV"
           echo "COVERAGE_FILE=$GITHUB_WORKSPACE/main_node/coverage-data/shard-${{ matrix.shard }}" >> "$GITHUB_ENV"
 
       - name: Phase 2 - Integration tests (shard ${{ matrix.shard }})
