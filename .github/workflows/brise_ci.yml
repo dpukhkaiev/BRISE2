@@ -10,47 +10,26 @@ on:
     branches: [ master, develop ]
 
 jobs:
-  docker-build:
+  # lint and Phase 1
+  main-node-unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Set Up Docker Compose
+      - name: Set up the BRISE environment
+        uses: ./.github/actions/setup-brise-env
+
+      - name: Start the test database
         run: |
           sudo apt-get update
           sudo apt-get install -y docker-compose
-
-      - name: Set environmental variables
-        shell: bash -el {0}
-        run: |
-          test_vars=$(cat deployment_settings/CITestDeployment.json | jq -r 'to_entries | map("\(.key)=\(.value|tostring)") | .[]')
-          echo "$test_vars" >> $GITHUB_ENV
-          echo $GITHUB_ENV
-
-      - name: Start Services with Docker Compose
-        run: |
           ./brise.sh up -m test
           docker ps
-          export REAL_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' mongo-db-test)
-          echo "BRISE_DATABASE_HOST=$REAL_IP" >> $GITHUB_ENV
-      # Setup Python
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: 3.12
-      # Set up Miniconda
-      - name: Set up Miniconda
-        uses: conda-incubator/setup-miniconda@v4
-        with:
-          activate-environment: brise-261
-          environment-file: ./main_node/environment.yml
-          python-version: 3.12
-          miniconda-version: "latest"
-          auto-update-conda: true
-          auto-activate-base: false
+          echo "BRISE_DATABASE_HOST=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' mongo-db-test)" >> "$GITHUB_ENV"
+
       - name: Lint with flake8
         shell: bash -el {0}
         run: |
@@ -59,19 +38,109 @@ jobs:
           # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
           flake8 . --count --exit-zero --max-complexity=50 --max-line-length=300 --statistics
 
-      - name: Test with pytest (original BRISE tests)
-        shell: bash -el {0}
+      # coverage only on push: badge.yml, its only reader, skips the runs of pull requests
+      - name: Collect coverage (push only)
+        if: github.event_name == 'push'
         run: |
-          cd main_node
-          pytest --ignore=test_gen_approach --cov=. --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?
-          if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
+          mkdir -p "$GITHUB_WORKSPACE/main_node/coverage-data"
+          echo "COV_ARGS=--cov=. --cov-report=" >> "$GITHUB_ENV"
+          echo "COVERAGE_FILE=$GITHUB_WORKSPACE/main_node/coverage-data/unit" >> "$GITHUB_ENV"
 
-      - name: Phase 2 - Integration tests (new Test Generation Approach)
+      - name: Phase 1 - Unit tests
         shell: bash -el {0}
         run: |
           cd main_node
-          pytest test_gen_approach/integration_tests/ --cov=. --cov-append --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
-          if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
+          # COV_ARGS is empty or two options: it is split on purpose
+          # shellcheck disable=SC2086
+          pytest --ignore=test_gen_approach -v --durations=20 -o faulthandler_timeout=900 $COV_ARGS
+
+      - name: Upload the coverage data
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data-unit
+          path: main_node/coverage-data/
+          if-no-files-found: error
+
+  # Phase 2, split into shards (main_node/tools/pytest_shards.py): every leg runs one with a database of its own
+  main-node-integration:
+    name: main-node-integration (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Set up the BRISE environment
+        uses: ./.github/actions/setup-brise-env
+
+      - name: Start the test database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y docker-compose
+          ./brise.sh up -m test
+          docker ps
+          echo "BRISE_DATABASE_HOST=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' mongo-db-test)" >> "$GITHUB_ENV"
+
+      - name: Collect coverage (push only)
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/main_node/coverage-data"
+          echo "COV_ARGS=--cov=. --cov-report=" >> "$GITHUB_ENV"
+          echo "COVERAGE_FILE=$GITHUB_WORKSPACE/main_node/coverage-data/shard-${{ matrix.shard }}" >> "$GITHUB_ENV"
+
+      - name: Phase 2 - Integration tests (shard ${{ matrix.shard }})
+        timeout-minutes: 150
+        shell: bash -el {0}
+        run: |
+          cd main_node
+          # COV_ARGS is empty or two options: it is split on purpose
+          # shellcheck disable=SC2086
+          pytest test_gen_approach/integration_tests/ --num-shards ${{ strategy.job-total }} --shard-id ${{ matrix.shard }} \
+            -v --durations=20 -o faulthandler_timeout=900 $COV_ARGS
+
+      - name: Upload the coverage data
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data-shard-${{ matrix.shard }}
+          path: main_node/coverage-data/
+          if-no-files-found: error
+
+  # combines the coverage of Phase 1 and all shards of Phase 2 into the report badge.yml reads
+  coverage:
+    if: github.event_name == 'push'
+    needs: [main-node-unit, main-node-integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      # the conda environment provides the same coverage version that wrote the data
+      - name: Set up the BRISE environment
+        uses: ./.github/actions/setup-brise-env
+
+      - name: Download the coverage data
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-data-*
+          path: main_node/coverage-data
+          merge-multiple: true
+
+      - name: Combine the coverage data
+        shell: bash -el {0}
+        run: |
+          cd main_node
+          coverage combine coverage-data/*
+          coverage xml -o coverage.xml
+          coverage report
 
       # (Optional) Print coverage percentage
       - name: Extract coverage %

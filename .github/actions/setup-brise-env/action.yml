@@ -1,0 +1,39 @@
+name: Set up the BRISE environment
+description: >
+  Exports the CI deployment settings into the job's environment and provides the activated brise-261 conda
+  environment, restored from a cache keyed on main_node/environment.yml when possible.
+
+runs:
+  using: composite
+  steps:
+    - name: Export the CI deployment settings
+      shell: bash
+      run: jq -r 'to_entries | map("\(.key)=\(.value|tostring)") | .[]' deployment_settings/CITestDeployment.json >> "$GITHUB_ENV"
+
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: 3.12
+
+    # creates an empty brise-261; the cache below restores the full one over it, or the last step fills it
+    - name: Set up Miniconda
+      uses: conda-incubator/setup-miniconda@v4
+      with:
+        activate-environment: brise-261
+        python-version: 3.12
+        miniconda-version: "latest"
+        auto-update-conda: true
+        auto-activate-base: false
+
+    # unpinned packages keep the versions of the day the cache was built, until environment.yml changes
+    - name: Cache the conda environment
+      id: conda-cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.CONDA }}/envs
+        key: conda-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('main_node/environment.yml') }}
+
+    - name: Install the conda environment
+      if: steps.conda-cache.outputs.cache-hit != 'true'
+      shell: bash -el {0}
+      run: conda env update -n brise-261 -f main_node/environment.yml
