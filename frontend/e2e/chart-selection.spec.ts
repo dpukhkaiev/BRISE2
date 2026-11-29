@@ -13,16 +13,18 @@ const CHARTS: { plot: PlotName, name: string, block: string }[] = [
     { plot: 'EDFPlot', name: 'EDF Plot', block: 'chart-block--edf' },
     { plot: 'Heatmap', name: 'Heatmap', block: 'chart-block--heatmap' },
     // never selected here: these three are computed by main-node over the plot RPC, which the fake backend does not
-    // answer, and the Heatmap needs a search space of nominal and ordinal parameters only, which hh_experiment is not
-    // (it comes with the EnergyExperiment fixture)
+    // answer
     { plot: 'HyperparameterImportances', name: 'Hyperparameter Importances', block: 'chart-block--hyp-imp' },
     { plot: 'ContourPlot', name: 'Contour Plot', block: 'chart-block--contour' },
     { plot: 'ParetoFront', name: 'Pareto Front', block: 'chart-block--pareto' }
 ]
 
-const SELECTIONS: PlotName[][] = [
-    ['OptimizationHistory', 'ParallelCoordinates', 'RankPlot'],
-    ['SlicePlot', 'EDFPlot']
+// the experiment each selection runs: hh_experiment is hierarchical, EnergyExperiment flat, and the Heatmap needs a
+// search space of nominal and ordinal parameters only, which hh_experiment is not
+const SELECTIONS: { fixture: string, plots: PlotName[] }[] = [
+    { fixture: 'hh_experiment', plots: ['OptimizationHistory', 'ParallelCoordinates', 'RankPlot'] },
+    { fixture: 'hh_experiment', plots: ['SlicePlot', 'EDFPlot'] },
+    { fixture: 'EnergyExperiment', plots: ['Heatmap', 'RankPlot', 'SlicePlot', 'ParallelCoordinates'] }
 ]
 
 const namesOf = (plots: PlotName[]) => CHARTS.filter(chart => plots.includes(chart.plot)).map(chart => chart.name)
@@ -51,10 +53,10 @@ async function expectBlocks(page: Page, selected: PlotName[], shown: PlotName[] 
     }
 }
 
-for (const plots of SELECTIONS) {
-    test(`a description selecting ${namesOf(plots).join(', ')} shows exactly those charts`, async ({ page }) => {
+for (const { fixture, plots } of SELECTIONS) {
+    test(`${fixture}: a description selecting ${namesOf(plots).join(', ')} shows exactly those charts`, async ({ page }) => {
         const backend = await FakeBackend.attach(page)
-        await runExperiment(page, backend, readFixture('hh_experiment'), plots)
+        await runExperiment(page, backend, readFixture(fixture), plots)
 
         await expectBlocks(page, plots)
 

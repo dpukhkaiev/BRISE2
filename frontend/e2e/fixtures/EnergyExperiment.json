@@ -1,0 +1,517 @@
+{
+ "source": "Resources/EnergyExperiment/EnergyExperiment.json",
+ "description_event": {
+  "experiment_description": {
+   "Context": {
+    "TaskConfiguration": {
+     "TaskName": "energy_consumption",
+     "MaxTimeToRunTask": 10,
+     "TimeUnit": "seconds",
+     "Scenario": {
+      "ws_file": "search_space_96/Radix-500mio_full.csv"
+     },
+     "Objectives": {
+      "energy": {
+       "Name": "energy",
+       "DataType": "float",
+       "Minimization": true,
+       "MinExpectedValue": 0,
+       "MaxExpectedValue": Infinity
+      }
+     }
+    }
+   },
+   "ConfigurationSelection": {
+    "SamplingStrategy": {
+     "Sobol": {
+      "Seed": 1,
+      "Type": "sobol"
+     }
+    },
+    "Predictor": {
+     "WindowSize": 1.0,
+     "Model": {
+      "Surrogate": {
+       "ConfigurationTransformers": {
+        "OrdinalTransformer": {
+         "SklearnOrdinalEncoder": {
+          "Type": "sklearn_ordinal_transformer",
+          "Class": "sklearn.OrdinalEncoder"
+         }
+        }
+       },
+       "Instance": {
+        "LinearRegression": {
+         "MultiObjective": false,
+         "Type": "sklearn_model_wrapper",
+         "Class": "sklearn.linear_model.LinearRegression"
+        }
+       }
+      },
+      "Optimizer": {
+       "Instance": {
+        "RandomSearch": {
+         "SamplingSize": 96,
+         "MultiObjective": true,
+         "Type": "random_search"
+        }
+       }
+      },
+      "Validator": {
+       "ExternalValidator": {
+        "EnergyValidator": {
+         "Type": "energy_validator"
+        }
+       }
+      },
+      "CandidateSelector": {
+       "BestMultiPointProposal": {
+        "NumberOfPoints": 1,
+        "Type": "best_multi_point"
+       }
+      }
+     }
+    }
+   },
+   "RepetitionManager": {
+    "MaxFailedTasksPerConfiguration": 1,
+    "Instance": {
+     "AcceptableErrorBased": {
+      "MinTasksPerConfiguration": 2,
+      "MaxTasksPerConfiguration": 10,
+      "BaseAcceptableError": 5.0,
+      "ConfidenceLevel": 0.95,
+      "Type": "acceptable_error_based",
+      "ExperimentAware": {
+       "MaxAcceptableError": 50.0,
+       "RatioMax": 10.0,
+       "MinTasksPerUnderperformingConfiguration": 1
+      }
+     }
+    }
+   },
+   "StopCondition": {
+    "Instance": {
+     "GuaranteedSC": {
+      "Type": "guaranteed",
+      "Name": "G"
+     },
+     "QuantityBasedSC": {
+      "Parameters": {
+       "MaxConfigs": 15
+      },
+      "Type": "quantity_based",
+      "Name": "Q"
+     },
+     "ValidationBasedSC": {
+      "Type": "validation_based",
+      "Name": "V"
+     }
+    },
+    "StopConditionTriggerLogic": {
+     "Expression": "G and Q and V",
+     "InspectionParameters": {
+      "RepetitionPeriod": 1,
+      "TimeUnit": "seconds"
+     }
+    }
+   },
+   "DistributionMode": {
+    "HybridDistribution": {
+     "BatchSize": 5,
+     "InitialTimeoutInSeconds": 5.0,
+     "Type": "hybrid_distribution"
+    }
+   },
+   "PlotSelection": {
+    "Plot": {
+     "OptimizationHistory": {},
+     "ParallelCoordinates": {},
+     "RankPlot": {},
+     "HyperparameterImportances": {},
+     "SlicePlot": {},
+     "ContourPlot": {},
+     "EDFPlot": {},
+     "Heatmap": {}
+    }
+   }
+  },
+  "regions": [
+   {
+    "ActivationCategory": "root",
+    "Parameters": [
+     {
+      "Name": "Context.SearchSpace.frequency",
+      "Type": "OrdinalHyperparameter",
+      "Level": 0,
+      "Categories": [
+       "Context.SearchSpace.frequency.twelve_hundred_hertz",
+       "Context.SearchSpace.frequency.thirteen_hundred_hertz",
+       "Context.SearchSpace.frequency.fourteen_hundred_hertz",
+       "Context.SearchSpace.frequency.sixteen_hundred_hertz",
+       "Context.SearchSpace.frequency.seventeen_hundred_hertz",
+       "Context.SearchSpace.frequency.eighteen_hundred_hertz",
+       "Context.SearchSpace.frequency.nineteen_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_three_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_four_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_five_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_seven_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_eight_hundred_hertz",
+       "Context.SearchSpace.frequency.twenty_nine_hundred_hertz",
+       "Context.SearchSpace.frequency.turbo"
+      ],
+      "Inactive": "inactive"
+     },
+     {
+      "Name": "Context.SearchSpace.threads",
+      "Type": "OrdinalHyperparameter",
+      "Level": 0,
+      "Categories": [
+       "Context.SearchSpace.threads.one",
+       "Context.SearchSpace.threads.two",
+       "Context.SearchSpace.threads.four",
+       "Context.SearchSpace.threads.eight",
+       "Context.SearchSpace.threads.sixteen",
+       "Context.SearchSpace.threads.thirty_two"
+      ],
+      "Inactive": "inactive"
+     }
+    ]
+   }
+  ]
+ },
+ "new_events": [
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.fourteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 76.3774618976614
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.seventeen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
+    },
+    "results": {
+     "energy": 44.949106478873816
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_four_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
+    },
+    "results": {
+     "energy": 9.385958677423488
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twelve_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 43.27670679050534
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_seven_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.one"
+    },
+    "results": {
+     "energy": 44.538719405480144
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_five_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
+    },
+    "results": {
+     "energy": 94.52706955539223
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_nine_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.one"
+    },
+    "results": {
+     "energy": 2.54458609934608
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 38.12042376882124
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.sixteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
+    },
+    "results": {
+     "energy": 2.9040787574867943
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.sixteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
+    },
+    "results": {
+     "energy": 49.581224138185064
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.sixteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
+    },
+    "results": {
+     "energy": 21.87810373376886
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
+    },
+    "results": {
+     "energy": 2.1489705265908876
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_eight_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.eight"
+    },
+    "results": {
+     "energy": 64.22943629324456
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.fourteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 85.99465287952899
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.thirteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
+    },
+    "results": {
+     "energy": 72.14844075832684
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_five_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 42.21069999614152
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_eight_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
+    },
+    "results": {
+     "energy": 30.336851093291763
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_three_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 84.61974184283127
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.eight"
+    },
+    "results": {
+     "energy": 3.4525830151341586
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.sixteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
+    },
+    "results": {
+     "energy": 41.431399930077426
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.fourteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.eight"
+    },
+    "results": {
+     "energy": 70.30407620656315
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_four_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
+    },
+    "results": {
+     "energy": 43.89616300445631
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
+    },
+    "results": {
+     "energy": 52.09384176131452
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.nineteen_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
+    },
+    "results": {
+     "energy": 2.9574963966907064
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twelve_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
+    },
+    "results": {
+     "energy": 98.3187717309674
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_three_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
+    },
+    "results": {
+     "energy": 17.034919685568127
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 77.05231398308005
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 23.217612806301457
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
+    },
+    "results": {
+     "energy": 57.77948078012031
+    }
+   }
+  ],
+  [
+   {
+    "configurations": {
+     "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_hundred_hertz",
+     "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
+    },
+    "results": {
+     "energy": 54.79963094662489
+    }
+   }
+  ]
+ ]
+}

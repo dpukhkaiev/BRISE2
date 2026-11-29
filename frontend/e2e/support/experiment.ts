@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import type { ExperimentDescription, SearchSpaceRegion } from '@/entities/experiment/model/experiment.model'
+import { parseJsonWithInfinity } from '@/shared/lib/parseJsonWithInfinity'
 import { stringifyWithInfinity } from '@/shared/lib/stringifyWithInfinity'
 import type { FakeBackend } from './fake-backend'
 
@@ -15,8 +16,9 @@ export interface Fixture {
     new_events: unknown[]
 }
 
+// the fixture holds what Python writes, as main-node sends it: an unbounded objective's boundary is a bare `Infinity`
 export function readFixture(name: string): Fixture {
-    return JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
+    return parseJsonWithInfinity(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
 }
 
 // the names of PlotSelection.Plot in the product configuration, one per chart of the app
