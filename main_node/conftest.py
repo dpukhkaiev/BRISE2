@@ -3,6 +3,8 @@ import json
 
 from tools.initial_config import load_experiment_setup
 
+pytest_plugins = ["tools.pytest_shards"]
+
 
 # The configuration fixtures below are used only for their 'Result': tests assign it to the configurations that
 # the code under test proposes. 'Params' is masked (None) on purpose, so that a test which starts to depend on it fails
