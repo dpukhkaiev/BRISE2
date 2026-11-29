@@ -50,5 +50,6 @@ useChartRender({
 <template>
   <div
     ref="rank"
+    data-testid="region-plot"
   />
 </template>

@@ -60,7 +60,10 @@ useChartRender({
 
 <template>
   <div>
-    <div ref="map" />
+    <div
+      ref="map"
+      data-testid="region-plot"
+    />
     <select
       v-model="theme.color"
     >

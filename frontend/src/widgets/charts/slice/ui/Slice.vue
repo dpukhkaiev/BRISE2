@@ -48,5 +48,6 @@ useChartRender({
 <template>
   <div
     ref="slice"
+    data-testid="region-plot"
   />
 </template>

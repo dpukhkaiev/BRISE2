@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { FakeBackend } from './support/fake-backend'
 import { readFixture, runExperiment } from './support/experiment'
-import type { PlotName } from './support/experiment'
+import type { Fixture, PlotName } from './support/experiment'
+import { regionLabel } from '@/entities/experiment/lib/regions'
+import { isAxisParameter, isCategoricalAxisParameter } from '@/entities/experiment/lib/search-space'
 
 // every chart of the app: its name in PlotSelection, its name in the "Visible charts" menu and its block's class
 const CHARTS: { plot: PlotName, name: string, block: string }[] = [
@@ -25,6 +27,17 @@ const SELECTIONS: { fixture: string, plots: PlotName[] }[] = [
     { fixture: 'hh_experiment', plots: ['OptimizationHistory', 'ParallelCoordinates', 'RankPlot'] },
     { fixture: 'hh_experiment', plots: ['SlicePlot', 'EDFPlot'] },
     { fixture: 'EnergyExperiment', plots: ['Heatmap', 'RankPlot', 'SlicePlot', 'ParallelCoordinates'] }
+]
+
+// the charts that draw a panel per region. A chart with `axis` plots a region with at least two parameters that
+// pass it and shows `message` in the others (the panels' rules: the app's own parameter filters, the threshold of two
+// restated from the panels); the others plot every region. The Heatmap has no `message`: no fixture has a region it
+// cannot plot, so its message would never appear
+const REGION_CHARTS: { plot: PlotName, axis?: typeof isAxisParameter, message?: string }[] = [
+    { plot: 'ParallelCoordinates' },
+    { plot: 'SlicePlot' },
+    { plot: 'RankPlot', axis: isAxisParameter, message: 'Not enough parameters' },
+    { plot: 'Heatmap', axis: isCategoricalAxisParameter }
 ]
 
 const namesOf = (plots: PlotName[]) => CHARTS.filter(chart => plots.includes(chart.plot)).map(chart => chart.name)
@@ -53,12 +66,37 @@ async function expectBlocks(page: Page, selected: PlotName[], shown: PlotName[] 
     }
 }
 
+// the panels of the selected region charts follow the experiment's regions (App.vue's loops): a plot in each region
+// that has enough parameters, and the message in the others; a title per region, in order, when there is more than
+// one. The plots are asserted first: they wait for the panels, so the absences (no title, no message), which pass at
+// once, are not checked before the panels have rendered.
+async function expectRegionPanels(page: Page, fixture: Fixture, plots: PlotName[]) {
+    const regions = fixture.description_event.regions
+    for (const chart of REGION_CHARTS.filter(chart => plots.includes(chart.plot))) {
+        const { name, block: blockClass } = CHARTS.find(entry => entry.plot === chart.plot)!
+        const block = page.locator(`.${blockClass}`)
+        const { axis } = chart
+        const plotted = regions.filter(region => !axis || region.Parameters.filter(axis).length >= 2).length
+        await expect(block.getByTestId('region-plot'), `${name} plots`).toHaveCount(plotted)
+        if (chart.message) {
+            await expect(block.getByText(chart.message), `${name} messages`).toHaveCount(regions.length - plotted)
+        }
+        if (regions.length > 1) {
+            await expect(block.locator('.region-title'), `${name} titles`).toHaveText(regions.map(regionLabel))
+        } else {
+            await expect(block.locator('.region-title'), `${name} has no title`).toHaveCount(0)
+        }
+    }
+}
+
 for (const { fixture, plots } of SELECTIONS) {
-    test(`${fixture}: a description selecting ${namesOf(plots).join(', ')} shows exactly those charts`, async ({ page }) => {
+    test(`${fixture}: a description selecting ${namesOf(plots).join(', ')} shows exactly those charts, with a panel per region`, async ({ page }) => {
         const backend = await FakeBackend.attach(page)
-        await runExperiment(page, backend, readFixture(fixture), plots)
+        const experiment = readFixture(fixture)
+        await runExperiment(page, backend, experiment, plots)
 
         await expectBlocks(page, plots)
+        await expectRegionPanels(page, experiment, plots)
 
         // the menu lists exactly the selected charts, all checked
         const menu = await openMenu(page)
