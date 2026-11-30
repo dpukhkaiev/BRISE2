@@ -251,29 +251,33 @@ class PlotConsumerThread(Thread):
 
     # call plot_service.PlotService
     def plot_callback(self, ch, method, props, body):
-        request = json.loads(body)
-
-        plot = request["plot"]
+        plot = None
         try:
+            request = json.loads(body)
+            plot = request["plot"]
             handler = self.plot_handlers[plot]
             # the experiment is kept after it has finished, so its plots can still be requested; there is none before
             # the first start, which fails the handler and replies with the empty result
             result = handler(request["payload"], self.consumer_thread.MAIN_THREAD.experiment)
         except Exception:
-            # A bad plot request must not take down this consumer thread. Reply with the same "no data" shape each
-            # chart already renders as empty, so the frontend's promise still resolves.
+            # A bad plot request, whatever is wrong with it, must not take down this consumer thread. Reply with the
+            # same "no data" shape each chart already renders as empty, so the frontend's promise still resolves; a
+            # request whose plot cannot be read gets the empty shape of an unknown plot.
             self.logger.exception(f"plot_callback failed for plot '{plot}'")
-            result = EMPTY_PLOT_RESULTS.get(plot, {})
+            result = EMPTY_PLOT_RESULTS.get(plot, {}) if isinstance(plot, str) else {}
 
-        # RPC reply
-        ch.basic_publish(
-            exchange="",
-            routing_key=props.reply_to,
-            properties=pika.BasicProperties(
-                correlation_id=props.correlation_id
-            ),
-            body=json.dumps(result)
-        )
+        # RPC reply, to a request that says where to send it
+        if props.reply_to:
+            ch.basic_publish(
+                exchange="",
+                routing_key=props.reply_to,
+                properties=pika.BasicProperties(
+                    correlation_id=props.correlation_id
+                ),
+                body=json.dumps(result)
+            )
+        else:
+            self.logger.warning(f"plot request for plot '{plot}' has no reply_to: dropped")
 
         ch.basic_ack(method.delivery_tag)
 
