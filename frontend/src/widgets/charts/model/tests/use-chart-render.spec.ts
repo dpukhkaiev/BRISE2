@@ -49,6 +49,7 @@ describe('useChartRender', () => {
 
     afterEach(() => {
         vi.useRealTimers()
+        vi.restoreAllMocks()
         uninstallIntersectionObserver()
     })
 
@@ -207,6 +208,58 @@ describe('useChartRender', () => {
         await flushPromises()
 
         expect(drawing).toHaveBeenCalledTimes(2)
+    })
+
+    it('logs a drawing that fails, leaves the chart as it is, and draws on its next change', async () => {
+        const error = new Error('drawing failed')
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+        let failed = false
+        const { drawing } = mountChart(() => {
+            if (!failed) {
+                failed = true
+                return Promise.reject(error)
+            }
+            seen.push(data.value)
+        })
+        await flushPromises()
+
+        expect(logged).toHaveBeenCalledWith(error)
+        expect(plotly.value.purge).not.toHaveBeenCalled()
+
+        // no retry of its own: the chart waits for a change
+        vi.advanceTimersByTime(4 * INTERVAL_MS)
+        await flushPromises()
+        expect(drawing).toHaveBeenCalledTimes(1)
+
+        data.value = 1
+        await flushPromises()
+
+        expect(drawing).toHaveBeenCalledTimes(2)
+        expect(seen).toEqual([1])
+    })
+
+    it('draws again at once, with the latest data, when a drawing fails after its data changed', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        let failFirstDrawing = () => {}
+        let first = true
+        const { drawing } = mountChart(() => {
+            if (first) {
+                first = false
+                return new Promise<void>((_, reject) => { failFirstDrawing = () => reject(new Error('drawing failed')) })
+            }
+            seen.push(data.value)
+        })
+        await flushPromises()
+        vi.advanceTimersByTime(4 * INTERVAL_MS)
+        data.value = 1
+        await flushPromises()
+        expect(drawing).toHaveBeenCalledTimes(1)
+
+        failFirstDrawing()
+        await flushPromises()
+
+        expect(drawing).toHaveBeenCalledTimes(2)
+        expect(seen).toEqual([1])
     })
 
     it('draws nothing after unmount, a pending drawing included, and purges its element', async () => {
@@ -563,7 +616,6 @@ describe('useChartRender', () => {
             data.value = 1
             await flushPromises()
             expect(drawing).toHaveBeenCalledTimes(2)
-            logged.mockRestore()
         })
 
         it('stops observing when it is unmounted', async () => {

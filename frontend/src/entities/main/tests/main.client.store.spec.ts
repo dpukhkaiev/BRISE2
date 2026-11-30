@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { of } from 'rxjs';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { NEVER, isObservable, of } from 'rxjs';
 import { parseJsonWithInfinity } from '@/shared/lib';
 
 //  registry using vi.hoisted so Vitest has time to prepare it before the mocks run
@@ -15,7 +15,8 @@ vi.mock('@stomp/rx-stomp', () => {
         rpc: vi.fn().mockImplementation(({ destination, body, headers }) => {
           if (eventCallbacks[destination]) {
             const simulatedResponse = eventCallbacks[destination](body, headers);
-            return of(simulatedResponse);
+            // a queue that answers with an Observable decides itself when its reply comes (NEVER: it does not)
+            return isObservable(simulatedResponse) ? simulatedResponse : of(simulatedResponse);
           }
           return of({ body: '{}' });
         }),
@@ -28,7 +29,7 @@ vi.mock('@stomp/rx-stomp', () => {
 vi.mock('@/shared/api/stomp.client', () => ({ stompClient: {} }));
 
 // import main.client.store below the hoisting setup
-import { startMain, getMainStatus, stopMain, downloadDump, calculatePlot } from '@/entities/main/api/main.client.store';
+import { startMain, getMainStatus, stopMain, downloadDump, calculatePlot, PLOT_REPLY_TIMEOUT_MS } from '@/entities/main/api/main.client.store';
 
 describe('MainClientApi - Full Test Suite', () => {
   
@@ -37,6 +38,10 @@ describe('MainClientApi - Full Test Suite', () => {
     for (const key in eventCallbacks) {
       delete eventCallbacks[key];
     }
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   // getMainStatus
@@ -203,5 +208,25 @@ describe('MainClientApi - Full Test Suite', () => {
     expect(result.contour.MinExpectedValue).toBe(-Infinity);
     expect(result.contour.MaxExpectedValue).toBe(Infinity);
     expect(result.contour.result).toBeNaN();
+  });
+
+  // calculatePlot without a reply
+  it('should reject a plot request that gets no reply, naming its plot, once the reply timeout has passed', async () => {
+    vi.useFakeTimers();
+    eventCallbacks['/queue/main_plot_queue'] = () => NEVER;
+
+    let state = 'pending';
+    let failure: Error | undefined;
+    calculatePlot('contour', { objective: 'runtime' }).then(
+      () => { state = 'resolved'; },
+      (error: Error) => { state = 'rejected'; failure = error; }
+    );
+
+    await vi.advanceTimersByTimeAsync(PLOT_REPLY_TIMEOUT_MS - 1);
+    expect(state).toBe('pending');
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(state).toBe('rejected');
+    expect(failure?.message).toContain('contour');
   });
 });

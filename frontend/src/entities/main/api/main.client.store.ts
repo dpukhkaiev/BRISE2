@@ -1,6 +1,6 @@
 import { stompClient } from '../../../shared/api/stomp.client'
 import { RxStompRPC } from '@stomp/rx-stomp'
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, throwError, timeout } from 'rxjs';
 import { parseJsonWithInfinity, stringifyWithInfinity } from '../../../shared/lib'
 
 // return a promise
@@ -44,11 +44,19 @@ export async function downloadDump(format = 'pkl'): Promise<any> {
     return object
 }
 
+// a plot request that has no reply by the timeout is rejected
+export const PLOT_REPLY_TIMEOUT_MS = 60_000
+
 export async function calculatePlot(plot: string, payload: any): Promise<any> {
     const myServiceEndPoint = '/queue/main_plot_queue'
     const request = stringifyWithInfinity({ plot, payload })
     const headers = { 'body_type': 'json' }
-    const response = await firstValueFrom(rxStompRPC.rpc({ destination: myServiceEndPoint, body: request, headers }))
+    const response = await firstValueFrom(rxStompRPC.rpc({ destination: myServiceEndPoint, body: request, headers }).pipe(
+        timeout({
+            first: PLOT_REPLY_TIMEOUT_MS,
+            with: () => throwError(() => new Error(`no reply to the ${plot} plot request within ${PLOT_REPLY_TIMEOUT_MS / 1000} s`))
+        })
+    ))
     return parseJsonWithInfinity(response.body)
 }
 
