@@ -3,8 +3,10 @@ Generates the events of one scenario for the browser tests (e2e/): what main-nod
   - the description event, as main.py sends it: the experiment description without Context.SearchSpace, and the
     regions of the search space (SearchSpace.describe_regions());
   - N "new" events, as Experiment.add_configuration sends them: a list of one {"configurations", "results"}, the
-    configuration sampled by main-node's own SearchSpace and kept in measured form (its active parameters only).
-The results are random (seeded): no check of the browser tests reads a result's value.
+    configuration sampled by main-node's own SearchSpace and kept in measured form (its active parameters only). Each
+    configuration is sent once, as main-node sends it once it is measured: a sample sent already is drawn again.
+The results are random (seeded), where main-node sends the average of the configuration's tasks: no check of the
+browser tests reads a result's value.
 
 Regenerate, never edit by hand, when main-node's message formats or the scenario change. Run from main_node/ in the
 brise-261 environment:
@@ -26,11 +28,19 @@ description, search_space = load_experiment_setup(path)
 objectives = description["Context"]["TaskConfiguration"]["Objectives"]
 samplers = [MersenneTwister({}, region) for region in search_space.regions]
 
+if n > search_space.size:
+    sys.exit(f"N={n} is more than the {search_space.size} configurations of the search space")
+
 new_events = []
-for _ in range(n):
+sent = set()
+while len(new_events) < n:
     full = pd.concat([sampler.sample() for sampler in samplers], axis=1).iloc[0].to_dict()
     parameters = search_space.keep_active_parameters(full)
     parameters = {name: (value.item() if hasattr(value, "item") else value) for name, value in parameters.items()}
+    key = json.dumps(parameters, sort_keys=True)
+    if key in sent:
+        continue
+    sent.add(key)
     results = {name: random.uniform(0, 100) for name in objectives}
     new_events.append([{"configurations": parameters, "results": results}])
 

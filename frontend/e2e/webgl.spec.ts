@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { FakeBackend } from './support/fake-backend'
-import { readFixture, runExperiment } from './support/experiment'
+import { collectPageErrors, readFixture, runExperiment, sendNewEvent } from './support/experiment'
+import { trialsOfRegion } from '@/entities/experiment/lib/regions'
 import { IN_VIEW_MARGIN_PX } from '@/widgets/charts/model/use-chart-render'
 
 // A panel is in range this far above and below the viewport (the app's margin). A panel is asserted out of range only
@@ -10,8 +11,11 @@ const OUT_OF_RANGE_PX = 2 * IN_VIEW_MARGIN_PX
 // the page's record of the WebGL contexts (window.__gl), set by the init script
 interface GlRecord { alive: Set<HTMLCanvasElement>, created: number, max: number }
 type GlWindow = typeof window & { __gl: GlRecord }
+// the graph div of a drawn Parallel Coordinates panel holds the traces it was given: a value per configuration of its
+// region in each dimension
+type ParcoordsDiv = HTMLElement & { data?: { dimensions?: { values: unknown[] }[] }[] }
 
-test('Parallel Coordinates panels draw in view, are released out of range and stay under the context limit', async ({ page }) => {
+test('Parallel Coordinates panels draw in view and draw a new event, are released out of range and stay under the context limit', async ({ page }) => {
     test.setTimeout(120_000)
 
     // the contexts: one is alive until it is lost (a removed canvas whose context was not released stays in the set, as
@@ -33,6 +37,7 @@ test('Parallel Coordinates panels draw in view, are released out of range and st
             return context
         } as typeof HTMLCanvasElement.prototype.getContext
     })
+    const errors = collectPageErrors(page)
     const warnings: string[] = []
     page.on('console', message => {
         if (/Too many active WebGL contexts/.test(message.text())) warnings.push(message.text())
@@ -40,7 +45,8 @@ test('Parallel Coordinates panels draw in view, are released out of range and st
 
     const backend = await FakeBackend.attach(page)
     const fixture = readFixture('hh_experiment')
-    await runExperiment(page, backend, fixture, ['ParallelCoordinates'])
+    // the last event comes once the panels have drawn the others: a live update of a panel in view
+    await runExperiment(page, backend, fixture, ['ParallelCoordinates'], { holdLastEvent: true })
 
     const panels = page.locator('.chart-block--parallel').getByTestId('region-plot')
     await expect(panels).toHaveCount(fixture.description_event.regions.length)
@@ -91,6 +97,21 @@ test('Parallel Coordinates panels draw in view, are released out of range and st
         await expect.poll(problems, { message: `after ${where}`, timeout: 20_000 }).toEqual([])
     }
 
+    // the loop ends with panel 0, the root's, in view and drawn: the held-back event reaches it (every configuration
+    // does), and the panel draws it
+    const sent = fixture.new_events.slice(0, -1).flat()
+    const heldBack = fixture.new_events[fixture.new_events.length - 1]
+    const root = fixture.description_event.regions[0]
+    expect(trialsOfRegion(heldBack, root).length, 'the held-back event reaches the root region').toBeGreaterThan(0)
+    // the distinct numbers of values of the panel's dimensions: all the same, or none if it holds no data
+    const valuesPerDimension = () => panels.nth(0).evaluate(element =>
+        [...new Set(((element as ParcoordsDiv).data?.[0]?.dimensions ?? []).map(dimension => dimension.values.length))])
+    await expect.poll(valuesPerDimension, { message: 'values per dimension before the event' })
+        .toEqual([trialsOfRegion(sent, root).length])
+    sendNewEvent(backend, heldBack)
+    await expect.poll(valuesPerDimension, { message: 'values per dimension after the event' })
+        .toEqual([trialsOfRegion([...sent, ...heldBack], root).length])
+
     // Chrome's own signal that its limit of live contexts was exceeded, whatever the limit is: it never appeared
     const { created, max, alive } = await page.evaluate(() => {
         const gl = (window as GlWindow).__gl
@@ -99,4 +120,5 @@ test('Parallel Coordinates panels draw in view, are released out of range and st
     console.log(`WebGL contexts: ${created} created, at most ${max} alive at once, ${alive} alive now`)
     expect(created, 'the panels created contexts at all').toBeGreaterThan(0)
     expect(warnings, 'Chrome warnings about too many contexts').toEqual([])
+    expect(errors, 'console and page errors').toEqual([])
 })

@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { FakeBackend } from './support/fake-backend'
-import { readFixture, runExperiment } from './support/experiment'
-import type { Fixture, PlotName } from './support/experiment'
-import { regionLabel } from '@/entities/experiment/lib/regions'
+import { collectPageErrors, readFixture, runExperiment, sendNewEvent } from './support/experiment'
+import type { Fixture, PlotName, MeasuredConfiguration } from './support/experiment'
+import { regionLabel, trialsOfRegion } from '@/entities/experiment/lib/regions'
 import { isAxisParameter, isCategoricalAxisParameter } from '@/entities/experiment/lib/search-space'
 
 // every chart of the app: its name in PlotSelection, its name in the "Visible charts" menu and its block's class
@@ -29,16 +29,27 @@ const SELECTIONS: { fixture: string, plots: PlotName[] }[] = [
     { fixture: 'EnergyExperiment', plots: ['Heatmap', 'RankPlot', 'SlicePlot', 'ParallelCoordinates'] }
 ]
 
-// the charts that draw a panel per region. A chart with `axis` plots a region with at least two parameters that
-// pass it and shows `message` in the others (the panels' rules: the app's own parameter filters, the threshold of two
-// restated from the panels); the others plot every region. The Heatmap has no `message`: no fixture has a region it
-// cannot plot, so its message would never appear
-const REGION_CHARTS: { plot: PlotName, axis?: typeof isAxisParameter, message?: string }[] = [
+// the charts that draw a panel per region, with the rules of their panels: `axis` filters the parameters a region needs
+// two of to be plotted, `message` is shown in the others (the Heatmap has none: no fixture has such a region), `points`
+// marks a scatter whose points are elements, one per configuration. Parallel Coordinates' lines are WebGL, and its panels
+// are out of range here (webgl.spec.ts covers them).
+const REGION_CHARTS: { plot: PlotName, axis?: typeof isAxisParameter, message?: string, points?: boolean }[] = [
     { plot: 'ParallelCoordinates' },
-    { plot: 'SlicePlot' },
-    { plot: 'RankPlot', axis: isAxisParameter, message: 'Not enough parameters' },
-    { plot: 'Heatmap', axis: isCategoricalAxisParameter }
+    { plot: 'SlicePlot', points: true },
+    { plot: 'RankPlot', axis: isAxisParameter, message: 'Not enough parameters', points: true },
+    { plot: 'Heatmap', axis: isCategoricalAxisParameter, points: true }
 ]
+
+// the charts of one plot, whose points are not elements: `expectDrawn` reads the first trace Plotly was given, a value
+// per configuration of the experiment (Optimization History's results, EDF's first objective)
+const WHOLE_CHARTS: PlotName[] = ['OptimizationHistory', 'EDFPlot']
+
+type RegionChart = (typeof REGION_CHARTS)[number]
+const plottedRegions = (chart: RegionChart, fixture: Fixture) =>
+    fixture.description_event.regions.filter(region => !chart.axis || region.Parameters.filter(chart.axis).length >= 2)
+
+// the graph div of a drawn Plotly chart holds the traces it was given
+type GraphDiv = HTMLElement & { data?: { x?: unknown[] }[] }
 
 const namesOf = (plots: PlotName[]) => CHARTS.filter(chart => plots.includes(chart.plot)).map(chart => chart.name)
 
@@ -75,8 +86,7 @@ async function expectRegionPanels(page: Page, fixture: Fixture, plots: PlotName[
     for (const chart of REGION_CHARTS.filter(chart => plots.includes(chart.plot))) {
         const { name, block: blockClass } = CHARTS.find(entry => entry.plot === chart.plot)!
         const block = page.locator(`.${blockClass}`)
-        const { axis } = chart
-        const plotted = regions.filter(region => !axis || region.Parameters.filter(axis).length >= 2).length
+        const plotted = plottedRegions(chart, fixture).length
         await expect(block.getByTestId('region-plot'), `${name} plots`).toHaveCount(plotted)
         if (chart.message) {
             await expect(block.getByText(chart.message), `${name} messages`).toHaveCount(regions.length - plotted)
@@ -89,14 +99,50 @@ async function expectRegionPanels(page: Page, fixture: Fixture, plots: PlotName[
     }
 }
 
+// the shown charts have drawn `configurations`: a whole chart is one Plotly plot; of a chart with points, the plot of
+// each plotted region (they come in the order of the regions) is a Plotly plot with one point per configuration of its
+// region (no final event is sent: the Heatmap's solution would be one more point)
+async function expectDrawn(page: Page, fixture: Fixture, plots: PlotName[], configurations: MeasuredConfiguration[]) {
+    const blockOf = (plot: PlotName) => page.locator(`.${CHARTS.find(entry => entry.plot === plot)!.block}`)
+    for (const plot of WHOLE_CHARTS.filter(plot => plots.includes(plot))) {
+        const graph = blockOf(plot).locator('.js-plotly-plot')
+        await expect(graph, `${plot} is drawn`).toHaveCount(1)
+        await expect.poll(() => graph.evaluate(element => (element as GraphDiv).data?.[0]?.x?.length), `${plot} values`)
+            .toBe(configurations.length)
+    }
+    for (const chart of REGION_CHARTS.filter(chart => chart.points && plots.includes(chart.plot))) {
+        const panels = blockOf(chart.plot).getByTestId('region-plot')
+        for (const [index, region] of plottedRegions(chart, fixture).entries()) {
+            const where = `${chart.plot}, ${regionLabel(region)}`
+            await expect(panels.nth(index), `${where} is drawn`).toHaveClass(/js-plotly-plot/)
+            await expect(panels.nth(index).locator('.scatterlayer .point'), `${where} points`)
+                .toHaveCount(trialsOfRegion(configurations, region).length)
+        }
+    }
+}
+
 for (const { fixture, plots } of SELECTIONS) {
-    test(`${fixture}: a description selecting ${namesOf(plots).join(', ')} shows exactly those charts, with a panel per region`, async ({ page }) => {
+    test(`${fixture}: a description selecting ${namesOf(plots).join(', ')} shows exactly those charts, with a panel per region, and they draw the configurations of each new event`, async ({ page }) => {
+        const errors = collectPageErrors(page)
         const backend = await FakeBackend.attach(page)
         const experiment = readFixture(fixture)
-        await runExperiment(page, backend, experiment, plots)
+        // the last event comes after the charts have drawn the others: a live update, not the first drawing
+        await runExperiment(page, backend, experiment, plots, { holdLastEvent: true })
 
         await expectBlocks(page, plots)
         await expectRegionPanels(page, experiment, plots)
+        const sent = experiment.new_events.slice(0, -1).flat()
+        const heldBack = experiment.new_events[experiment.new_events.length - 1]
+        await expectDrawn(page, experiment, plots, sent)
+
+        // the held-back event must change the counts of each counted chart (it has a configuration in a region the chart
+        // plots), or the check after it would pass without a redraw
+        for (const chart of REGION_CHARTS.filter(chart => chart.points && plots.includes(chart.plot))) {
+            const hasPointInPlottedRegion = plottedRegions(chart, experiment).some(region => trialsOfRegion(heldBack, region).length > 0)
+            expect(hasPointInPlottedRegion, `${chart.plot} plots a region of the held-back event`).toBe(true)
+        }
+        sendNewEvent(backend, heldBack)
+        await expectDrawn(page, experiment, plots, [...sent, ...heldBack])
 
         // the menu lists exactly the selected charts, all checked
         const menu = await openMenu(page)
@@ -104,6 +150,9 @@ for (const { fixture, plots } of SELECTIONS) {
         for (const name of namesOf(plots)) {
             await expect(menu.getByRole('checkbox', { name, exact: true })).toBeChecked()
         }
+
+        // a chart that fails to render only logs the error
+        expect(errors, 'console and page errors').toEqual([])
     })
 }
 
