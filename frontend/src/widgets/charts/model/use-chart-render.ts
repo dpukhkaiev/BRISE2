@@ -31,10 +31,11 @@ interface ChartRender {
 
 // Draws a chart when its sources change: at most once per `minIntervalMs` (the first change at once, the changes
 // that follow within the interval as one render at its end, with the latest data), never two renders of the chart at
-// the same time, and only while it is active (and in view, with `drawOnlyInView`) and Plotly is ready. With `drawOnlyInView`
-// a chart that has been drawn is released when it stops being shown: purged, its WebGL contexts released, and it draws
-// again once shown; without it, an inactive chart keeps its last drawing. Follows the element's width: a drawn, shown
-// chart is laid out again when it changes (a hidden one, once it is shown). Purges the chart on unmount.
+// the same time, and only while it is active, its element has a width (and in view, with `drawOnlyInView`) and
+// Plotly is ready. With `drawOnlyInView` a chart that has been drawn is released when it stops being shown: purged, its
+// WebGL contexts released, and it draws again once shown; without it, an inactive chart keeps its last drawing. Follows
+// the element's width: a drawn, shown chart is laid out again when it changes (a hidden one, once it is shown). Purges
+// the chart on unmount.
 export function useChartRender({ element, plotly, sources, render, active, drawOnlyInView = false, minIntervalMs }: ChartRender) {
     let mounted = false
     let needsRender = true
@@ -42,17 +43,19 @@ export function useChartRender({ element, plotly, sources, render, active, drawO
     let drawn = false
     let observer: IntersectionObserver | null = null
     let resizeObserver: ResizeObserver | null = null
-    // the last width of the element seen (a width of 0 is a hidden element), and whether it changed since the plot was
-    // laid out
+    // the last width of the element seen above 0, and whether it changed since the plot was laid out
     let lastWidth: number | null = null
     let resizeNeeded = false
     // what the observer last reported; false until its first report
     const inView = ref(false)
+    // the width the observer last reported: 0 before its first report and while the element is not displayed
+    const width = ref(0)
     let lastStart = -Infinity
     let timer: ReturnType<typeof setTimeout> | null = null
 
-    // a chart that is not observed is never held back by the view
-    const shown = () => active() && (!drawOnlyInView || inView.value)
+    // a chart draws only at its element's width: Plotly keeps a plot's previous width (its default on the first drawing)
+    // in an element without one. A chart that is not observed is never held back by the view.
+    const shown = () => active() && width.value > 0 && (!drawOnlyInView || inView.value)
 
     function schedule() {
         if (!mounted || !needsRender || running || timer !== null) return
@@ -131,15 +134,16 @@ export function useChartRender({ element, plotly, sources, render, active, drawO
             observer.observe(element.value)
         }
         resizeObserver = new ResizeObserver(entries => {
-            const width = entries[entries.length - 1].contentRect.width
-            // the element of a hidden chart has no width
-            if (width <= 0) return
-            if (lastWidth !== null && width !== lastWidth) resizeNeeded = true
-            lastWidth = width
+            width.value = entries[entries.length - 1].contentRect.width
+            if (width.value > 0) {
+                if (lastWidth !== null && width.value !== lastWidth) resizeNeeded = true
+                lastWidth = width.value
+            }
+            // a report that shows the chart draws it first, which lays it out at this width
+            schedule()
             resizeToElement()
         })
         if (element.value) resizeObserver.observe(element.value)
-        schedule()
     })
 
     onBeforeUnmount(() => {

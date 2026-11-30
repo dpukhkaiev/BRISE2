@@ -5,12 +5,6 @@ import { ref } from 'vue'
 import HeatmapReg from '@/widgets/charts/heatmap-reg/ui/HeatmapReg.vue'
 import type { ParameterSpec, SearchSpaceRegion } from '@/entities/experiment/model/experiment.model'
 
-
-globalThis.ResizeObserver = class ResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-}
 const PlotlyMock = vi.hoisted(() => ({
     react: vi.fn().mockResolvedValue(undefined),
     purge: vi.fn(),

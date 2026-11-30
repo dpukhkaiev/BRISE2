@@ -13,12 +13,6 @@ const { renderHeatmapMock } = vi.hoisted(() => ({
     renderHeatmapMock: vi.fn()
 }))
 
-globalThis.ResizeObserver = class ResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-}
-
 // the region under N01 holds three parameters: a configuration of the other branch has none of them
 const M1 = `${N0}.N01.M1`
 const K1 = `${N0}.N01.K1`

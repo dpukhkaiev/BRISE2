@@ -2,7 +2,7 @@ import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h, ref, shallowRef } from 'vue'
 import { useChartRender } from '@/widgets/charts/model/use-chart-render'
-import { resizeTo, createdResizeObservers } from '@/tests/setup/resizeObserver'
+import { resizeTo, createdResizeObservers, reportWidthOnObserve } from '@/tests/setup/resizeObserver'
 import { installIntersectionObserver, uninstallIntersectionObserver, setInView, createdObservers } from '@/widgets/charts/tests/support/intersectionObserverStub'
 
 const INTERVAL_MS = 250
@@ -52,11 +52,52 @@ describe('useChartRender', () => {
         uninstallIntersectionObserver()
     })
 
-    it('draws once on mount when Plotly is ready and the chart is active', async () => {
+    it('draws once on mount when Plotly is ready, the chart is active and its element has a width', async () => {
         const { drawing } = mountChart()
         await flushPromises()
 
         expect(drawing).toHaveBeenCalledTimes(1)
+    })
+
+    it('draws nothing when it first turns active before its element has a width, and once with the latest data when it gets one', async () => {
+        reportWidthOnObserve(false)
+        active.value = false
+        const { wrapper, drawing } = mountChart()
+        await flushPromises()
+        data.value = 1
+        active.value = true
+        await flushPromises()
+        expect(drawing).not.toHaveBeenCalled()
+
+        resizeTo(wrapper.element, 800)
+        await flushPromises()
+
+        expect(drawing).toHaveBeenCalledTimes(1)
+        expect(seen).toEqual([1])
+    })
+
+    it('draws nothing when it turns active again while its element is hidden (a width of 0), and once with the latest data when it is displayed, without a resize', async () => {
+        const { wrapper, drawing } = mountChart()
+        await flushPromises()
+        vi.advanceTimersByTime(4 * INTERVAL_MS)
+        active.value = false
+        await flushPromises()
+        // the browser reports no width for an element that is not displayed
+        resizeTo(wrapper.element, 0)
+        data.value = 1
+        await flushPromises()
+
+        active.value = true
+        await flushPromises()
+        expect(drawing).toHaveBeenCalledTimes(1)
+
+        // another width than its last: the drawing lays the plot out at it
+        resizeTo(wrapper.element, 600)
+        await flushPromises()
+
+        expect(drawing).toHaveBeenCalledTimes(2)
+        expect(seen).toEqual([0, 1])
+        expect(plotly.value.Plots.resize).not.toHaveBeenCalled()
     })
 
     it('draws nothing before Plotly is ready and once when it is', async () => {
@@ -381,12 +422,14 @@ describe('useChartRender', () => {
     describe('follows its width', () => {
         const resize = () => plotly.value.Plots.resize
 
-        // a chart that has been drawn, with the width the observer reports first
+        // a chart that has been drawn, at the width the observer reports first
         async function drawnChartOfWidth(width: number) {
+            reportWidthOnObserve(false)
             const chart = mountChart()
             await flushPromises()
-            expect(chart.drawing).toHaveBeenCalledTimes(1)
             resizeTo(chart.wrapper.element, width)
+            await flushPromises()
+            expect(chart.drawing).toHaveBeenCalledTimes(1)
             return chart
         }
 
@@ -409,12 +452,15 @@ describe('useChartRender', () => {
             expect(resize()).not.toHaveBeenCalled()
         })
 
-        it('ignores a width of 0 (a hidden chart), and does nothing when the width returns to the one it had', async () => {
-            const { wrapper } = await drawnChartOfWidth(800)
+        it('neither draws nor lays out a chart whose element is hidden (a width of 0) and displayed again at the width it had', async () => {
+            const { wrapper, drawing } = await drawnChartOfWidth(800)
 
             resizeTo(wrapper.element, 0)
+            await flushPromises()
             resizeTo(wrapper.element, 800)
+            await flushPromises()
 
+            expect(drawing).toHaveBeenCalledTimes(1)
             expect(resize()).not.toHaveBeenCalled()
         })
 
@@ -453,7 +499,7 @@ describe('useChartRender', () => {
             expect(resize()).toHaveBeenCalledTimes(1)
         })
 
-        it('resizes the chart once when it is shown again, if its new width is reported after it is shown', async () => {
+        it('resizes the chart once when it is shown again, if its new width is reported after it turned active again', async () => {
             const { wrapper } = await drawnChartOfWidth(800)
             active.value = false
             await flushPromises()
@@ -469,6 +515,7 @@ describe('useChartRender', () => {
         })
 
         it('takes a width reported before the first drawing as the starting width', async () => {
+            reportWidthOnObserve(false)
             active.value = false
             const { wrapper, drawing } = mountChart()
             await flushPromises()
@@ -483,7 +530,7 @@ describe('useChartRender', () => {
         })
 
         // a drawing lays the plot out at the container's width, so a resize on top of it would be redundant (that the
-        // drawing ends at that width is for a browser to show, see harness/web/check_resize.mjs)
+        // drawing ends at that width is for a browser to show, see e2e/resize.spec.ts)
         it('does not resize a chart that is redrawn when it is shown again', async () => {
             const { wrapper, drawing } = await drawnChartOfWidth(800)
             active.value = false
