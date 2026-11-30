@@ -94,7 +94,8 @@ Which charts an experiment shows is decided by the product configuration's `Plot
 never listed. Once an experiment is running, the "Visible charts" menu toggles which of the selected charts are
 displayed. Most charts are computed client-side from measured configurations, but Hyperparameter Importances, Contour and
 Pareto Front are instead computed by `main-node` over the `main_plot_queue` RPC, so they need `main-node` running to
-render.
+render. A plot request that gets no reply within 60 s (`PLOT_REPLY_TIMEOUT_MS`) fails; its chart keeps its last
+drawing and draws again on its next change.
 
 Rank, Contour, Slice, Parallel Coordinates, Hyperparameter Importances and Heatmap draw one plot per search-space region.
 The heatmap is offered only for a search space whose parameters are all nominal or ordinal; the constraint is in the
