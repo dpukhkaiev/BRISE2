@@ -566,6 +566,7 @@ watch(
                     :pareto-objective1="selectedParetoObjective1"
                     :pareto-objective2="selectedParetoObjective2"
                     :only-show-pareto-front="onlyShowParetoFront"
+                    :objective-count="objectiveNames.length"
                   />
                 </div>
               </v-col>

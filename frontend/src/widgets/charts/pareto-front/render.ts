@@ -8,7 +8,8 @@ export function renderParetoFront(
         "all_points": Record<string, any>[], 
         "pareto_points": Record<string, any>[]
     },
-    onlyShowParetoFront: boolean
+    onlyShowParetoFront: boolean,
+    objectiveCount: number
 ) {
 
     if (result == undefined || result.objective_names.length === 0) {
@@ -39,7 +40,7 @@ export function renderParetoFront(
         y: result.pareto_points.map(p => p.y),
         mode: "markers" as const,
         type: "scatter" as const,
-        name: "Pareto front",
+        name: objectiveCount >= 3 ? `Pareto front (all ${objectiveCount} objectives)` : "Pareto front",
         marker: {
             size: 10,
             color: "red",
@@ -69,7 +70,8 @@ export function renderParetoFront(
                 text: result.objective_names[1]
             }
         },
-        hovermode: "closest" as const
+        hovermode: "closest" as const,
+        showlegend: true
     }
 
     const data = onlyShowParetoFront

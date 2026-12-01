@@ -3,7 +3,7 @@ import { renderParetoFront } from '@/widgets/charts/pareto-front/render'
 
 const plotly = { react: vi.fn(), purge: vi.fn() }
 
-describe('renderHypImp', () => {
+describe('renderParetoFront', () => {
     beforeEach(() => {
         vi.clearAllMocks()
     })
@@ -30,7 +30,8 @@ describe('renderHypImp', () => {
                 }
             ]
         },
-        false
+        false,
+        2
     )
 
         expect(plotly.purge).toHaveBeenCalledWith(element)
@@ -61,7 +62,8 @@ describe('renderHypImp', () => {
                     'number': 1
                 }
             ]},
-            true
+            true,
+            2
         )
 
         expect(plotly.react).toHaveBeenCalledTimes(1)
@@ -122,7 +124,8 @@ describe('renderHypImp', () => {
                     'number': 1
                 }
             ]},
-            true
+            true,
+            2
         )
 
         const call = plotly.react.mock.calls[0]
@@ -143,7 +146,47 @@ describe('renderHypImp', () => {
                     text: 'runtime'
                 }
             },
-            hovermode: "closest" as const
+            hovermode: "closest" as const,
+            showlegend: true
+        })
+    })
+
+    describe('the legend entry of the front', () => {
+        const reply = {
+            "objective_names": ['energy', 'runtime'],
+            "all_points": [
+                { 'x': 100, 'y': 150, 'number': 1 },
+                { 'x': 120, 'y': 160, 'number': 2 }
+            ],
+            "pareto_points": [
+                { 'x': 100, 'y': 150, 'number': 1 }
+            ]
+        }
+
+        const draw = (objectiveCount: number, onlyShowParetoFront: boolean) => {
+            renderParetoFront(plotly, document.createElement('div'), reply, onlyShowParetoFront, objectiveCount)
+            const [, data, layout] = plotly.react.mock.calls[0]
+            return { data: data as any[], layout: layout as any }
+        }
+
+        it.each([3, 4])('counts the objectives of the front in its legend entry when there are three or more (%i)', (count) => {
+            const { data } = draw(count, false)
+
+            expect(data[1].name).toBe(`Pareto front (all ${count} objectives)`)
+        })
+
+        it('names the front plainly with two objectives', () => {
+            const { data } = draw(2, false)
+
+            expect(data[1].name).toBe('Pareto front')
+        })
+
+        it('shows the legend when it draws the front alone', () => {
+            const { data, layout } = draw(4, true)
+
+            expect(data).toHaveLength(1)
+            expect(data[0].name).toBe('Pareto front (all 4 objectives)')
+            expect(layout.showlegend).toBe(true)
         })
     })
 })

@@ -86,6 +86,7 @@ describe('Pareto Front', () => {
                 paretoObjective1: 'energy',
                 paretoObjective2: 'runtime',
                 onlyShowParetoFront: false,
+                objectiveCount: 3,
                 ...extraProps
             },
             global: {
@@ -160,7 +161,8 @@ describe('Pareto Front', () => {
             plotlyInstance.value,
             wrapper.find('div').element,
             result,
-            false
+            false,
+            3
         )
     })
 
@@ -262,7 +264,7 @@ describe('Pareto Front', () => {
             await settle()
             allRes.value = trials
             await flushPromises()
-            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, false)
+            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, false, 3)
             const requests = calculatePlotMock.mock.calls.length
             const drawings = renderParetoFrontMock.mock.calls.length
 
@@ -272,7 +274,7 @@ describe('Pareto Front', () => {
 
             expect(calculatePlotMock).toHaveBeenCalledTimes(requests)
             expect(renderParetoFrontMock).toHaveBeenCalledTimes(drawings + 1)
-            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, true)
+            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, true, 3)
         })
 
         it('draws nothing before the first reply has arrived, and the reply is drawn with the switch as it is then', async () => {
@@ -290,7 +292,7 @@ describe('Pareto Front', () => {
             await settle()
 
             expect(renderParetoFrontMock).toHaveBeenCalledTimes(1)
-            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, true)
+            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, true, 3)
         })
 
         it('draws nothing while the chart is inactive', async () => {
@@ -336,7 +338,8 @@ describe('Pareto Front', () => {
             plotlyInstance.value,
             wrapper.find('div').element,
             emptyResult,
-            false
+            false,
+            3
         )
     })
 

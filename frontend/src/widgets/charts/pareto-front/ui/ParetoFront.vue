@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<{
     paretoObjective1: string
     paretoObjective2: string
     onlyShowParetoFront: boolean
+    objectiveCount: number
     active?: boolean
 }>(), { active: true })
 
@@ -36,7 +37,7 @@ async function render(canDraw: () => boolean) {
     // the chart may have been unmounted, or stopped being shown, while the request was in flight
     if (!canDraw()) return
     lastReply = result
-    renderParetoFront(plotlyInstance.value!, paretofront.value!, result, props.onlyShowParetoFront)
+    renderParetoFront(plotlyInstance.value!, paretofront.value!, result, props.onlyShowParetoFront, props.objectiveCount)
 }
 
 useChartRender({
@@ -56,7 +57,7 @@ useChartRender({
 // there is one and the chart is shown
 watch(() => props.onlyShowParetoFront, () => {
     if (!props.active || !lastReply || !plotlyInstance.value || !paretofront.value) return
-    renderParetoFront(plotlyInstance.value, paretofront.value, lastReply, props.onlyShowParetoFront)
+    renderParetoFront(plotlyInstance.value, paretofront.value, lastReply, props.onlyShowParetoFront, props.objectiveCount)
 })
 </script>
 
