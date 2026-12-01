@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import ParaCoord from './ParaCoord.vue'
 import RegionTitle from '../../../../entities/experiment/ui/RegionTitle.vue'
+import { cleanIdentifier } from '../../../../shared/lib'
 import type { SearchSpaceRegion } from '../../../../entities/experiment/model/experiment.model'
 
 defineOptions({ name: 'ParaCoordRegionPanel' })
@@ -51,7 +52,7 @@ watch(
         <v-checkbox
           v-model="paraCoordParams"
           :value="param"
-          :label="param"
+          :label="cleanIdentifier(param)"
           density="compact"
           hide-details
           color="green-darken-2"

@@ -60,6 +60,20 @@ describe('ParaCoordRegionPanel', () => {
         expect(wrapper.findAllComponents(VCheckbox)[1].props('disabled')).toBe(false)
     })
 
+    it('lists the parameters of its region by their own names', async () => {
+        const wrapper = mountPanelFully(ParaCoordRegionPanel, {
+            region: regionA,
+            showTitle: false,
+            paraCoordObjective: 'runtime'
+        }, 'ParaCoord')
+
+        expect(wrapper.findAllComponents(VCheckbox).map(checkbox => checkbox.text())).toEqual(['alpha', 'flag', 'beta'])
+
+        await wrapper.findAllComponents(VCheckbox)[2].find('input').setValue(false)
+
+        expect(wrapper.findComponent(ParaCoord).props('paraCoordParams')).toEqual([ALPHA, FLAG])
+    })
+
     it('gives its chart its active flag, true by default', async () => {
         const wrapper = mountPanel(ParaCoordRegionPanel, {
             region: regionA,

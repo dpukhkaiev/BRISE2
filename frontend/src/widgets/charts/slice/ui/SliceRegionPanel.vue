@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import Slice from './Slice.vue'
 import RegionTitle from '../../../../entities/experiment/ui/RegionTitle.vue'
+import { cleanIdentifier } from '../../../../shared/lib'
 import type { SearchSpaceRegion } from '../../../../entities/experiment/model/experiment.model'
 
 defineOptions({ name: 'SliceRegionPanel' })
@@ -36,6 +37,8 @@ watch(
     <v-select
       v-model="sliceParam"
       :items="regionParameters"
+      :item-title="cleanIdentifier"
+      :item-value="(parameter: string) => parameter"
       label="Parameter"
       density="compact"
       variant="outlined"

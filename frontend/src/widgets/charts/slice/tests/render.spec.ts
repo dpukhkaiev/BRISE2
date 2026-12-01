@@ -18,7 +18,7 @@ const allRes = ref<PointExp[]>([
 
 const plotly = { react: vi.fn(), purge: vi.fn() }
 
-describe('renderParaCoord', () => {
+describe('renderSlice', () => {
     beforeEach(() => {
         vi.clearAllMocks()
     })
@@ -175,6 +175,20 @@ describe('renderParaCoord', () => {
         expect(layout.xaxis.ticktext).toEqual(['low', 'high'])
     })
 
+    it('keeps the underscores of a category on its tick', () => {
+        const level = 'Context.SearchSpace.Algorithm.A.level'
+        const spec: ParameterSpec = {
+            Name: level, Type: 'OrdinalHyperparameter', Level: 1, Categories: [`${level}.very_low`, `${level}.very_high`], Inactive: 'inactive'
+        }
+        const trials: PointExp[] = [
+            { configurations: { [level]: `${level}.very_low` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+        ]
+
+        renderSlice(plotly, document.createElement('div'), trials, level, 'runtime', { [level]: spec })
+
+        expect(plotly.react.mock.calls[0][2].xaxis.ticktext).toEqual(['very_low', 'very_high'])
+    })
+
     describe('a trial in which the parameter is inactive', () => {
         const trial = (configurations: Record<string, unknown>, runtime: number): PointExp =>
             ({ configurations, results: { runtime }, time: '1m 0s', 'measured points': 1 })
@@ -198,13 +212,13 @@ describe('renderParaCoord', () => {
             expect(trace.x).toEqual([1, -1])
             expect(xaxis.tickvals).toEqual([-1, 0, 1])
             expect(xaxis.ticktext).toEqual(['inactive', 'low', 'high'])
-            expect(trace.customdata).toEqual([`${level}.high`, 'inactive'])
+            expect(trace.customdata).toEqual(['high', 'inactive'])
         })
 
         it('is drawn at the inactive category of a nominal parameter', () => {
             const { trace } = render(nominal, [trial({ [level]: `${level}.high` }, 10), trial({}, 20)])
 
-            expect(trace.x).toEqual([`${level}.high`, 'inactive'])
+            expect(trace.x).toEqual(['high', 'inactive'])
         })
 
         it.each([
@@ -214,7 +228,7 @@ describe('renderParaCoord', () => {
             const { xaxis } = render(nominal, trials)
 
             expect(xaxis.categoryorder).toBe('array')
-            expect(xaxis.categoryarray).toEqual(['inactive', `${level}.low`, `${level}.high`])
+            expect(xaxis.categoryarray).toEqual(['inactive', 'low', 'high'])
         })
 
         it('leaves the order of a nominal axis to Plotly when the parameter is active in every trial', () => {

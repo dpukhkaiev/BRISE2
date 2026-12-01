@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Heatmap from './Heatmap.vue'
 import RegionTitle from '../../../../entities/experiment/ui/RegionTitle.vue'
 import { isCategoricalAxisParameter } from '../../../../entities/experiment/lib/search-space'
+import { cleanIdentifier } from '../../../../shared/lib'
 import type { SearchSpaceRegion } from '../../../../entities/experiment/model/experiment.model'
 
 defineOptions({ name: 'HeatmapRegionPanel' })
@@ -49,6 +50,8 @@ watch(
       <v-select
         v-model="heatmapParam1"
         :items="heatmapParameterNames"
+        :item-title="cleanIdentifier"
+        :item-value="(parameter: string) => parameter"
         label="Parameter 1"
         density="compact"
         variant="outlined"
@@ -58,6 +61,8 @@ watch(
       <v-select
         v-model="heatmapParam2"
         :items="heatmapParameterNames"
+        :item-title="cleanIdentifier"
+        :item-value="(parameter: string) => parameter"
         label="Parameter 2"
         density="compact"
         variant="outlined"

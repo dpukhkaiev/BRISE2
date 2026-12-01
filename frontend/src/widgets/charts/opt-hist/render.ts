@@ -1,6 +1,7 @@
 import type { PlotlyInstance } from '../model/chart.types'
 import type { PointExp } from '../../../entities/main/model/plot.store'
 import type { ExperimentDescription } from '../../../entities/experiment/model/experiment.model';
+import { cleanIdentifier, cleanValue } from '../../../shared/lib'
 
 export function renderOptHist(
     plotly: PlotlyInstance,
@@ -53,7 +54,7 @@ export function renderOptHist(
         },
         text: allRes.map(i =>
             Object.entries(i.configurations)
-                .map(([key, value]) => `${key}: ${value}`)
+                .map(([key, value]) => `${cleanIdentifier(key)}: ${cleanValue(value)}`)
                 .join("<br>")
         ),
         marker: {

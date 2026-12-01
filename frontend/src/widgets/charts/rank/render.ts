@@ -3,7 +3,7 @@ import type { Data, Layout } from 'plotly.js'
 import type { PlotlyInstance } from '../model/chart.types'
 import type { PointExp } from "../../../entities/main/model/plot.store";
 import type { ParameterSpec } from "../../../entities/experiment/model/experiment.model";
-import { cleanIdentifier } from "../../../shared/lib";
+import { cleanIdentifier, cleanValue } from "../../../shared/lib";
 import {
     INACTIVE_INDEX,
     INACTIVE_LABEL,
@@ -42,10 +42,7 @@ function getParameterValues(
             ],
             ticktext: [
                 ...inactiveTicktext,
-                ...categories.map((category: string) => {
-                    const name = category.split(".").pop() ?? category;
-                    return name.replace(/_/g, " ");
-                })
+                ...categories.map((category: string) => cleanIdentifier(category))
             ]
         };
     }
@@ -84,9 +81,7 @@ function getParameterValues(
         ],
         ticktext: [
             ...inactiveTicktext,
-            ...categories.map(category =>
-                String(category).replace(/_/g, " ")
-            )
+            ...categories.map(category => cleanIdentifier(category))
         ]
     };
 }
@@ -147,8 +142,8 @@ export function renderRank(
             `${rankObjective}: %{marker.color}<extra></extra>`,
 
         customdata: allRes.map(point => [
-            point.configurations[rankParam1] ?? INACTIVE_LABEL,
-            point.configurations[rankParam2] ?? INACTIVE_LABEL
+            cleanValue(point.configurations[rankParam1] ?? INACTIVE_LABEL),
+            cleanValue(point.configurations[rankParam2] ?? INACTIVE_LABEL)
         ])
     };
 

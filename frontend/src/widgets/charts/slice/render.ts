@@ -2,7 +2,7 @@ import type { Data, Layout } from 'plotly.js'
 import type { PlotlyInstance } from '../model/chart.types'
 import type { PointExp } from "../../../entities/main/model/plot.store";
 import type { ParameterSpec } from "../../../entities/experiment/model/experiment.model";
-import { cleanIdentifier } from "../../../shared/lib";
+import { cleanIdentifier, cleanValue } from "../../../shared/lib";
 import {
     INACTIVE_INDEX,
     INACTIVE_LABEL,
@@ -68,7 +68,7 @@ export function renderSlice(
         );
     } else {
         xValues = allRes.map(
-            point => point.configurations[sliceParam] ?? spec?.Inactive
+            point => cleanValue(point.configurations[sliceParam] ?? spec?.Inactive)
         );
     }
 
@@ -92,7 +92,7 @@ export function renderSlice(
             "Run: %{text}<extra></extra>",
 
         customdata: allRes.map(
-            point => point.configurations[sliceParam] ?? INACTIVE_LABEL
+            point => cleanValue(point.configurations[sliceParam] ?? INACTIVE_LABEL)
         ),
 
         marker: {
@@ -134,11 +134,7 @@ export function renderSlice(
                     ticktext: [
                         ...(hasInactive ? [INACTIVE_LABEL] : []),
                         ...categories.map(
-                            (category: string) =>
-                                category
-                                    .split(".")
-                                    .pop()
-                                    ?.replace(/_/g, " ") ?? category
+                            (category: string) => cleanIdentifier(category)
                         )
                     ]
                 }
@@ -151,7 +147,7 @@ export function renderSlice(
                         // Plotly orders categories by first appearance, so the inactive one is put first
                         ? {
                             categoryorder: "array" as const,
-                            categoryarray: [spec.Inactive, ...spec.Categories]
+                            categoryarray: [spec.Inactive, ...spec.Categories].map(category => cleanIdentifier(category))
                         }
                         : {})
         },

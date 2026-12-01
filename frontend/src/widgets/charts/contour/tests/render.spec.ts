@@ -112,10 +112,7 @@ describe('renderContour', () => {
 
         expect(layout.xaxis).toEqual({
             tickvals: frequencyCategories.map((_, index) => index),
-            ticktext: frequencyCategories.map(category => {
-                const name = String(category).split('.').pop() ?? String(category)
-                return name.replace(/_/g, ' ')
-            }),
+            ticktext: ['twelve_hundred_hertz', 'thirteen_hundred_hertz', 'twenty_nine_hundred_hertz', 'turbo'],
             title: {
                 text: 'frequency'
             }
@@ -123,14 +120,39 @@ describe('renderContour', () => {
 
         expect(layout.yaxis).toEqual({
             tickvals: threadsCategories.map((_, index) => index),
-            ticktext: threadsCategories.map(category => {
-                const name = String(category).split('.').pop() ?? String(category)
-                return name.replace(/_/g, ' ')
-            }),
+            ticktext: ['one', 'two', 'four', 'thirty_two'],
             title: {
                 text: 'threads'
             }
         })
+    })
+
+    it('names the ticks of a nominal parameter by the own names of its categories', () => {
+        const nominalSpecs: Record<string, ParameterSpec> = {
+            [FREQUENCY]: { ...specsByName[FREQUENCY], Type: 'NominalHyperparameter' },
+            [THREADS]: { ...specsByName[THREADS], Type: 'NominalHyperparameter' }
+        }
+
+        renderContour(plotly, document.createElement('div'),
+            {
+                contour: {
+                    x: [0, 1, 2, 3],
+                    y: [0, 1, 2, 3],
+                    z: [[1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4]],
+                    x_name: FREQUENCY,
+                    y_name: THREADS,
+                    objective_name: 'runtime',
+                    measured_cells: []
+                }
+            },
+            nominalSpecs,
+            [],
+            null
+        )
+
+        const layout = plotly.react.mock.calls[0][2] as any
+        expect(layout.xaxis.ticktext).toEqual(['twelve_hundred_hertz', 'thirteen_hundred_hertz', 'twenty_nine_hundred_hertz', 'turbo'])
+        expect(layout.yaxis.ticktext).toEqual(['one', 'two', 'four', 'thirty_two'])
     })
 
     describe('the measured cells', () => {

@@ -60,6 +60,20 @@ describe('HypImpRegionPanel', () => {
         expect(wrapper.findComponent(RegionTitle).exists()).toBe(false)
     })
 
+    it('lists the parameters of its region by their own names', async () => {
+        const wrapper = mountPanelFully(HypImpRegionPanel, {
+            region: regionA,
+            showTitle: false,
+            hypImpObjective: 'runtime'
+        }, 'HypImp')
+
+        expect(wrapper.findAllComponents(VCheckbox).map(checkbox => checkbox.text())).toEqual(['alpha', 'flag', 'beta'])
+
+        await wrapper.findAllComponents(VCheckbox)[2].find('input').setValue(false)
+
+        expect(wrapper.findComponent(HypImp).props('hypImpParams')).toEqual([ALPHA, FLAG])
+    })
+
     it('gives its chart its active flag, true by default', async () => {
         const wrapper = mountPanel(HypImpRegionPanel, {
             region: regionA,

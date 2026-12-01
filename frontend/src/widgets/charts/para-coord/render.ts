@@ -21,7 +21,7 @@ function factoryDimension(
     );
 
     const dimension: any = {
-        label: cleanIdentifier(parameter).replace(/_/g, " ")
+        label: cleanIdentifier(parameter)
     };
 
     const firstValue = values.find(v => v !== undefined);
@@ -91,14 +91,7 @@ function factoryDimension(
         dimension.ticktext = [
             ...(hasInactive ? [INACTIVE_LABEL] : []),
             ...categories.map(
-                category => {
-                    // Make the labels more readable:
-                    // Context.SearchSpace.frequency.fourteen_hundred_hertz
-                    // -> fourteen hundred hertz
-                    const lastPart = category.split(".").pop() ?? category;
-
-                    return lastPart.replace(/_/g, " ");
-                }
+                category => cleanIdentifier(category)
             )
         ];
 

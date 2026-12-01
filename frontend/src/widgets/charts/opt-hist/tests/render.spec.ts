@@ -244,4 +244,21 @@ describe('renderOptHist', () => {
         expect(solutionTrace.y).toEqual([20])
         expect(solutionTrace.marker).toMatchObject({ color: 'Gold', symbol: 'star' })
     })
+
+    it("lists a configuration's parameters by their own names in its hover", () => {
+        const frequency = 'Context.SearchSpace.frequency'
+        const trials: PointExp[] = [
+            {
+                configurations: { [frequency]: `${frequency}.twelve_hundred_hertz`, 'Context.SearchSpace.threads': 4 },
+                results: { runtime: 10 },
+                time: '1m 0s',
+                'measured points': 1
+            }
+        ]
+
+        renderOptHist(plotly, document.createElement('div'), trials, experiment_description.value, 'runtime')
+
+        const [, data] = plotly.react.mock.calls[0]
+        expect(data[0].text).toEqual(['frequency: twelve_hundred_hertz<br>threads: 4'])
+    })
 })

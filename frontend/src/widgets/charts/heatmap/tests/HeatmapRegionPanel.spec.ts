@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
+import { nextTick } from 'vue'
 import { VSelect } from 'vuetify/components'
 import RegionTitle from '@/entities/experiment/ui/RegionTitle.vue'
 import { Heatmap, HeatmapRegionPanel } from '@/widgets/charts/heatmap'
-import { mountPanel } from '@/widgets/charts/tests/support/mountRegionPanel'
+import { mountPanel, mountPanelFully, openMenu } from '@/widgets/charts/tests/support/mountRegionPanel'
 import { N0, N1, O1, alpha, beta, flag, flatCategoricalRegion, n0, n1, o1 } from '@/widgets/charts/tests/support/searchSpaceFixture'
 
 describe('HeatmapRegionPanel', () => {
@@ -121,6 +122,31 @@ describe('HeatmapRegionPanel', () => {
         await wrapper.setProps({ showTitle: false })
 
         expect(wrapper.findComponent(RegionTitle).exists()).toBe(false)
+    })
+
+    it('lists the parameters of its region by their own names', async () => {
+        const wrapper = mountPanelFully(HeatmapRegionPanel, {
+            region: flatCategoricalRegion,
+            showTitle: false,
+            heatmapObjective: 'runtime'
+        }, 'Heatmap')
+        const selects = wrapper.findAllComponents(VSelect)
+
+        expect(selects.map(select => select.find('.v-select__selection-text').text())).toEqual(['N0', 'N1'])
+
+        const axis1 = await openMenu(selects[0])
+        expect(axis1.map(item => item.textContent)).toEqual(['N0', 'N1', 'O1'])
+        axis1[2].click()
+        await nextTick()
+
+        const axis2 = await openMenu(selects[1])
+        expect(axis2.map(item => item.textContent)).toEqual(['N0', 'N1', 'O1'])
+        axis2[0].click()
+        await nextTick()
+
+        const chart = wrapper.findComponent(Heatmap)
+        expect(chart.props('heatmapParam1')).toBe(O1)
+        expect(chart.props('heatmapParam2')).toBe(N0)
     })
 
     it('gives its chart its active flag, true by default', async () => {

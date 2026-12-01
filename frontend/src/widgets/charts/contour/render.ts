@@ -45,28 +45,7 @@ function getParameterValues(
         };
     }
 
-    // Ordinal parameter
-    if (
-        spec.Type === "OrdinalHyperparameter" &&
-        Array.isArray(spec.Categories)
-    ) {
-        const categories = spec.Categories;
-
-        return {
-            values: categories.map(
-                (_: string, index: number) => index
-            ),
-            tickvals: categories.map(
-                (_: string, index: number) => index
-            ),
-            ticktext: categories.map((category: string) => {
-                const name = category.split(".").pop() ?? category;
-                return name.replace(/_/g, " ");
-            })
-        };
-    }
-
-    // Categorical parameter
+    // Ordinal or nominal parameter
     if (Array.isArray(spec.Categories)) {
         const categories = spec.Categories;
 
@@ -77,9 +56,7 @@ function getParameterValues(
             tickvals: categories.map(
                 (_: string, index: number) => index
             ),
-            ticktext: categories.map((category: string) =>
-                String(category).replace(/_/g, " ")
-            )
+            ticktext: categories.map((category: string) => cleanIdentifier(category))
         };
     }
 

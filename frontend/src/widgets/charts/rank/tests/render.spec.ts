@@ -154,6 +154,20 @@ describe('renderRank', () => {
         )
     })
 
+    it('keeps the underscores of a category on its tick', () => {
+        const level = 'Context.SearchSpace.Algorithm.A.level'
+        const spec: ParameterSpec = {
+            Name: level, Type: 'OrdinalHyperparameter', Level: 1, Categories: [`${level}.very_low`, `${level}.very_high`], Inactive: 'inactive'
+        }
+        const trials: PointExp[] = [
+            { configurations: { [level]: `${level}.very_low`, size: 3 }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+        ]
+
+        renderRank(plotly, document.createElement('div'), trials, level, 'size', 'runtime', { [level]: spec })
+
+        expect(plotly.react.mock.calls[0][2].xaxis.ticktext).toEqual(['very_low', 'very_high'])
+    })
+
     describe('a trial in which a parameter is inactive', () => {
         const trial = (configurations: Record<string, unknown>, runtime: number): PointExp =>
             ({ configurations, results: { runtime }, time: '1m 0s', 'measured points': 1 })
@@ -183,7 +197,7 @@ describe('renderRank', () => {
             expect(trace.x).toEqual([1, -1])
             expect(xaxis.tickvals).toEqual([-1, 0, 1])
             expect(xaxis.ticktext).toEqual(['inactive', 'low', 'high'])
-            expect(trace.customdata).toEqual([[`${level}.high`, 3], ['inactive', 5]])
+            expect(trace.customdata).toEqual([['high', 3], ['inactive', 5]])
         })
 
         it('is drawn next to the first observed category of a nominal parameter', () => {
@@ -193,7 +207,7 @@ describe('renderRank', () => {
 
             expect(trace.x).toEqual([0, -1])
             expect(xaxis.tickvals).toEqual([-1, 0])
-            expect(xaxis.ticktext).toEqual(['inactive', `${level}.high`])
+            expect(xaxis.ticktext).toEqual(['inactive', 'high'])
         })
 
         it('is drawn below the lower bound of a numeric parameter, on a labelled tick', () => {
@@ -205,7 +219,7 @@ describe('renderRank', () => {
             expect(trace.y[1]).toBeLessThan(1)
             expect(yaxis.tickvals[0]).toBe(trace.y[1])
             expect(yaxis.ticktext[0]).toBe('inactive')
-            expect(trace.customdata[1]).toEqual([`${level}.high`, 'inactive'])
+            expect(trace.customdata[1]).toEqual(['high', 'inactive'])
         })
 
         it('adds no inactive mark when every parameter is active in every trial', () => {

@@ -57,7 +57,7 @@ export default defineConfig({
           environment: 'jsdom',
           // the browser tests run in Playwright (playwright.config.ts)
           exclude: [...configDefaults.exclude, 'e2e/**'],
-          setupFiles: ['./src/tests/setup/resizeObserver.ts']
+          setupFiles: ['./src/tests/setup/resizeObserver.ts', './src/tests/setup/visualViewport.ts']
         }
       }
     ]

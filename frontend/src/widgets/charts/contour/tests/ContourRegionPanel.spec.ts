@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
+import { nextTick } from 'vue'
+import { VSelect } from 'vuetify/components'
 import RegionTitle from '@/entities/experiment/ui/RegionTitle.vue'
 import { Contour, ContourRegionPanel } from '@/widgets/charts/contour'
-import { mountPanel } from '@/widgets/charts/tests/support/mountRegionPanel'
+import { mountPanel, mountPanelFully, openMenu } from '@/widgets/charts/tests/support/mountRegionPanel'
 import { ALPHA, BETA, GAMMA, alpha, gamma, regionA, regionB } from '@/widgets/charts/tests/support/searchSpaceFixture'
 
 describe('ContourRegionPanel', () => {
@@ -54,6 +56,31 @@ describe('ContourRegionPanel', () => {
         await wrapper.setProps({ showTitle: false })
 
         expect(wrapper.findComponent(RegionTitle).exists()).toBe(false)
+    })
+
+    it('lists the parameters of its region by their own names', async () => {
+        const wrapper = mountPanelFully(ContourRegionPanel, {
+            region: regionA,
+            showTitle: false,
+            contourObjective: 'runtime'
+        }, 'Contour')
+        const selects = wrapper.findAllComponents(VSelect)
+
+        expect(selects.map(select => select.find('.v-select__selection-text').text())).toEqual(['alpha', 'beta'])
+
+        const axis1 = await openMenu(selects[0])
+        expect(axis1.map(item => item.textContent)).toEqual(['alpha', 'beta'])
+        axis1[1].click()
+        await nextTick()
+
+        const axis2 = await openMenu(selects[1])
+        expect(axis2.map(item => item.textContent)).toEqual(['alpha', 'beta'])
+        axis2[0].click()
+        await nextTick()
+
+        const chart = wrapper.findComponent(Contour)
+        expect(chart.props('contourParam1')).toBe(BETA)
+        expect(chart.props('contourParam2')).toBe(ALPHA)
     })
 
     it('gives its chart its active flag, true by default', async () => {

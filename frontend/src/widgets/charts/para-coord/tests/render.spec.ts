@@ -148,6 +148,31 @@ describe('renderParaCoord', () => {
         })
     })
 
+    it('labels a dimension by the own name of its parameter, underscores kept', () => {
+        const parameter = 'Context.SearchSpace.LLH.mutation_probability'
+        const trials: PointExp[] = [
+            { configurations: { [parameter]: 0.1 }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+        ]
+
+        renderParaCoord(plotly, document.createElement('div'), trials, [parameter], 'runtime', {})
+
+        expect(plotly.react.mock.calls[0][1][0].dimensions[0].label).toBe('mutation_probability')
+    })
+
+    it('keeps the underscores of a category on its tick', () => {
+        const level = 'Context.SearchSpace.Algorithm.A.level'
+        const spec: ParameterSpec = {
+            Name: level, Type: 'OrdinalHyperparameter', Level: 1, Categories: [`${level}.very_low`, `${level}.very_high`], Inactive: 'inactive'
+        }
+        const trials: PointExp[] = [
+            { configurations: { [level]: `${level}.very_low` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+        ]
+
+        renderParaCoord(plotly, document.createElement('div'), trials, [level], 'runtime', { [level]: spec })
+
+        expect(plotly.react.mock.calls[0][1][0].dimensions[0].ticktext).toEqual(['very_low', 'very_high'])
+    })
+
     describe('a trial in which the parameter is inactive', () => {
         const trial = (configurations: Record<string, unknown>, runtime: number): PointExp =>
             ({ configurations, results: { runtime }, time: '1m 0s', 'measured points': 1 })
