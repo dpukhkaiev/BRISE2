@@ -13,7 +13,8 @@ const result = {
         z: expect.any(Array),
         x_name: 'frequency',
         y_name: 'threads',
-        objective_name: 'runtime'
+        objective_name: 'runtime',
+        measured_cells: []
     }
 }
 
@@ -25,7 +26,9 @@ const { renderContourMock } = vi.hoisted(() => ({
     renderContourMock: vi.fn()
 }))
 
+// as the plot store declares them: the points of allRes are plain objects, while solution is a deep ref
 const allRes = shallowRef<any[]>([])
+const solution = ref<any>(null)
 
 // a trial with both parameters of the plot; the plot service needs two of them
 const trial = (frequency: number, threads: number) => ({ configurations: { frequency, threads }, results: { runtime: 100 } })
@@ -36,7 +39,8 @@ const plotlyInstance = ref({ react: vi.fn(), purge: vi.fn() })
 
 vi.mock('@/entities/main/model/plot.store', () => ({
     usePlotStore: vi.fn(() => ({
-        allRes
+        allRes,
+        solution
     }))
 }))
 
@@ -71,12 +75,18 @@ describe('Contour Plot', () => {
         vi.clearAllMocks()
 
         allRes.value = []
-
+        solution.value = null
     })
 
     afterEach(() => {
         vi.useRealTimers()
     })
+
+    // the trials and the solution of the last call of renderContour(plotly, element, result, specsByName, trials, solution)
+    const lastDrawn = () => {
+        const [, , , , trials, drawnSolution] = renderContourMock.mock.lastCall!
+        return { trials, solution: drawnSolution }
+    }
 
     const mountComponent = (extraProps: { active?: boolean } = {}) => {
         return mount(Contour, {
@@ -149,8 +159,52 @@ describe('Contour Plot', () => {
             plotlyInstance.value,
             wrapper.find('div').element,
             result,
-            specsByName.value
+            specsByName.value,
+            allRes.value,
+            null
         )
+    })
+
+    it('draws with the trials that it sent to the plot service', async () => {
+        calculatePlotMock.mockResolvedValue(result)
+        mountComponent()
+        await settle()
+
+        const active = [trial(60, 8), trial(50, 4)]
+        allRes.value = [active[0], { configurations: { frequency: 50 }, results: { runtime: 90 } }, active[1]]
+        await settle()
+
+        expect(lastDrawn().trials).toEqual(active)
+        // the same array: a cell's trials are indices into the list that was sent
+        expect(lastDrawn().trials).toBe(calculatePlotMock.mock.lastCall?.[1].trials)
+    })
+
+    it('draws with a solution that is found among its trials', async () => {
+        calculatePlotMock.mockResolvedValue(result)
+        mountComponent()
+        await settle()
+
+        allRes.value = [trial(50, 4), trial(60, 8)]
+        solution.value = allRes.value[1]
+        await settle()
+
+        const { trials, solution: drawnSolution } = lastDrawn()
+        expect(trials.indexOf(drawnSolution)).toBe(1)
+    })
+
+    it('draws again with a new plot request when the solution arrives', async () => {
+        calculatePlotMock.mockResolvedValue(result)
+        allRes.value = [trial(50, 4), trial(60, 8)]
+        mountComponent()
+        await settle()
+        const requests = calculatePlotMock.mock.calls.length
+        const drawings = renderContourMock.mock.calls.length
+
+        solution.value = allRes.value[1]
+        await settle()
+
+        expect(calculatePlotMock).toHaveBeenCalledTimes(requests + 1)
+        expect(renderContourMock).toHaveBeenCalledTimes(drawings + 1)
     })
 
     it('draws nothing while inactive, and once with the latest data when it turns active', async () => {
@@ -286,7 +340,9 @@ describe('Contour Plot', () => {
             plotlyInstance.value,
             wrapper.find('div').element,
             emptyResult,
-            specsByName.value
+            specsByName.value,
+            allRes.value,
+            null
         )
     })
 
@@ -312,7 +368,7 @@ describe('Contour Plot', () => {
         await settle()
 
         expect(calculatePlotMock).not.toHaveBeenCalled()
-        expect(renderContourMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, {}, specsByName.value)
+        expect(renderContourMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, {}, specsByName.value, expect.any(Array), null)
     })
 
     it('draws nothing when the reply arrives after the chart stopped being shown', async () => {

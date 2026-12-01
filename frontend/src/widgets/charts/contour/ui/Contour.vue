@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, toRaw } from 'vue'
 import { usePlotStore } from '../../../../entities/main/model/plot.store'
 import { renderContour } from '../render'
 import { storeToRefs } from 'pinia'
@@ -12,7 +12,7 @@ defineOptions({ name: 'ContourChart' })
 
 const plotStore = usePlotStore()
 const store = useMainEventStore()
-const { allRes } = storeToRefs(plotStore)
+const { allRes, solution } = storeToRefs(plotStore)
 const { specsByName, plotlyInstance } = storeToRefs(store)
 const contour = ref<HTMLElement | null>(null)
 
@@ -30,9 +30,11 @@ async function render(canDraw: () => boolean) {
         return
     }
     const trials = trialsWithParameters(allRes.value, [props.contourParam1, props.contourParam2])
+    // the solution is one of the points of allRes: the reactive proxy of it is not found among them
+    const drawnSolution = toRaw(solution.value)
     // main-node returns the empty result below two trials: no request for it
     if (trials.length < 2) {
-        renderContour(plotlyInstance.value!, contour.value!, {}, specsByName.value)
+        renderContour(plotlyInstance.value!, contour.value!, {}, specsByName.value, trials, drawnSolution)
         return
     }
     const result = await MainClientApi.calculatePlot(
@@ -47,7 +49,7 @@ async function render(canDraw: () => boolean) {
 
     // the chart may have been unmounted, or stopped being shown, while the request was in flight
     if (!canDraw()) return
-    renderContour(plotlyInstance.value!, contour.value!, result, specsByName.value)
+    renderContour(plotlyInstance.value!, contour.value!, result, specsByName.value, trials, drawnSolution)
 }
 
 useChartRender({
@@ -55,6 +57,7 @@ useChartRender({
     plotly: plotlyInstance,
     sources: [
         allRes,
+        solution,
         () => props.contourParam1,
         () => props.contourParam2,
         () => props.contourObjective

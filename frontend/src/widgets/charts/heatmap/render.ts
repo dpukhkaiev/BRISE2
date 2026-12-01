@@ -1,6 +1,7 @@
 import type { Data, Layout } from 'plotly.js'
 import type { PlotlyInstance } from '../model/chart.types'
 import { theme } from '../model/heatmap-theme'
+import { hoverOfCell } from '../model/cell-hover'
 import type { PointExp } from '../../../entities/main/model/plot.store'
 import type { ParameterSpec } from '../../../entities/experiment/model/experiment.model'
 import { DataTransformer } from '../../../entities/experiment/lib/data.transformer'
@@ -20,31 +21,6 @@ function axisOf(parameter: string, trials: PointExp[], specsByName: Record<strin
     const categories = (spec ? axisValues(spec) : []).map(cleanIdentifier)
     const hasInactive = trials.some(trial => trial.configurations[parameter] === undefined)
     return hasInactive ? [INACTIVE_LABEL, ...categories] : categories
-}
-
-// the number of configurations of a cell listed in its hover
-const MAX_LISTED_CONFIGURATIONS = 10
-
-// a result in four significant digits
-function formatResult(result: unknown): string {
-    return typeof result === 'number' ? String(Number(result.toPrecision(4))) : String(result)
-}
-
-// the hover of a cell: the number of its configurations, then each with its active parameters and its result of the
-// objective, at most MAX_LISTED_CONFIGURATIONS of them
-function hoverOfCell(cell: PointExp[], objective: string): string {
-    if (cell.length === 0) return ''
-    const lines = [`${cell.length} configuration${cell.length === 1 ? '' : 's'}`]
-    for (const trial of cell.slice(0, MAX_LISTED_CONFIGURATIONS)) {
-        const parameters = Object.entries(trial.configurations)
-            .map(([name, value]) => `${cleanIdentifier(name)}=${cleanIdentifier(value)}`)
-            .join(', ')
-        lines.push(`${parameters}: ${formatResult(trial.results[objective])}`)
-    }
-    if (cell.length > MAX_LISTED_CONFIGURATIONS) {
-        lines.push(`and ${cell.length - MAX_LISTED_CONFIGURATIONS} more`)
-    }
-    return lines.join('<br>')
 }
 
 export function renderHeatmap(
