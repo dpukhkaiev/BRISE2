@@ -36,6 +36,12 @@ export const regionB: SearchSpaceRegion = { ActivationCategory: ALGORITHM + '.B'
 
 export const regions: SearchSpaceRegion[] = [rootRegion, regionA, regionB]
 
+// a region without the single-category parameter
+export const regionAB: SearchSpaceRegion = {
+    ActivationCategory: regionA.ActivationCategory,
+    Parameters: regionA.Parameters.filter(parameter => parameter.Name !== FLAG)
+}
+
 // every parameter by its full name, as the store builds it from the regions
 export const specsByName: Record<string, ParameterSpec> = Object.fromEntries(
     regions.flatMap(region => region.Parameters).map(parameter => [parameter.Name, parameter])
