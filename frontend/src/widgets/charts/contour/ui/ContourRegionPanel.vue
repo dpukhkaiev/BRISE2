@@ -41,7 +41,7 @@ watch(
     />
     <div
       v-if="contourParameterNames.length < 2"
-      class="text-body-2 text-medium-emphasis region-title"
+      class="text-body-2 text-medium-emphasis region-message"
     >
       Not enough parameters in this region for a contour plot.
     </div>
@@ -78,7 +78,7 @@ watch(
 .user-input {
   margin: 10px
 }
-.region-title {
+.region-message {
   margin: 10px
 }
 </style>

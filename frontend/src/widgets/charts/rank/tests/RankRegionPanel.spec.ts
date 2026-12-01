@@ -18,7 +18,7 @@ describe('RankRegionPanel', () => {
         expect(rank.props('rankParam2')).toBe(BETA)
     })
 
-    it('never offers the parameter chosen for one axis on the other axis', () => {
+    it('offers every axis parameter on both axes', () => {
         const wrapper = mountPanel(RankRegionPanel, {
             region: regionA,
             showTitle: false,
@@ -26,8 +26,8 @@ describe('RankRegionPanel', () => {
         })
 
         const [axis1, axis2] = wrapper.findAllComponents(VSelect)
-        expect(axis1.props('items')).toEqual([ALPHA])
-        expect(axis2.props('items')).toEqual([BETA])
+        expect(axis1.props('items')).toEqual([ALPHA, BETA])
+        expect(axis2.props('items')).toEqual([ALPHA, BETA])
     })
 
     it('selects the first two parameters of a new region that can span an axis', async () => {

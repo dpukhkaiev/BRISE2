@@ -32,7 +32,7 @@ describe('HeatmapRegionPanel', () => {
         expect(heatmap.props('heatmapParam2')).toBe(N1)
     })
 
-    it('never offers the parameter chosen for one axis on the other axis', () => {
+    it('offers every axis parameter on both axes', () => {
         const wrapper = mountPanel(HeatmapRegionPanel, {
             region: flatCategoricalRegion,
             showTitle: false,
@@ -40,11 +40,11 @@ describe('HeatmapRegionPanel', () => {
         })
 
         const [axis1, axis2] = wrapper.findAllComponents(VSelect)
-        expect(axis1.props('items')).toEqual([N0, O1])
-        expect(axis2.props('items')).toEqual([N1, O1])
+        expect(axis1.props('items')).toEqual([N0, N1, O1])
+        expect(axis2.props('items')).toEqual([N0, N1, O1])
     })
 
-    it('draws the parameter selected for an axis and offers the other axis the rest', async () => {
+    it('draws the parameter selected for an axis and keeps the other axis', async () => {
         const wrapper = mountPanel(HeatmapRegionPanel, {
             region: flatCategoricalRegion,
             showTitle: false,
@@ -56,7 +56,7 @@ describe('HeatmapRegionPanel', () => {
         const heatmap = wrapper.findComponent(Heatmap)
         expect(heatmap.props('heatmapParam1')).toBe(O1)
         expect(heatmap.props('heatmapParam2')).toBe(N1)
-        expect(wrapper.findAllComponents(VSelect)[1].props('items')).toEqual([N0, N1])
+        expect(wrapper.findAllComponents(VSelect)[1].props('items')).toEqual([N0, N1, O1])
     })
 
     it('gives its region and the objective to the heatmap', () => {
@@ -91,8 +91,8 @@ describe('HeatmapRegionPanel', () => {
         })
 
         const [axis1, axis2] = wrapper.findAllComponents(VSelect)
-        expect(axis1.props('items')).toEqual([N0, O1])
-        expect(axis2.props('items')).toEqual([N1, O1])
+        expect(axis1.props('items')).toEqual([N0, N1, O1])
+        expect(axis2.props('items')).toEqual([N0, N1, O1])
         const heatmap = wrapper.findComponent(Heatmap)
         expect(heatmap.props('heatmapParam1')).toBe(N0)
         expect(heatmap.props('heatmapParam2')).toBe(N1)

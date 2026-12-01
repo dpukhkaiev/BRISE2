@@ -22,10 +22,6 @@ const rankParameterNames = computed(() =>
 const rankParam1 = ref("")
 const rankParam2 = ref("")
 
-// each axis offers every parameter except the one chosen for the other axis
-const rankParam1Items = computed(() => rankParameterNames.value.filter(param => param !== rankParam2.value))
-const rankParam2Items = computed(() => rankParameterNames.value.filter(param => param !== rankParam1.value))
-
 // select the first two parameters of the region on initialization and new experiment description
 watch(
     rankParameterNames,
@@ -52,7 +48,7 @@ watch(
     <template v-else>
       <v-select
         v-model="rankParam1"
-        :items="rankParam1Items"
+        :items="rankParameterNames"
         label="Parameter 1"
         density="compact"
         variant="outlined"
@@ -61,7 +57,7 @@ watch(
       />
       <v-select
         v-model="rankParam2"
-        :items="rankParam2Items"
+        :items="rankParameterNames"
         label="Parameter 2"
         density="compact"
         variant="outlined"

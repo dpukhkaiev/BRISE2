@@ -22,10 +22,6 @@ const heatmapParameterNames = computed(() =>
 const heatmapParam1 = ref("")
 const heatmapParam2 = ref("")
 
-// each axis offers every parameter except the one chosen for the other axis
-const heatmapParam1Items = computed(() => heatmapParameterNames.value.filter(param => param !== heatmapParam2.value))
-const heatmapParam2Items = computed(() => heatmapParameterNames.value.filter(param => param !== heatmapParam1.value))
-
 // select the first two parameters of the region on initialization and new experiment description
 watch(
     heatmapParameterNames,
@@ -52,7 +48,7 @@ watch(
     <template v-else>
       <v-select
         v-model="heatmapParam1"
-        :items="heatmapParam1Items"
+        :items="heatmapParameterNames"
         label="Parameter 1"
         density="compact"
         variant="outlined"
@@ -61,7 +57,7 @@ watch(
       />
       <v-select
         v-model="heatmapParam2"
-        :items="heatmapParam2Items"
+        :items="heatmapParameterNames"
         label="Parameter 2"
         density="compact"
         variant="outlined"
