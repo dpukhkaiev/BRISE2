@@ -375,8 +375,9 @@ def calculate_contour(payload, search_space, objectives):
             for index, category in enumerate(y_categories)
         }
 
-    # build sparse z map
-    zmap = {}
+    # the results and the trials (their indices in the request) of each cell that has trials
+    values_of_cell = {}
+    trials_of_cell = {}
 
     for trial in study.trials:
         if trial.state != optuna.trial.TrialState.COMPLETE:
@@ -418,7 +419,11 @@ def calculate_contour(payload, search_space, objectives):
             trial.values[objective_index]
         )
 
-        zmap[(x, y)] = z
+        values_of_cell.setdefault((x, y), []).append(z)
+        trials_of_cell.setdefault((x, y), []).append(trial.number)
+
+    # a cell shows the mean result of its configurations
+    zmap = {cell: sum(values) / len(values) for cell, values in values_of_cell.items()}
 
     if len(zmap) < 2:
         return {}
@@ -436,6 +441,15 @@ def calculate_contour(payload, search_space, objectives):
         "x_name": param1,
         "y_name": param2,
         "objective_name": objective,
+        "measured_cells": [
+            {
+                "x": float(xi[x]),
+                "y": float(yi[y]),
+                "mean": zmap[(x, y)],
+                "trials": trials_of_cell[(x, y)],
+            }
+            for (x, y) in zmap
+        ],
     }
 
     if x_categories is not None:

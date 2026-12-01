@@ -161,6 +161,54 @@ class TestPlotCalculation:
         assert (contour["y"][0], contour["y"][-1]) == (0.0, 0.9)
         assert len(contour["z"]) == len(contour["y"]) and len(contour["z"][0]) == len(contour["x"])
 
+    @staticmethod
+    def _configurations_sharing_a_contour_cell():
+        """
+        Three configurations of region A, for a contour of Algorithm and alpha:
+        - two at alpha 0.0, with Y1 = 1 and Y1 = 3. They differ only in beta, which is not on an axis, so they share a cell.
+        - one at alpha 0.9, with Y1 = 10, alone in its cell.
+        """
+        def trial(alpha, beta, y1):
+            return {"configurations": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: alpha, BETA: beta}, "results": {"Y1": y1}}
+        return trial(0.0, 1, 1.0), trial(0.0, 5, 3.0), trial(0.9, 1, 10.0)
+
+    @staticmethod
+    def _value_at(contour, x, y):
+        return contour["z"][contour["y"].index(y)][contour["x"].index(x)]
+
+    @pytest.mark.parametrize("order", [(0, 1, 2), (1, 0, 2)], ids=["Y1 = 3 last", "Y1 = 1 last"])
+    def test_contour_cell_shows_the_mean_of_its_configurations(self, order):
+        search_space, objectives = search_space_and_objectives()
+        configurations = self._configurations_sharing_a_contour_cell()
+        payload = {"trials": [configurations[i] for i in order], "param1": ALGORITHM, "param2": ALPHA, "objective": "Y1"}
+
+        contour = plot_service.calculate_contour(payload, search_space, objectives)["contour"]
+
+        # Algorithm A is at x = 0.0 and alpha 0.0 is at y = 0.0
+        assert self._value_at(contour, 0.0, 0.0) == pytest.approx(2.0)
+
+    def test_contour_reports_each_measured_cell_with_its_mean_and_trials(self):
+        search_space, objectives = search_space_and_objectives()
+        first, second, third = self._configurations_sharing_a_contour_cell()
+        # - the trial of region B has no alpha, so it is in no cell, but it still takes index 0
+        # - the third configuration sits between the two that share a cell, so that cell's trials are 1 and 3, not 1 and 2
+        payload = {"trials": [region_b_trials()[0], first, third, second],
+                   "param1": ALGORITHM, "param2": ALPHA, "objective": "Y1"}
+
+        contour = plot_service.calculate_contour(payload, search_space, objectives)["contour"]
+
+        # the trials of a cell are indices into the request's trials, in their order
+        assert len(contour["measured_cells"]) == 2
+        cells = {(cell["x"], cell["y"]): cell for cell in contour["measured_cells"]}
+        assert set(cells) == {(0.0, 0.0), (0.0, 0.9)}
+        assert cells[(0.0, 0.0)]["mean"] == pytest.approx(2.0)
+        assert cells[(0.0, 0.0)]["trials"] == [1, 3]
+        assert cells[(0.0, 0.9)]["mean"] == pytest.approx(10.0)
+        assert cells[(0.0, 0.9)]["trials"] == [2]
+        # the surface holds the mean of a measured cell at its position
+        for (x, y), cell in cells.items():
+            assert self._value_at(contour, x, y) == pytest.approx(cell["mean"])
+
     def test_contour_of_a_parameter_outside_the_search_space_fails(self):
         search_space, objectives = search_space_and_objectives()
         payload = {
