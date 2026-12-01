@@ -137,6 +137,7 @@ watch(
     >
       <v-app-bar-nav-icon
         class="d-flex d-md-none"
+        aria-label="Menu"
         @click="drawer = !drawer"
       />
       <div class="d-flex align-center pl-3">
@@ -178,42 +179,20 @@ watch(
         >
           Task List
         </v-tab>
-        <v-tab
-          value="searchspace-editor"
+        <v-btn
+          variant="text"
           prepend-icon="mdi-open-in-new"
           @click="openSearchSpace()"
         >
-          Open Searchspace Editor
-        </v-tab>
-        <v-dialog
-          v-model="searchSpace"
-          width="90%"
-        >
-          <v-card title="Searchspace editor">
-            <v-card-text>
-              <iframe
-                :src="searchSpaceEditorUrl"
-                style="width: 100%; height: 70vh; border: none;"
-              />
-            </v-card-text>
-
-            <v-card-actions>
-              <v-spacer />
-
-              <v-btn
-                text="Close Dialog"
-                @click="searchSpace = false"
-              />
-            </v-card-actions>
-          </v-card>
-        </v-dialog>
+          Search Space Editor
+        </v-btn>
         <v-tab
           value="waffle"
           prepend-icon="mdi-open-in-new"
           :href="waffleUrl"
           target="_blank"
         >
-          Open Waffle
+          Waffle
         </v-tab>
         <v-tab
           value="charts"
@@ -277,12 +256,16 @@ watch(
           @click="tab = 'tasks'; drawer = false"
         />
         <v-list-item
-          title="Create Searchspace"
+          prepend-icon="mdi-open-in-new"
+          title="Search Space Editor"
           @click="openSearchSpace(); drawer = false"
         />
         <v-list-item
+          prepend-icon="mdi-open-in-new"
           title="Waffle"
-          @click="tab = 'waffle'; drawer = false"
+          :href="waffleUrl"
+          target="_blank"
+          @click="drawer = false"
         />
         <v-list-item
           prepend-icon="mdi-chart-line"
@@ -292,6 +275,28 @@ watch(
         />
       </v-list>
     </v-navigation-drawer>
+    <v-dialog
+      v-model="searchSpace"
+      width="90%"
+    >
+      <v-card title="Search Space Editor">
+        <v-card-text>
+          <iframe
+            :src="searchSpaceEditorUrl"
+            style="width: 100%; height: 70vh; border: none;"
+          />
+        </v-card-text>
+
+        <v-card-actions>
+          <v-spacer />
+
+          <v-btn
+            text="Close Dialog"
+            @click="searchSpace = false"
+          />
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
     <v-main>
       <v-container
         fluid
