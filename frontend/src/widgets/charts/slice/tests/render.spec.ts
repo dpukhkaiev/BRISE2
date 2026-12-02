@@ -162,12 +162,12 @@ describe('renderSlice', () => {
                 Inactive: 'inactive'
             }
         }
-        const trials: PointExp[] = [
+        const configurations: PointExp[] = [
             { parameters: { [level]: `${level}.high` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 },
             { parameters: { [level]: `${level}.low` }, results: { runtime: 20 }, time: '2m 0s', 'measured points': 2 }
         ]
 
-        renderSlice(plotly, element, trials, level, 'runtime', specsByName)
+        renderSlice(plotly, element, configurations, level, 'runtime', specsByName)
 
         const [, data, layout] = plotly.react.mock.calls[0]
         expect(data[0].x).toEqual([1, 0])
@@ -176,14 +176,14 @@ describe('renderSlice', () => {
     })
 
     it('names and colours each point by the sequence number of its configuration', () => {
-        const trials: PointExp[] = [4, 7].map(sequence => ({
+        const configurations: PointExp[] = [4, 7].map(sequence => ({
             parameters: { frequency: 50 },
             results: { runtime: 10 },
             time: '1m 0s',
             'measured points': sequence
         }))
 
-        renderSlice(plotly, document.createElement('div'), trials, 'frequency', 'runtime', {})
+        renderSlice(plotly, document.createElement('div'), configurations, 'frequency', 'runtime', {})
 
         const trace = plotly.react.mock.calls[0][1][0]
         expect(trace.text).toEqual(['Configuration 4', 'Configuration 7'])
@@ -196,17 +196,17 @@ describe('renderSlice', () => {
         const spec: ParameterSpec = {
             Name: level, Type: 'OrdinalHyperparameter', Level: 1, Categories: [`${level}.very_low`, `${level}.very_high`], Inactive: 'inactive'
         }
-        const trials: PointExp[] = [
+        const configurations: PointExp[] = [
             { parameters: { [level]: `${level}.very_low` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
         ]
 
-        renderSlice(plotly, document.createElement('div'), trials, level, 'runtime', { [level]: spec })
+        renderSlice(plotly, document.createElement('div'), configurations, level, 'runtime', { [level]: spec })
 
         expect(plotly.react.mock.calls[0][2].xaxis.ticktext).toEqual(['very_low', 'very_high'])
     })
 
-    describe('a trial in which the parameter is inactive', () => {
-        const trial = (parameters: Record<string, unknown>, runtime: number): PointExp =>
+    describe('a configuration in which the parameter is inactive', () => {
+        const configuration = (parameters: Record<string, unknown>, runtime: number): PointExp =>
             ({ parameters, results: { runtime }, time: '1m 0s', 'measured points': 1 })
 
         const level = 'Context.SearchSpace.Algorithm.A.level'
@@ -216,14 +216,14 @@ describe('renderSlice', () => {
         const nominal: ParameterSpec = { ...ordinal, Type: 'NominalHyperparameter' }
         const numeric: ParameterSpec = { Name: level, Type: 'FloatHyperparameter', Level: 1, Lower: 0, Upper: 10, Inactive: -10 }
 
-        const render = (spec: ParameterSpec, trials: PointExp[]) => {
-            renderSlice(plotly, document.createElement('div'), trials, level, 'runtime', { [level]: spec })
+        const render = (spec: ParameterSpec, configurations: PointExp[]) => {
+            renderSlice(plotly, document.createElement('div'), configurations, level, 'runtime', { [level]: spec })
             const [, data, layout] = plotly.react.mock.calls[0]
             return { trace: data[0], xaxis: layout.xaxis }
         }
 
         it('is drawn at the position next to the first category of an ordinal parameter', () => {
-            const { trace, xaxis } = render(ordinal, [trial({ [level]: `${level}.high` }, 10), trial({}, 20)])
+            const { trace, xaxis } = render(ordinal, [configuration({ [level]: `${level}.high` }, 10), configuration({}, 20)])
 
             expect(trace.x).toEqual([1, -1])
             expect(xaxis.tickvals).toEqual([-1, 0, 1])
@@ -232,29 +232,29 @@ describe('renderSlice', () => {
         })
 
         it('is drawn at the inactive category of a nominal parameter', () => {
-            const { trace } = render(nominal, [trial({ [level]: `${level}.high` }, 10), trial({}, 20)])
+            const { trace } = render(nominal, [configuration({ [level]: `${level}.high` }, 10), configuration({}, 20)])
 
             expect(trace.x).toEqual(['high', 'inactive'])
         })
 
         it.each([
-            ['after', [trial({ [level]: `${level}.high` }, 10), trial({}, 20)]],
-            ['before', [trial({}, 20), trial({ [level]: `${level}.high` }, 10)]]
-        ])('is the first category of a nominal axis when its trial comes %s the others', (_, trials) => {
-            const { xaxis } = render(nominal, trials)
+            ['after', [configuration({ [level]: `${level}.high` }, 10), configuration({}, 20)]],
+            ['before', [configuration({}, 20), configuration({ [level]: `${level}.high` }, 10)]]
+        ])('is the first category of a nominal axis when its configuration comes %s the others', (_, configurations) => {
+            const { xaxis } = render(nominal, configurations)
 
             expect(xaxis.categoryorder).toBe('array')
             expect(xaxis.categoryarray).toEqual(['inactive', 'low', 'high'])
         })
 
-        it('leaves the order of a nominal axis to Plotly when the parameter is active in every trial', () => {
-            const { xaxis } = render(nominal, [trial({ [level]: `${level}.high` }, 10), trial({ [level]: `${level}.low` }, 20)])
+        it('leaves the order of a nominal axis to Plotly when the parameter is active in every configuration', () => {
+            const { xaxis } = render(nominal, [configuration({ [level]: `${level}.high` }, 10), configuration({ [level]: `${level}.low` }, 20)])
 
             expect(xaxis.categoryorder).toBeUndefined()
         })
 
         it('is drawn below the lower bound of a numeric parameter, on a labelled tick', () => {
-            const { trace, xaxis } = render(numeric, [trial({ [level]: 4 }, 10), trial({}, 20)])
+            const { trace, xaxis } = render(numeric, [configuration({ [level]: 4 }, 10), configuration({}, 20)])
 
             expect(trace.x[0]).toBe(4)
             expect(trace.x[1]).toBeLessThan(0)
@@ -262,10 +262,10 @@ describe('renderSlice', () => {
             expect(xaxis.ticktext[0]).toBe('inactive')
         })
 
-        it('adds no inactive mark when the parameter is active in every trial', () => {
-            const trials = [trial({ [level]: 4 }, 10), trial({ [level]: 5 }, 20)]
+        it('adds no inactive mark when the parameter is active in every configuration', () => {
+            const configurations = [configuration({ [level]: 4 }, 10), configuration({ [level]: 5 }, 20)]
 
-            expect(render(numeric, trials).xaxis.ticktext).toBeUndefined()
+            expect(render(numeric, configurations).xaxis.ticktext).toBeUndefined()
         })
     })
 })

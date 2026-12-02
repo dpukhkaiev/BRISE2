@@ -4,7 +4,7 @@ import { usePlotStore } from '../../../../entities/main/model/plot.store'
 import { renderParaCoord } from '../render'
 import { storeToRefs } from 'pinia'
 import { useMainEventStore } from '../../../../entities/main'
-import { trialsOfRegion } from '../../../../entities/experiment/lib/regions'
+import { configurationsOfRegion } from '../../../../entities/experiment/lib/regions'
 import type { SearchSpaceRegion } from '../../../../entities/experiment/model/experiment.model'
 import { useChartRender, CLIENT_REDRAW_INTERVAL_MS } from '../../model/use-chart-render'
 
@@ -21,9 +21,9 @@ const props = withDefaults(defineProps<{
 }>(), { active: true })
 
 function render() {
-    // a trial of the region without a selected parameter is drawn as inactive in it
-    const trials = trialsOfRegion(allRes.value, props.region)
-    renderParaCoord(plotlyInstance.value!, paraCoord.value!, trials, props.paraCoordParams, props.paraCoordObjective, specsByName.value)
+    // a configuration of the region without a selected parameter is drawn as inactive in it
+    const configurations = configurationsOfRegion(allRes.value, props.region)
+    renderParaCoord(plotlyInstance.value!, paraCoord.value!, configurations, props.paraCoordParams, props.paraCoordObjective, specsByName.value)
 }
 
 useChartRender({

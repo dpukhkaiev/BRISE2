@@ -1,6 +1,6 @@
 import type { ParameterSpec } from '../model/experiment.model'
 
-// How charts show a parameter that is not active in a trial. The inactive value of a parameter comes from main-node
+// How charts show a parameter that is not active in a configuration. The inactive value of a parameter comes from main-node
 // (ParameterSpec.Inactive); this is only its drawing.
 
 export const INACTIVE_LABEL = 'inactive'

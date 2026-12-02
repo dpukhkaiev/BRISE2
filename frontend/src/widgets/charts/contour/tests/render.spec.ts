@@ -158,18 +158,18 @@ describe('renderContour', () => {
     describe('the measured cells', () => {
         const BETA = 'Context.SearchSpace.beta'
 
-        const trial = (frequency: string, threads: string, beta: number, runtime: number): PointExp => ({
+        const configuration = (frequency: string, threads: string, beta: number, runtime: number): PointExp => ({
             parameters: { [FREQUENCY]: `${FREQUENCY}.${frequency}`, [THREADS]: `${THREADS}.${threads}`, [BETA]: beta },
             results: { runtime, energy: runtime * 10 },
             time: '1m 0s',
             'measured points': 1
         })
 
-        // the first two trials share a cell, as they differ only in beta, which is on neither axis
-        const trials = [
-            trial('twelve_hundred_hertz', 'two', 1, 1),
-            trial('twelve_hundred_hertz', 'two', 5, 3),
-            trial('twenty_nine_hundred_hertz', 'thirty_two', 1, 10)
+        // the first two configurations share a cell, as they differ only in beta, which is on neither axis
+        const configurations = [
+            configuration('twelve_hundred_hertz', 'two', 1, 1),
+            configuration('twelve_hundred_hertz', 'two', 5, 3),
+            configuration('twenty_nine_hundred_hertz', 'thirty_two', 1, 10)
         ]
 
         // a contour of the two ordinal parameters: a position is the index of a category
@@ -193,7 +193,7 @@ describe('renderContour', () => {
         ]
 
         const draw = (result: object, solution: PointExp | null = null) => {
-            renderContour(plotly, document.createElement('div'), result as any, specsByName, trials, solution)
+            renderContour(plotly, document.createElement('div'), result as any, specsByName, configurations, solution)
             const [, data, layout] = plotly.react.mock.calls.at(-1)!
             return { surface: data[0], markers: data[1], star: data[2], layout }
         }
@@ -241,7 +241,7 @@ describe('renderContour', () => {
         })
 
         it('rounds a numeric value and the mean in the hover to four significant digits', () => {
-            // the configuration has alpha, as every trial of an alpha x threads contour does
+            // the configuration has alpha, as every configuration of an alpha x threads contour does
             const withAlpha: PointExp = {
                 parameters: { 'Context.SearchSpace.alpha': 0.12, [THREADS]: `${THREADS}.two` },
                 results: { runtime: 2.123456 },
@@ -272,7 +272,7 @@ describe('renderContour', () => {
         })
 
         it('takes no hover for the surface and the star, so that a marker beneath answers', () => {
-            const { surface, markers, star } = draw(contour(cells), trials[2])
+            const { surface, markers, star } = draw(contour(cells), configurations[2])
 
             expect(surface.hoverinfo).toBe('skip')
             expect(star.hoverinfo).toBe('skip')
@@ -280,7 +280,7 @@ describe('renderContour', () => {
         })
 
         it('marks the solution by a star on the marker of its cell', () => {
-            const { star } = draw(contour(cells), trials[2])
+            const { star } = draw(contour(cells), configurations[2])
 
             expect(star.marker.symbol).toBe('star')
             expect(star.x).toEqual([2])
@@ -288,7 +288,7 @@ describe('renderContour', () => {
         })
 
         it('marks the solution of a cell that holds several configurations on the marker of that cell', () => {
-            const { star } = draw(contour(cells), trials[1])
+            const { star } = draw(contour(cells), configurations[1])
 
             expect(star.x).toEqual([0])
             expect(star.y).toEqual([1])
@@ -296,7 +296,7 @@ describe('renderContour', () => {
 
         it.each([
             ['is not known yet', null],
-            ['is not among the trials of the contour', trial('turbo', 'one', 1, 4)]
+            ['is not among the configurations of the contour', configuration('turbo', 'one', 1, 4)]
         ])('draws no star while the solution %s', (_, solution) => {
             const { star } = draw(contour(cells), solution)
 

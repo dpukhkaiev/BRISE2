@@ -200,7 +200,7 @@ function initMainEvents() {
         if (!experiment_description.value || !searchspaceReady.value) return
         resetRes()
 
-        // the first two parameters of the top-level region, which are active in every trial
+        // the first two parameters of the top-level region, which are active in every configuration
         const [xParam, yParam] = regions.value[0]?.Parameters ?? []
         if (xParam && yParam) {
             xParamKey.value = xParam.Name
@@ -211,7 +211,7 @@ function initMainEvents() {
             x.value = axisValues(xParam).map(item => cleanIdentifier(item))
             y.value = axisValues(yParam).map(item => cleanIdentifier(item))
         } else {
-            // fewer than two parameters are active in every trial: keep no axes of the previous experiment
+            // fewer than two parameters are active in every configuration: keep no axes of the previous experiment
             xParamKey.value = ''
             yParamKey.value = ''
             xTitle.value = ''

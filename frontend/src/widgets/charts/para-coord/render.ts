@@ -28,7 +28,7 @@ function factoryDimension(
 
     const spec = specsByName[parameter];
 
-    // a trial without the parameter is one in which it is inactive
+    // a configuration without the parameter is one in which it is inactive
     const hasInactive = values.some(value => value === undefined);
 
     const isNumeric = spec
@@ -45,7 +45,7 @@ function factoryDimension(
             (value: unknown): value is number => typeof value === "number"
         );
 
-        // not Math.min(...numericValues): a call with a trial per argument overflows the stack
+        // not Math.min(...numericValues): a call with a configuration per argument overflows the stack
         dimension.range = [
             numericValues.reduce((min: number, value: number) => Math.min(min, value), Infinity),
             numericValues.reduce((max: number, value: number) => Math.max(max, value), -Infinity)

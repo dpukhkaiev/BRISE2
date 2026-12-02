@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { FakeBackend } from './support/fake-backend'
 import { collectPageErrors, readFixture, runExperiment, sendNewEvent } from './support/experiment'
 import type { Fixture, PlotName, MeasuredConfiguration } from './support/experiment'
-import { regionLabel, trialsOfRegion } from '@/entities/experiment/lib/regions'
+import { regionLabel, configurationsOfRegion } from '@/entities/experiment/lib/regions'
 import { isAxisParameter, isCategoricalAxisParameter } from '@/entities/experiment/lib/search-space'
 
 // every chart of the app: its name in PlotSelection, its name in the "Visible charts" menu and its block's class
@@ -116,7 +116,7 @@ async function expectDrawn(page: Page, fixture: Fixture, plots: PlotName[], conf
             const where = `${chart.plot}, ${regionLabel(region)}`
             await expect(panels.nth(index), `${where} is drawn`).toHaveClass(/js-plotly-plot/)
             await expect(panels.nth(index).locator('.scatterlayer .point'), `${where} points`)
-                .toHaveCount(trialsOfRegion(configurations, region).length)
+                .toHaveCount(configurationsOfRegion(configurations, region).length)
         }
     }
 }
@@ -138,7 +138,7 @@ for (const { fixture, plots } of SELECTIONS) {
         // the held-back event must change the counts of each counted chart (it has a configuration in a region the chart
         // plots), or the check after it would pass without a redraw
         for (const chart of REGION_CHARTS.filter(chart => chart.points && plots.includes(chart.plot))) {
-            const hasPointInPlottedRegion = plottedRegions(chart, experiment).some(region => trialsOfRegion(heldBack, region).length > 0)
+            const hasPointInPlottedRegion = plottedRegions(chart, experiment).some(region => configurationsOfRegion(heldBack, region).length > 0)
             expect(hasPointInPlottedRegion, `${chart.plot} plots a region of the held-back event`).toBe(true)
         }
         sendNewEvent(backend, heldBack)

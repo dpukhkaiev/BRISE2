@@ -5,7 +5,7 @@ import { renderContour } from '../render'
 import { storeToRefs } from 'pinia'
 import { MainClientApi } from '../../../../entities/main/api/main.client.store'
 import { useMainEventStore } from '../../../../entities/main'
-import { trialsWithParameters } from '../../../../entities/experiment/lib/regions'
+import { configurationsWithParameters } from '../../../../entities/experiment/lib/regions'
 import { useChartRender, PLOT_REQUEST_INTERVAL_MS } from '../../model/use-chart-render'
 
 defineOptions({ name: 'ContourChart' })
@@ -29,18 +29,18 @@ async function render(canDraw: () => boolean) {
     if (!props.contourParam1 || !props.contourParam2 || props.contourParam1 === "" || props.contourParam2 === "") {
         return
     }
-    const trials = trialsWithParameters(allRes.value, [props.contourParam1, props.contourParam2])
+    const configurations = configurationsWithParameters(allRes.value, [props.contourParam1, props.contourParam2])
     // the solution is one of the points of allRes: the reactive proxy of it is not found among them
     const drawnSolution = toRaw(solution.value)
-    // main-node returns the empty result below two trials: no request for it
-    if (trials.length < 2) {
-        renderContour(plotlyInstance.value!, contour.value!, {}, specsByName.value, trials, drawnSolution)
+    // main-node returns the empty result below two configurations: no request for it
+    if (configurations.length < 2) {
+        renderContour(plotlyInstance.value!, contour.value!, {}, specsByName.value, configurations, drawnSolution)
         return
     }
     const result = await MainClientApi.calculatePlot(
         "contour",
         {
-            "trials": trials,
+            "trials": configurations,
             "param1": props.contourParam1,
             "param2": props.contourParam2,
             "objective": props.contourObjective
@@ -49,7 +49,7 @@ async function render(canDraw: () => boolean) {
 
     // the chart may have been unmounted, or stopped being shown, while the request was in flight
     if (!canDraw()) return
-    renderContour(plotlyInstance.value!, contour.value!, result, specsByName.value, trials, drawnSolution)
+    renderContour(plotlyInstance.value!, contour.value!, result, specsByName.value, configurations, drawnSolution)
 }
 
 useChartRender({

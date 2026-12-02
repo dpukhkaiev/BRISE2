@@ -214,7 +214,7 @@ describe('Parallel Coordinates', () => {
         expect(renderParaCoordMock.mock.lastCall?.[5]).toEqual(specsByName.value)
     })
 
-    it('draws the trials of its region, also those in which a selected parameter is inactive', async () => {
+    it('draws the configurations of its region, also those in which a selected parameter is inactive', async () => {
         const wrapper = mountComponent()
 
         await wrapper.setProps({
@@ -231,7 +231,7 @@ describe('Parallel Coordinates', () => {
         expect(renderParaCoordMock.mock.lastCall?.[2]).toEqual([active, inactive])
     })
 
-    it('leaves out the trials of other regions', async () => {
+    it('leaves out the configurations of other regions', async () => {
         mountComponent()
 
         await settle()

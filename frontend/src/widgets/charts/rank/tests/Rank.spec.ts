@@ -165,7 +165,7 @@ describe('Rank Plot', () => {
         expect(renderRankMock.mock.lastCall?.[6]).toEqual(specsByName.value)
     })
 
-    it('draws the trials of its region, also those in which a selected parameter is inactive', async () => {
+    it('draws the configurations of its region, also those in which a selected parameter is inactive', async () => {
         mountComponent()
 
         await settle()
@@ -179,7 +179,7 @@ describe('Rank Plot', () => {
         expect(renderRankMock.mock.lastCall?.[2]).toEqual([active, inactive])
     })
 
-    it('leaves out the trials of other regions', async () => {
+    it('leaves out the configurations of other regions', async () => {
         mountComponent()
 
         await settle()

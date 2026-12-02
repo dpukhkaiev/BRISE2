@@ -9,24 +9,24 @@ export function regionLabel(region: SearchSpaceRegion): string {
     return region.ActivationCategory.slice(SEARCH_SPACE_PREFIX.length + 1)
 }
 
-// keeps only the trials in which every given parameter was active
-export function trialsWithParameters<T extends { parameters: Record<string, unknown> }>(
-    trials: T[],
+// keeps only the configurations in which every given parameter was active
+export function configurationsWithParameters<T extends { parameters: Record<string, unknown> }>(
+    configurations: T[],
     parameters: string[]
 ): T[] {
-    return trials.filter(trial =>
-        parameters.every(parameter => trial.parameters[parameter] !== undefined)
+    return configurations.filter(configuration =>
+        parameters.every(parameter => configuration.parameters[parameter] !== undefined)
     )
 }
 
-// keeps the trials that belong to the region: those in which at least one of its parameters is active. The
-// parameters of a region of a hierarchical space are active together, so the trials of other regions have none of
-// them; in a flat space every trial has the parameters that are always active.
-export function trialsOfRegion<T extends { parameters: Record<string, unknown> }>(
-    trials: T[],
+// keeps the configurations that belong to the region: those in which at least one of its parameters is active. The
+// parameters of a region of a hierarchical space are active together, so the configurations of other regions have none of
+// them; in a flat space every configuration has the parameters that are always active.
+export function configurationsOfRegion<T extends { parameters: Record<string, unknown> }>(
+    configurations: T[],
     region: SearchSpaceRegion
 ): T[] {
-    return trials.filter(trial =>
-        region.Parameters.some(parameter => trial.parameters[parameter.Name] !== undefined)
+    return configurations.filter(configuration =>
+        region.Parameters.some(parameter => configuration.parameters[parameter.Name] !== undefined)
     )
 }

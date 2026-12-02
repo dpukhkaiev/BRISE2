@@ -247,7 +247,7 @@ describe('renderOptHist', () => {
 
     it("lists a configuration's parameters by their own names in its hover", () => {
         const frequency = 'Context.SearchSpace.frequency'
-        const trials: PointExp[] = [
+        const configurations: PointExp[] = [
             {
                 parameters: { [frequency]: `${frequency}.twelve_hundred_hertz`, 'Context.SearchSpace.threads': 4 },
                 results: { runtime: 10 },
@@ -256,7 +256,7 @@ describe('renderOptHist', () => {
             }
         ]
 
-        renderOptHist(plotly, document.createElement('div'), trials, experiment_description.value, 'runtime')
+        renderOptHist(plotly, document.createElement('div'), configurations, experiment_description.value, 'runtime')
 
         const [, data] = plotly.react.mock.calls[0]
         expect(data[0].text).toEqual(['frequency: twelve_hundred_hertz<br>threads: 4'])

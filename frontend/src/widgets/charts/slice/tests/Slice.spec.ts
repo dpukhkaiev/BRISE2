@@ -147,7 +147,7 @@ describe('Slice Plot', () => {
         expect(renderSliceMock.mock.lastCall?.[5]).toEqual(specsByName.value)
     })
 
-    it('draws the trials of its region, also those in which the selected parameter is inactive', async () => {
+    it('draws the configurations of its region, also those in which the selected parameter is inactive', async () => {
         mountComponent()
 
         await settle()
@@ -161,7 +161,7 @@ describe('Slice Plot', () => {
         expect(renderSliceMock.mock.lastCall?.[2]).toEqual([active, inactive])
     })
 
-    it('leaves out the trials of other regions', async () => {
+    it('leaves out the configurations of other regions', async () => {
         mountComponent()
 
         await settle()

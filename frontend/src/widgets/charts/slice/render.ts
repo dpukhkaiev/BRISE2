@@ -36,7 +36,7 @@ export function renderSlice(
         spec?.Type === "FloatHyperparameter" ||
         spec?.Type === "IntegerHyperparameter";
 
-    // a trial without the parameter is one in which it is inactive
+    // a configuration without the parameter is one in which it is inactive
     const hasInactive = allRes.some(
         point => point.parameters[sliceParam] === undefined
     );

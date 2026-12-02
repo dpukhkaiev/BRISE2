@@ -5,7 +5,7 @@ import { renderHypImp } from '../render'
 import { storeToRefs } from 'pinia'
 import { MainClientApi } from '../../../../entities/main/api/main.client.store'
 import { useMainEventStore } from '../../../../entities/main'
-import { trialsOfRegion } from '../../../../entities/experiment/lib/regions'
+import { configurationsOfRegion } from '../../../../entities/experiment/lib/regions'
 import type { SearchSpaceRegion } from '../../../../entities/experiment/model/experiment.model'
 import { useChartRender, PLOT_REQUEST_INTERVAL_MS } from '../../model/use-chart-render'
 
@@ -23,17 +23,17 @@ const props = withDefaults(defineProps<{
 }>(), { active: true })
 
 async function render(canDraw: () => boolean) {
-    // the plot service takes a requested parameter that a trial lacks as inactive in it
-    const trials = trialsOfRegion(allRes.value, props.region)
-    // main-node returns the empty result below two trials: no request for it
-    if (trials.length < 2) {
+    // the plot service takes a requested parameter that a configuration lacks as inactive in it
+    const configurations = configurationsOfRegion(allRes.value, props.region)
+    // main-node returns the empty result below two configurations: no request for it
+    if (configurations.length < 2) {
         renderHypImp(plotlyInstance.value!, hypimp.value!, {})
         return
     }
     const result = await MainClientApi.calculatePlot(
         "hyperparameter_importances",
         {
-            "trials": trials,
+            "trials": configurations,
             "parameters": props.hypImpParams,
             "objective": props.hypImpObjective
         }

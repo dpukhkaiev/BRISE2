@@ -5,8 +5,8 @@ import type { PointExp } from "../../../entities/main/model/plot.store";
 import { cleanIdentifier } from "../../../shared/lib";
 import { formatResult, hoverOfCell } from "../model/cell-hover";
 
-// a cell of the contour that has trials: its position, the mean result of its trials, and these trials as indices
-// into the trials that were sent to the plot service
+// a cell of the contour that has configurations: its position, the mean result of its configurations, and these
+// configurations as indices (`trials`) into the configurations that were sent to the plot service (the request's `trials`)
 interface MeasuredCell {
     x: number
     y: number
@@ -23,13 +23,13 @@ function labelOfPosition(position: number, categories: string[] | undefined): st
 function hoverOfMeasuredCell(
     cell: MeasuredCell,
     contour: { x_name: string, y_name: string, x_categories?: string[], y_categories?: string[], objective_name: string },
-    trials: PointExp[]
+    configurations: PointExp[]
 ): string {
     return [
         `${cleanIdentifier(contour.x_name)}: ${labelOfPosition(cell.x, contour.x_categories)}`,
         `${cleanIdentifier(contour.y_name)}: ${labelOfPosition(cell.y, contour.y_categories)}`,
         `${contour.objective_name} (mean): ${formatResult(cell.mean)}`,
-        hoverOfCell(cell.trials.map(index => trials[index]), contour.objective_name)
+        hoverOfCell(cell.trials.map(index => configurations[index]), contour.objective_name)
     ].join('<br>')
 }
 
@@ -82,7 +82,7 @@ export function renderContour(
         }
     } | Record<string, never>,
     specsByName: Record<string, ParameterSpec>,
-    trials: PointExp[],
+    configurations: PointExp[],
     solution: PointExp | null
 ) {
     if (result.contour == undefined || Object.keys(result.contour).length === 0) {
@@ -126,12 +126,12 @@ export function renderContour(
         marker: { color: "grey", size: 7, symbol: "cross" },
         x: cells.map(cell => cell.x),
         y: cells.map(cell => cell.y),
-        customdata: cells.map(cell => hoverOfMeasuredCell(cell, result.contour, trials)),
+        customdata: cells.map(cell => hoverOfMeasuredCell(cell, result.contour, configurations)),
         hovertemplate: "%{customdata}<extra></extra>"
     };
 
     // the solution is marked on the marker of its cell
-    const solutionIndex = solution ? trials.indexOf(solution) : -1
+    const solutionIndex = solution ? configurations.indexOf(solution) : -1
     const solutionCells = cells.filter(cell => cell.trials.includes(solutionIndex))
     const star: Data = {
         type: "scatter",

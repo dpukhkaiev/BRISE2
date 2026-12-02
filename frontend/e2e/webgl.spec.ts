@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { FakeBackend } from './support/fake-backend'
 import { collectPageErrors, readFixture, runExperiment, sendNewEvent } from './support/experiment'
-import { trialsOfRegion } from '@/entities/experiment/lib/regions'
+import { configurationsOfRegion } from '@/entities/experiment/lib/regions'
 import { IN_VIEW_MARGIN_PX } from '@/widgets/charts/model/use-chart-render'
 
 // A panel is in range this far above and below the viewport (the app's margin). A panel is asserted out of range only
@@ -102,15 +102,15 @@ test('Parallel Coordinates panels draw in view and draw a new event, are release
     const sent = fixture.new_events.slice(0, -1).flat()
     const heldBack = fixture.new_events[fixture.new_events.length - 1]
     const root = fixture.description_event.regions[0]
-    expect(trialsOfRegion(heldBack, root).length, 'the held-back event reaches the root region').toBeGreaterThan(0)
+    expect(configurationsOfRegion(heldBack, root).length, 'the held-back event reaches the root region').toBeGreaterThan(0)
     // the distinct numbers of values of the panel's dimensions: all the same, or none if it holds no data
     const valuesPerDimension = () => panels.nth(0).evaluate(element =>
         [...new Set(((element as ParcoordsDiv).data?.[0]?.dimensions ?? []).map(dimension => dimension.values.length))])
     await expect.poll(valuesPerDimension, { message: 'values per dimension before the event' })
-        .toEqual([trialsOfRegion(sent, root).length])
+        .toEqual([configurationsOfRegion(sent, root).length])
     sendNewEvent(backend, heldBack)
     await expect.poll(valuesPerDimension, { message: 'values per dimension after the event' })
-        .toEqual([trialsOfRegion([...sent, ...heldBack], root).length])
+        .toEqual([configurationsOfRegion([...sent, ...heldBack], root).length])
 
     // Chrome's own signal that its limit of live contexts was exceeded, whatever the limit is: it never appeared
     const { created, max, alive } = await page.evaluate(() => {

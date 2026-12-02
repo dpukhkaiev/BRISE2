@@ -16,43 +16,43 @@ function labelOf(configuration: PointExp, parameter: string): string {
 }
 
 // the categories of a parameter in their order, with an inactive one placed first if a configuration lacks the parameter
-function axisOf(parameter: string, trials: PointExp[], specsByName: Record<string, ParameterSpec>): string[] {
+function axisOf(parameter: string, configurations: PointExp[], specsByName: Record<string, ParameterSpec>): string[] {
     const spec = specsByName[parameter]
     const categories = (spec ? axisValues(spec) : []).map(cleanIdentifier)
-    const hasInactive = trials.some(trial => trial.parameters[parameter] === undefined)
+    const hasInactive = configurations.some(configuration => configuration.parameters[parameter] === undefined)
     return hasInactive ? [INACTIVE_LABEL, ...categories] : categories
 }
 
 export function renderHeatmap(
     plotly: PlotlyInstance,
     element: HTMLElement,
-    trials: PointExp[],
+    configurations: PointExp[],
     param1: string,
     param2: string,
     objective: string,
     specsByName: Record<string, ParameterSpec>,
     solution: PointExp | null
 ) {
-    if (trials.length === 0) {
+    if (configurations.length === 0) {
         plotly.purge(element)
         return
     }
 
-    const y = axisOf(param1, trials, specsByName)
-    const x = axisOf(param2, trials, specsByName)
+    const y = axisOf(param1, configurations, specsByName)
+    const x = axisOf(param2, configurations, specsByName)
 
     // a cell fixes the values of two parameters only, so configurations that differ in the others share it
-    const trialsOfCell = new Map<string, PointExp[]>()
-    for (const trial of trials) {
-        const key = `${labelOf(trial, param1)},${labelOf(trial, param2)}`
-        const trialsOfThisCell = trialsOfCell.get(key)
-        if (trialsOfThisCell) trialsOfThisCell.push(trial)
-        else trialsOfCell.set(key, [trial])
+    const configurationsOfCell = new Map<string, PointExp[]>()
+    for (const configuration of configurations) {
+        const key = `${labelOf(configuration, param1)},${labelOf(configuration, param2)}`
+        const configurationsOfThisCell = configurationsOfCell.get(key)
+        if (configurationsOfThisCell) configurationsOfThisCell.push(configuration)
+        else configurationsOfCell.set(key, [configuration])
     }
     const means = new Map<string, number>()
-    trialsOfCell.forEach((cell, key) =>
-        means.set(key, cell.reduce((sum, trial) => sum + trial.results[objective], 0) / cell.length))
-    const hovers = y.map(yLabel => x.map(xLabel => hoverOfCell(trialsOfCell.get(`${yLabel},${xLabel}`) ?? [], objective)))
+    configurationsOfCell.forEach((cell, key) =>
+        means.set(key, cell.reduce((sum, configuration) => sum + configuration.results[objective], 0) / cell.length))
+    const hovers = y.map(yLabel => x.map(xLabel => hoverOfCell(configurationsOfCell.get(`${yLabel},${xLabel}`) ?? [], objective)))
 
     const data: Data[] = [
         { // the cells: the mean result of the configurations at the two values, with the configurations in the hover
@@ -75,8 +75,8 @@ export function renderHeatmap(
             mode: 'markers',
             hoverinfo: 'skip',
             marker: { color: 'grey', size: 7, symbol: 'cross' },
-            x: trials.map(trial => labelOf(trial, param2)),
-            y: trials.map(trial => labelOf(trial, param1))
+            x: configurations.map(configuration => labelOf(configuration, param2)),
+            y: configurations.map(configuration => labelOf(configuration, param1))
         },
         { // the solution: the cell beneath answers its hover
             type: 'scatter',

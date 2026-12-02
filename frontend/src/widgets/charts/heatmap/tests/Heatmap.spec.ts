@@ -95,8 +95,8 @@ describe('Heatmap', () => {
         mountComponent()
         await settle()
 
-        const [, , trials, param1, param2, objective, specs, drawnSolution] = lastRender()
-        expect([trials, param1, param2, objective]).toEqual([[measuredN01], N1, M1, 'runtime'])
+        const [, , configurations, param1, param2, objective, specs, drawnSolution] = lastRender()
+        expect([configurations, param1, param2, objective]).toEqual([[measuredN01], N1, M1, 'runtime'])
         expect(specs).toEqual(specsOfRegion)
         expect(drawnSolution).toEqual(measuredN01)
     })

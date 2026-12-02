@@ -22,7 +22,7 @@ function getParameterValues(
 
     const spec = specsByName[parameter];
 
-    // a trial without the parameter is one in which it is inactive; its category index is INACTIVE_INDEX
+    // a configuration without the parameter is one in which it is inactive; its category index is INACTIVE_INDEX
     const hasInactive = values.some(value => value === undefined);
     const inactiveTickvals = hasInactive ? [INACTIVE_INDEX] : [];
     const inactiveTicktext = hasInactive ? [INACTIVE_LABEL] : [];

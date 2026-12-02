@@ -6,7 +6,7 @@ import { theme } from '../../model/heatmap-theme'
 import { renderHeatmap } from '../render'
 import { usePlotStore } from '../../../../entities/main/model/plot.store'
 import { useMainEventStore } from '../../../../entities/main'
-import { trialsOfRegion } from '../../../../entities/experiment/lib/regions'
+import { configurationsOfRegion } from '../../../../entities/experiment/lib/regions'
 import type { SearchSpaceRegion } from '../../../../entities/experiment/model/experiment.model'
 import { useChartRender, CLIENT_REDRAW_INTERVAL_MS } from '../../model/use-chart-render'
 
@@ -30,12 +30,12 @@ const props = withDefaults(defineProps<{
 const colors = Color
 
 function render() {
-    // a trial of the region without a selected parameter is drawn as inactive in it; the solution is drawn only
+    // a configuration of the region without a selected parameter is drawn as inactive in it; the solution is drawn only
     // in the region it belongs to
-    const trials = trialsOfRegion(allRes.value, props.region)
-    const [regionSolution = null] = trialsOfRegion(solution.value ? [solution.value] : [], props.region)
+    const configurations = configurationsOfRegion(allRes.value, props.region)
+    const [regionSolution = null] = configurationsOfRegion(solution.value ? [solution.value] : [], props.region)
     renderHeatmap(
-        plotlyInstance.value!, map.value!, trials, props.heatmapParam1, props.heatmapParam2, props.heatmapObjective,
+        plotlyInstance.value!, map.value!, configurations, props.heatmapParam1, props.heatmapParam2, props.heatmapObjective,
         specsByName.value, regionSolution
     )
 }

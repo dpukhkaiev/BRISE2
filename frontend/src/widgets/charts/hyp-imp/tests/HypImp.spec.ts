@@ -23,8 +23,8 @@ const { renderHypImpMock } = vi.hoisted(() => ({
 
 const allRes = shallowRef<any[]>([])
 
-// a trial of the region; the plot service needs two of them
-const trial = (frequency: number, threads: number) => ({ parameters: { frequency, threads }, results: { runtime: 100 } })
+// a configuration of the region; the plot service needs two of them
+const configuration = (frequency: number, threads: number) => ({ parameters: { frequency, threads }, results: { runtime: 100 } })
 
 const plotlyInstance = ref({ react: vi.fn(), purge: vi.fn() })
 
@@ -90,7 +90,7 @@ describe('Hyperparameter Importances', () => {
 
         await settle()
 
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
 
         await settle()
 
@@ -114,7 +114,7 @@ describe('Hyperparameter Importances', () => {
 
         await settle()
 
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
 
         await settle()
 
@@ -128,7 +128,7 @@ describe('Hyperparameter Importances', () => {
     it('draws nothing while inactive, and once with the latest data when it turns active', async () => {
         const wrapper = mountComponent({ active: false })
         await settle()
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         await settle()
         expect(calculatePlotMock).not.toHaveBeenCalled()
         expect(renderHypImpMock).not.toHaveBeenCalled()
@@ -142,14 +142,14 @@ describe('Hyperparameter Importances', () => {
     })
 
     it('rerenders when allRes changes', async () => {
-        allRes.value = [trial(50, 4)]
+        allRes.value = [configuration(50, 4)]
         mountComponent()
 
         await settle()
         const callsBeforeChange = calculatePlotMock.mock.calls.length
 
-        // the second trial: the plot service needs two
-        allRes.value = [...allRes.value, trial(60, 8)]
+        // the second configuration: the plot service needs two
+        allRes.value = [...allRes.value, configuration(60, 8)]
 
         await settle()
 
@@ -158,7 +158,7 @@ describe('Hyperparameter Importances', () => {
     })
 
     it('rerenders when hypImpParams changes', async () => {
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         const wrapper = mountComponent()
 
         await settle()
@@ -183,7 +183,7 @@ describe('Hyperparameter Importances', () => {
     })
 
     it('rerenders when hypImpObjective changes', async () => {
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         const wrapper = mountComponent()
 
         await settle()
@@ -216,7 +216,7 @@ describe('Hyperparameter Importances', () => {
 
         const wrapper = mountComponent()
 
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
 
         await settle()
 
@@ -227,7 +227,7 @@ describe('Hyperparameter Importances', () => {
         )
     })
 
-    it('sends the trials of its region, also those in which a selected parameter is inactive', async () => {
+    it('sends the configurations of its region, also those in which a selected parameter is inactive', async () => {
         mountComponent()
 
         await settle()
@@ -241,12 +241,12 @@ describe('Hyperparameter Importances', () => {
         expect(calculatePlotMock.mock.lastCall?.[1].trials).toEqual([active, inactive])
     })
 
-    it('leaves out the trials of other regions', async () => {
+    it('leaves out the configurations of other regions', async () => {
         mountComponent()
 
         await settle()
 
-        const own = [trial(60, 8), trial(50, 4)]
+        const own = [configuration(60, 8), configuration(50, 4)]
         const other = { parameters: { elsewhere: 1 }, results: { runtime: 90 } }
         allRes.value = [own[0], other, own[1]]
 
@@ -255,8 +255,8 @@ describe('Hyperparameter Importances', () => {
         expect(calculatePlotMock.mock.lastCall?.[1].trials).toEqual(own)
     })
 
-    it.each([0, 1])('sends no request with %i trial(s) of its region, and gives the renderer the empty result', async (count) => {
-        allRes.value = [trial(50, 4), trial(60, 8)].slice(0, count)
+    it.each([0, 1])('sends no request with %i configuration(s) of its region, and gives the renderer the empty result', async (count) => {
+        allRes.value = [configuration(50, 4), configuration(60, 8)].slice(0, count)
         const wrapper = mountComponent()
 
         await settle()
@@ -265,8 +265,8 @@ describe('Hyperparameter Importances', () => {
         expect(renderHypImpMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, {})
     })
 
-    it('counts only the trials of its region towards the two the plot service needs', async () => {
-        allRes.value = [trial(50, 4), { parameters: { elsewhere: 1 }, results: { runtime: 90 } }]
+    it('counts only the configurations of its region towards the two the plot service needs', async () => {
+        allRes.value = [configuration(50, 4), { parameters: { elsewhere: 1 }, results: { runtime: 90 } }]
         mountComponent()
 
         await settle()
@@ -275,7 +275,7 @@ describe('Hyperparameter Importances', () => {
     })
 
     it('draws nothing when the reply arrives after the chart stopped being shown', async () => {
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         let reply: () => void = () => {}
         calculatePlotMock.mockReturnValueOnce(new Promise(resolve => { reply = () => resolve(result) }))
         const wrapper = mountComponent()

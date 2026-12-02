@@ -6,17 +6,17 @@ import { N0, N1, O1, categoricalSpecsByName } from '@/widgets/charts/tests/suppo
 
 const plotly = { react: vi.fn(), purge: vi.fn() }
 
-const trial = (parameters: Record<string, string>, results: Record<string, number>): PointExp => ({
+const configuration = (parameters: Record<string, string>, results: Record<string, number>): PointExp => ({
     parameters, results, time: '1m 0s', 'measured points': 1
 })
 
 // the flat space N0 x N1: N1 is active only under N01, so a configuration of N02 has no value for it
-const n01n11 = trial({ [N0]: `${N0}.N01`, [N1]: `${N1}.N11` }, { runtime: 5, energy: 50 })
-const n01n12 = trial({ [N0]: `${N0}.N01`, [N1]: `${N1}.N12` }, { runtime: 7, energy: 70 })
-const n02 = trial({ [N0]: `${N0}.N02` }, { runtime: 9, energy: 90 })
+const n01n11 = configuration({ [N0]: `${N0}.N01`, [N1]: `${N1}.N11` }, { runtime: 5, energy: 50 })
+const n01n12 = configuration({ [N0]: `${N0}.N01`, [N1]: `${N1}.N12` }, { runtime: 7, energy: 70 })
+const n02 = configuration({ [N0]: `${N0}.N02` }, { runtime: 9, energy: 90 })
 // two configurations of N02 that differ only in O1, a parameter the heatmap over N0 x N1 does not show: they share a cell
-const n02o11 = trial({ [N0]: `${N0}.N02`, [O1]: `${O1}.O11` }, { runtime: 9, energy: 90 })
-const n02o12 = trial({ [N0]: `${N0}.N02`, [O1]: `${O1}.O12` }, { runtime: 11, energy: 110 })
+const n02o11 = configuration({ [N0]: `${N0}.N02`, [O1]: `${O1}.O11` }, { runtime: 9, energy: 90 })
+const n02o12 = configuration({ [N0]: `${N0}.N02`, [O1]: `${O1}.O12` }, { runtime: 11, energy: 110 })
 
 interface Traces {
     surface: any
@@ -29,9 +29,9 @@ describe('renderHeatmap', () => {
     const element = document.createElement('div')
 
     const draw = (
-        trials: PointExp[], param1 = N0, param2 = N1, objective = 'runtime', solution: PointExp | null = null
+        configurations: PointExp[], param1 = N0, param2 = N1, objective = 'runtime', solution: PointExp | null = null
     ): Traces => {
-        renderHeatmap(plotly, element, trials, param1, param2, objective, categoricalSpecsByName, solution)
+        renderHeatmap(plotly, element, configurations, param1, param2, objective, categoricalSpecsByName, solution)
         const [, data, layout] = plotly.react.mock.calls.at(-1)!
         return { surface: data[0], measured: data[1], star: data[2], layout }
     }
@@ -142,13 +142,13 @@ describe('renderHeatmap', () => {
     })
 
     it('rounds a result in the hover to four significant digits', () => {
-        const { surface } = draw([trial({ [N0]: `${N0}.N02` }, { runtime: 0.123456 })])
+        const { surface } = draw([configuration({ [N0]: `${N0}.N02` }, { runtime: 0.123456 })])
 
         expect(hoverLines(surface.customdata[1][0]).slice(1)).toEqual(['N0=N02: 0.1235'])
     })
 
     it('lists at most ten configurations of a cell in the hover and counts the others', () => {
-        const repeats = Array.from({ length: 12 }, (_, index) => trial({ [N0]: `${N0}.N02` }, { runtime: index }))
+        const repeats = Array.from({ length: 12 }, (_, index) => configuration({ [N0]: `${N0}.N02` }, { runtime: index }))
         const { surface } = draw(repeats)
 
         const lines = hoverLines(surface.customdata[1][0])

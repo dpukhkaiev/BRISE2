@@ -30,8 +30,8 @@ const { renderContourMock } = vi.hoisted(() => ({
 const allRes = shallowRef<any[]>([])
 const solution = ref<any>(null)
 
-// a trial with both parameters of the plot; the plot service needs two of them
-const trial = (frequency: number, threads: number) => ({ parameters: { frequency, threads }, results: { runtime: 100 } })
+// a configuration with both parameters of the plot; the plot service needs two of them
+const configuration = (frequency: number, threads: number) => ({ parameters: { frequency, threads }, results: { runtime: 100 } })
 
 const specsByName = ref(fixtureSpecsByName)
 
@@ -82,10 +82,10 @@ describe('Contour Plot', () => {
         vi.useRealTimers()
     })
 
-    // the trials and the solution of the last call of renderContour(plotly, element, result, specsByName, trials, solution)
+    // the configurations and the solution of the last call of renderContour(plotly, element, result, specsByName, configurations, solution)
     const lastDrawn = () => {
-        const [, , , , trials, drawnSolution] = renderContourMock.mock.lastCall!
-        return { trials, solution: drawnSolution }
+        const [, , , , configurations, drawnSolution] = renderContourMock.mock.lastCall!
+        return { configurations, solution: drawnSolution }
     }
 
     const mountComponent = (extraProps: { active?: boolean } = {}) => {
@@ -151,7 +151,7 @@ describe('Contour Plot', () => {
 
         await settle()
 
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
 
         await settle()
 
@@ -165,36 +165,36 @@ describe('Contour Plot', () => {
         )
     })
 
-    it('draws with the trials that it sent to the plot service', async () => {
+    it('draws with the configurations that it sent to the plot service', async () => {
         calculatePlotMock.mockResolvedValue(result)
         mountComponent()
         await settle()
 
-        const active = [trial(60, 8), trial(50, 4)]
+        const active = [configuration(60, 8), configuration(50, 4)]
         allRes.value = [active[0], { parameters: { frequency: 50 }, results: { runtime: 90 } }, active[1]]
         await settle()
 
-        expect(lastDrawn().trials).toEqual(active)
-        // the same array: a cell's trials are indices into the list that was sent
-        expect(lastDrawn().trials).toBe(calculatePlotMock.mock.lastCall?.[1].trials)
+        expect(lastDrawn().configurations).toEqual(active)
+        // the same array: a cell's configurations are indices into the list that was sent
+        expect(lastDrawn().configurations).toBe(calculatePlotMock.mock.lastCall?.[1].trials)
     })
 
-    it('draws with a solution that is found among its trials', async () => {
+    it('draws with a solution that is found among its configurations', async () => {
         calculatePlotMock.mockResolvedValue(result)
         mountComponent()
         await settle()
 
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         solution.value = allRes.value[1]
         await settle()
 
-        const { trials, solution: drawnSolution } = lastDrawn()
-        expect(trials.indexOf(drawnSolution)).toBe(1)
+        const { configurations, solution: drawnSolution } = lastDrawn()
+        expect(configurations.indexOf(drawnSolution)).toBe(1)
     })
 
     it('draws again with a new plot request when the solution arrives', async () => {
         calculatePlotMock.mockResolvedValue(result)
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         mountComponent()
         await settle()
         const requests = calculatePlotMock.mock.calls.length
@@ -210,7 +210,7 @@ describe('Contour Plot', () => {
     it('draws nothing while inactive, and once with the latest data when it turns active', async () => {
         const wrapper = mountComponent({ active: false })
         await settle()
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         await settle()
         expect(calculatePlotMock).not.toHaveBeenCalled()
         expect(renderContourMock).not.toHaveBeenCalled()
@@ -224,14 +224,14 @@ describe('Contour Plot', () => {
     })
 
     it('rerenders when allRes changes', async () => {
-        allRes.value = [trial(50, 4)]
+        allRes.value = [configuration(50, 4)]
         mountComponent()
 
         await settle()
         const callsBeforeChange = calculatePlotMock.mock.calls.length
 
-        // the second trial: the plot service needs two
-        allRes.value = [...allRes.value, trial(60, 8)]
+        // the second configuration: the plot service needs two
+        allRes.value = [...allRes.value, configuration(60, 8)]
 
         await settle()
 
@@ -240,7 +240,7 @@ describe('Contour Plot', () => {
     })
 
     it('rerenders when contourParam1 changes', async () => {
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         const wrapper = mountComponent()
 
         await settle()
@@ -268,7 +268,7 @@ describe('Contour Plot', () => {
     })
 
     it('rerenders when contourParam2 changes', async () => {
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         const wrapper = mountComponent()
 
         await settle()
@@ -296,7 +296,7 @@ describe('Contour Plot', () => {
     })
 
     it('rerenders when contourObjective changes', async () => {
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         const wrapper = mountComponent()
 
         await settle()
@@ -332,7 +332,7 @@ describe('Contour Plot', () => {
 
         const wrapper = mountComponent()
 
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
 
         await settle()
 
@@ -346,12 +346,12 @@ describe('Contour Plot', () => {
         )
     })
 
-    it('leaves out trials in which a selected parameter is inactive', async () => {
+    it('leaves out configurations in which a selected parameter is inactive', async () => {
         mountComponent()
 
         await settle()
 
-        const active = [trial(60, 8), trial(50, 4)]
+        const active = [configuration(60, 8), configuration(50, 4)]
         const inactive = { parameters: { frequency: 50 }, results: { runtime: 90 } }
         allRes.value = [active[0], inactive, active[1]]
 
@@ -360,9 +360,9 @@ describe('Contour Plot', () => {
         expect(calculatePlotMock.mock.lastCall?.[1].trials).toEqual(active)
     })
 
-    it.each([0, 1])('sends no request with %i trial(s) that have both parameters, and gives the renderer the empty result', async (count) => {
-        // a trial without one of the parameters does not count
-        allRes.value = [trial(50, 4), trial(60, 8)].slice(0, count).concat({ parameters: { frequency: 70 }, results: { runtime: 90 } } as any)
+    it.each([0, 1])('sends no request with %i configuration(s) that have both parameters, and gives the renderer the empty result', async (count) => {
+        // a configuration without one of the parameters does not count
+        allRes.value = [configuration(50, 4), configuration(60, 8)].slice(0, count).concat({ parameters: { frequency: 70 }, results: { runtime: 90 } } as any)
         const wrapper = mountComponent()
 
         await settle()
@@ -372,7 +372,7 @@ describe('Contour Plot', () => {
     })
 
     it('draws nothing when the reply arrives after the chart stopped being shown', async () => {
-        allRes.value = [trial(50, 4), trial(60, 8)]
+        allRes.value = [configuration(50, 4), configuration(60, 8)]
         let reply: () => void = () => {}
         calculatePlotMock.mockReturnValueOnce(new Promise(resolve => { reply = () => resolve(result) }))
         const wrapper = mountComponent()
