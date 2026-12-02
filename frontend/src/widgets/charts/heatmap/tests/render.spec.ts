@@ -198,6 +198,14 @@ describe('renderHeatmap', () => {
         expect(star.y).toEqual([])
     })
 
+    it('takes no hover for the crosses and the star, so that the cell beneath answers', () => {
+        const { surface, measured, star } = draw([n01n11, n01n12], N0, N1, 'runtime', n01n12)
+
+        expect(measured.hoverinfo).toBe('skip')
+        expect(star.hoverinfo).toBe('skip')
+        expect(['skip', 'none']).not.toContain(surface.hoverinfo)
+    })
+
     it('colours the cells by the shared colour scale', () => {
         const { surface } = draw([n01n11])
 

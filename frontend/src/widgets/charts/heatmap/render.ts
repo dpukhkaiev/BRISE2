@@ -70,17 +70,18 @@ export function renderHeatmap(
             colorscale: theme.value.color,
             zsmooth: theme.value.smooth as 'fast' | 'best' | false
         },
-        { // measured configurations
+        { // measured configurations: the cell beneath answers their hover
             type: 'scatter',
             mode: 'markers',
+            hoverinfo: 'skip',
             marker: { color: 'grey', size: 7, symbol: 'cross' },
             x: trials.map(trial => labelOf(trial, param2)),
             y: trials.map(trial => labelOf(trial, param1))
         },
-        { // the solution
+        { // the solution: the cell beneath answers its hover
             type: 'scatter',
             mode: 'markers',
-            hoverinfo: 'none',
+            hoverinfo: 'skip',
             showlegend: false,
             marker: { color: 'Gold', size: 16, symbol: 'star' },
             x: solution ? [labelOf(solution, param2)] : [],

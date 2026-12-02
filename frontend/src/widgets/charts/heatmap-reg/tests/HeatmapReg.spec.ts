@@ -90,6 +90,22 @@ describe('HeatmapReg.vue', () => {
         expect(data.find((t: any) => t.name === 'Optimum')).toBeTruthy()
     })
 
+    it('takes no hover for the optimum star, so that the cell beneath answers', async () => {
+        mountComponent()
+        await flushPromises()
+
+        eventCallbacks['FINAL']({
+            headers: { message_subtype: 'configuration' },
+            body: [{ configurations: { frequency: 'f1', threads: 't1' }, results: {} }]
+        })
+        await flushPromises()
+
+        const [surface, star] = vi.mocked(PlotlyMock.react).mock.calls[0][1]
+        expect(star.name).toBe('Optimum')
+        expect(star.hoverinfo).toBe('skip')
+        expect(['skip', 'none']).not.toContain(surface.hoverinfo)
+    })
+
     it('matches optimum point only when axis values exist in x/y arrays', async () => {
         mountComponent()
         await flushPromises()

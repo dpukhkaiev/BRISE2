@@ -105,14 +105,13 @@ async function render(): Promise<void> {
         }
     ]
 
-    // layer 2: find optimum
+    // the optimum: the cell beneath answers its hover
     if (optimumPoint.value) {
         data.push({
             type: 'scatter',
             mode: 'markers',
             name: 'Optimum',
-            hoverinfo: 'text',
-            hovertext: `Optimum:<br>${xTitle.value}: ${optimumPoint.value.x}<br>${yTitle.value}: ${optimumPoint.value.y}`,
+            hoverinfo: 'skip',
             marker: { color: 'Gold', size: 18, symbol: 'star', line: { color: 'black', width: 1.5 } },
             x: [optimumPoint.value.x],
             y: [optimumPoint.value.y],
