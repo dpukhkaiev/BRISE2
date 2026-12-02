@@ -34,8 +34,8 @@ interface ChartRender {
 // the same time, and only while it is active, its element has a width (and in view, with `drawOnlyInView`) and
 // Plotly is ready. With `drawOnlyInView` a chart that has been drawn is released when it stops being shown: purged, its
 // WebGL contexts released, and it draws again once shown; without it, an inactive chart keeps its last drawing. Follows
-// the element's width: a drawn, shown chart is laid out again when it changes (a hidden one, once it is shown). Purges
-// the chart on unmount.
+// the element's width: a drawn, shown chart is laid out again when it changes (a hidden one, once it is shown). Releases
+// the chart on unmount: purged, its WebGL contexts released.
 export function useChartRender({ element, plotly, sources, render, active, drawOnlyInView = false, minIntervalMs }: ChartRender) {
     let mounted = false
     let needsRender = true
@@ -152,8 +152,6 @@ export function useChartRender({ element, plotly, sources, render, active, drawO
         resizeObserver?.disconnect()
         if (timer !== null) clearTimeout(timer)
         timer = null
-        if (element.value && plotly.value) {
-            plotly.value.purge(element.value)
-        }
+        release()
     })
 }

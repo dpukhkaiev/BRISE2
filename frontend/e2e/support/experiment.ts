@@ -51,6 +51,13 @@ export function collectPageErrors(page: Page): string[] {
     return errors
 }
 
+// Uploads the product configuration of `fixture`, as the user does with the Upload button (disabled while an experiment runs).
+export async function uploadExperiment(page: Page, fixture: Fixture): Promise<void> {
+    // the page's only file input, which has no label
+    await page.locator('input[type=file]').setInputFiles(fileURLToPath(new URL(`../../../main_node/${fixture.source}`, import.meta.url)))
+    await page.getByRole('button', { name: 'Upload Experiment' }).click()
+}
+
 /**
  * Runs the experiment of `fixture` in the app as main-node would: the app is opened, the scenario's product
  * configuration uploaded and started, then the description event (with the test's `plots` as its PlotSelection) and the
@@ -63,9 +70,7 @@ export async function runExperiment(page: Page, backend: FakeBackend, fixture: F
     await page.goto('/')
     for (const queue of QUEUES) await backend.subscribed(queue)
 
-    // the page's only file input, which has no label
-    await page.locator('input[type=file]').setInputFiles(fileURLToPath(new URL(`../../../main_node/${fixture.source}`, import.meta.url)))
-    await page.getByRole('button', { name: 'Upload Experiment' }).click()
+    await uploadExperiment(page, fixture)
     // Start is enabled once the app's STOMP client is connected
     const start = page.getByRole('button', { name: 'Start' })
     await expect(start).toBeEnabled()

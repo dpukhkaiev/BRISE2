@@ -38,6 +38,15 @@ function mountChart(render: Drawing = () => { seen.push(data.value) }, options: 
     return { wrapper: mount(Chart), drawing }
 }
 
+// a canvas of Plotly's WebGL layers, whose context can be released with `loseContext`
+function glCanvas() {
+    const loseContext = vi.fn()
+    const canvas = document.createElement('canvas')
+    canvas.className = 'gl-canvas'
+    canvas.getContext = vi.fn(() => ({ getExtension: (name: string) => name === 'WEBGL_lose_context' ? { loseContext } : null })) as any
+    return { canvas, loseContext }
+}
+
 describe('useChartRender', () => {
     beforeEach(() => {
         vi.useFakeTimers()
@@ -277,6 +286,33 @@ describe('useChartRender', () => {
         expect(plotly.value.purge).toHaveBeenCalledWith(element)
     })
 
+    it.each([
+        { drawOnlyInView: false },
+        { drawOnlyInView: true }
+    ])('releases the WebGL contexts of its canvases on unmount, although the purge removes the canvases (drawOnlyInView: $drawOnlyInView)', async ({ drawOnlyInView }) => {
+        installIntersectionObserver()
+        const { wrapper, drawing } = mountChart(undefined, { drawOnlyInView })
+        await flushPromises()
+        expect(drawing).toHaveBeenCalledTimes(1)
+        const element = wrapper.element
+        const first = glCanvas()
+        const second = glCanvas()
+        const other = document.createElement('canvas')
+        other.getContext = vi.fn() as any
+        element.append(first.canvas, second.canvas, other)
+        // Plotly's purge removes the canvases from the element
+        plotly.value.purge.mockImplementation((purged: HTMLElement) => {
+            purged.querySelectorAll('.gl-canvas').forEach(canvas => canvas.remove())
+        })
+
+        wrapper.unmount()
+
+        expect(plotly.value.purge).toHaveBeenCalledWith(element)
+        expect(first.loseContext).toHaveBeenCalledTimes(1)
+        expect(second.loseContext).toHaveBeenCalledTimes(1)
+        expect(other.getContext).not.toHaveBeenCalled()
+    })
+
     it('tells a drawing that resumes after unmount that it can no longer draw', async () => {
         let resume: () => void = () => {}
         let canDrawWhenResumed: boolean | undefined
@@ -321,15 +357,6 @@ describe('useChartRender', () => {
 
     describe('draw only in view', () => {
         const chartInView = (render?: Drawing) => mountChart(render, { drawOnlyInView: true })
-
-        // a canvas of Plotly's WebGL layers, whose context can be released with `loseContext`
-        function glCanvas() {
-            const loseContext = vi.fn()
-            const canvas = document.createElement('canvas')
-            canvas.className = 'gl-canvas'
-            canvas.getContext = vi.fn(() => ({ getExtension: (name: string) => name === 'WEBGL_lose_context' ? { loseContext } : null })) as any
-            return { canvas, loseContext }
-        }
 
         it('draws nothing before the chart is reported in view, and once after', async () => {
             installIntersectionObserver({ reportOnObserve: false })
