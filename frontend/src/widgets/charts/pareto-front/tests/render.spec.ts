@@ -1,7 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderParetoFront } from '@/widgets/charts/pareto-front/render'
+import type { PointExp } from '@/entities/main/model/plot.store'
 
 const plotly = { react: vi.fn(), purge: vi.fn() }
+
+// the configurations of a request: the point of `number` n is the configuration at index n, which has its own sequence number
+const configurationsOf = (...sequence: number[]): PointExp[] => sequence.map(measured => ({
+    configurations: { frequency: 50, threads: 4 },
+    results: { energy: 100, runtime: 150 },
+    time: '1m 0s',
+    'measured points': measured
+}))
 
 describe('renderParetoFront', () => {
     beforeEach(() => {
@@ -30,6 +39,7 @@ describe('renderParetoFront', () => {
                 }
             ]
         },
+        [],
         false,
         2
     )
@@ -62,6 +72,7 @@ describe('renderParetoFront', () => {
                     'number': 1
                 }
             ]},
+            configurationsOf(1, 2, 3),
             true,
             2
         )
@@ -88,7 +99,7 @@ describe('renderParetoFront', () => {
                     symbol: "diamond"
                 },
                 text: [
-                    'Trial 1'
+                    'Configuration 2'
                 ],
                 hovertemplate:
                     "%{text}<br>" +
@@ -124,6 +135,7 @@ describe('renderParetoFront', () => {
                     'number': 1
                 }
             ]},
+            configurationsOf(1, 2, 3),
             true,
             2
         )
@@ -151,6 +163,25 @@ describe('renderParetoFront', () => {
         })
     })
 
+    it('names each point by the sequence number of its configuration', () => {
+        renderParetoFront(plotly, document.createElement('div'), {
+            "objective_names": ['energy', 'runtime'],
+            "all_points": [
+                { 'x': 100, 'y': 150, 'number': 0 },
+                { 'x': 120, 'y': 160, 'number': 1 }
+            ],
+            "pareto_points": [
+                { 'x': 120, 'y': 160, 'number': 1 }
+            ]
+        }, configurationsOf(5, 9), false, 2)
+
+        const data = plotly.react.mock.calls[0][1] as any[]
+        expect(data[0].text).toEqual(['Configuration 5', 'Configuration 9'])
+        expect(data[1].text).toEqual(['Configuration 9'])
+        expect(data[0].hovertemplate.startsWith('%{text}<br>')).toBe(true)
+        expect(data[1].hovertemplate.startsWith('%{text}<br>')).toBe(true)
+    })
+
     describe('the legend entry of the front', () => {
         const reply = {
             "objective_names": ['energy', 'runtime'],
@@ -164,7 +195,7 @@ describe('renderParetoFront', () => {
         }
 
         const draw = (objectiveCount: number, onlyShowParetoFront: boolean) => {
-            renderParetoFront(plotly, document.createElement('div'), reply, onlyShowParetoFront, objectiveCount)
+            renderParetoFront(plotly, document.createElement('div'), reply, configurationsOf(1, 2, 3), onlyShowParetoFront, objectiveCount)
             const [, data, layout] = plotly.react.mock.calls[0]
             return { data: data as any[], layout: layout as any }
         }

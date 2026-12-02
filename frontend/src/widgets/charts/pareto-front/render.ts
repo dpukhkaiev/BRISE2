@@ -1,4 +1,5 @@
 import type { PlotlyInstance } from '../model/chart.types'
+import type { PointExp } from '../../../entities/main/model/plot.store'
 
 export function renderParetoFront(
     plotly: PlotlyInstance,
@@ -8,6 +9,7 @@ export function renderParetoFront(
         "all_points": Record<string, any>[], 
         "pareto_points": Record<string, any>[]
     },
+    configurations: PointExp[],
     onlyShowParetoFront: boolean,
     objectiveCount: number
 ) {
@@ -26,7 +28,7 @@ export function renderParetoFront(
             size: 8,
             color: "gray"
         },
-        text: result.all_points.map(p => `Run ${p.number}`),
+        text: result.all_points.map(p => `Configuration ${configurations[p.number]['measured points']}`),
         hovertemplate:
             "%{text}<br>" +
             result.objective_names[0] +
@@ -46,7 +48,7 @@ export function renderParetoFront(
             color: "red",
             symbol: "diamond"
         },
-        text: result.pareto_points.map(p => `Trial ${p.number}`),
+        text: result.pareto_points.map(p => `Configuration ${configurations[p.number]['measured points']}`),
         hovertemplate:
             "%{text}<br>" +
             result.objective_names[0] +

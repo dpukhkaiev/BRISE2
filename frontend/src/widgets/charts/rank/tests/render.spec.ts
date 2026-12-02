@@ -103,12 +103,13 @@ describe('renderRank', () => {
                 },
 
                 text: [
-                    'Trial 1',
-                    'Trial 2',
-                    'Trial 3'
+                    'Configuration 1',
+                    'Configuration 2',
+                    'Configuration 3'
                 ],
 
                 hovertemplate:
+                    '%{text}<br>' +
                     `frequency: %{customdata[0]}<br>` +
                     `threads: %{customdata[1]}<br>` +
                     `runtime: %{marker.color}<extra></extra>`,
@@ -152,6 +153,21 @@ describe('renderRank', () => {
                 hovermode: "closest"
             } 
         )
+    })
+
+    it('names each point by the sequence number of its configuration', () => {
+        const trials: PointExp[] = [4, 7].map(sequence => ({
+            configurations: { frequency: 50, threads: 4 },
+            results: { runtime: 10 },
+            time: '1m 0s',
+            'measured points': sequence
+        }))
+
+        renderRank(plotly, document.createElement('div'), trials, 'frequency', 'threads', 'runtime', {})
+
+        const trace = plotly.react.mock.calls[0][1][0]
+        expect(trace.text).toEqual(['Configuration 4', 'Configuration 7'])
+        expect(trace.hovertemplate.startsWith('%{text}<br>')).toBe(true)
     })
 
     it('keeps the underscores of a category on its tick', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { usePlotStore } from '../../../../entities/main/model/plot.store'
+import { usePlotStore, type PointExp } from '../../../../entities/main/model/plot.store'
 import { renderParetoFront } from '../render'
 import { storeToRefs } from 'pinia'
 import { MainClientApi } from '../../../../entities/main/api/main.client.store'
@@ -21,14 +21,17 @@ const props = withDefaults(defineProps<{
     active?: boolean
 }>(), { active: true })
 
-// the last reply of main-node: the switch redraws from it, as it only chooses which of its points are shown
+// the last reply with the configurations it was requested for: each point of the reply holds the index of its
+// configuration among them. The switch redraws from this pair, as it only chooses which points are shown
 let lastReply: any = null
+let lastConfigurations: PointExp[] = []
 
 async function render(canDraw: () => boolean) {
+    const configurations = allRes.value
     const result = await MainClientApi.calculatePlot(
         "pareto_front",
         {
-            "trials": allRes.value,
+            "trials": configurations,
             "objective1": props.paretoObjective1,
             "objective2": props.paretoObjective2
         }
@@ -37,7 +40,8 @@ async function render(canDraw: () => boolean) {
     // the chart may have been unmounted, or stopped being shown, while the request was in flight
     if (!canDraw()) return
     lastReply = result
-    renderParetoFront(plotlyInstance.value!, paretofront.value!, result, props.onlyShowParetoFront, props.objectiveCount)
+    lastConfigurations = configurations
+    renderParetoFront(plotlyInstance.value!, paretofront.value!, result, configurations, props.onlyShowParetoFront, props.objectiveCount)
 }
 
 useChartRender({
@@ -57,7 +61,7 @@ useChartRender({
 // there is one and the chart is shown
 watch(() => props.onlyShowParetoFront, () => {
     if (!props.active || !lastReply || !plotlyInstance.value || !paretofront.value) return
-    renderParetoFront(plotlyInstance.value, paretofront.value, lastReply, props.onlyShowParetoFront, props.objectiveCount)
+    renderParetoFront(plotlyInstance.value, paretofront.value, lastReply, lastConfigurations, props.onlyShowParetoFront, props.objectiveCount)
 })
 </script>
 

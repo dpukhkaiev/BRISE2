@@ -133,10 +133,11 @@ export function renderRank(
         },
 
         text: allRes.map(
-            (_, i) => `Trial ${i + 1}`
+            point => `Configuration ${point['measured points']}`
         ),
 
         hovertemplate:
+            "%{text}<br>" +
             `${cleanIdentifier(rankParam1)}: %{customdata[0]}<br>` +
             `${cleanIdentifier(rankParam2)}: %{customdata[1]}<br>` +
             `${rankObjective}: %{marker.color}<extra></extra>`,

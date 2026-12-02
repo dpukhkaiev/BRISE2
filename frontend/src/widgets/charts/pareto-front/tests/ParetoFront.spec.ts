@@ -161,6 +161,7 @@ describe('Pareto Front', () => {
             plotlyInstance.value,
             wrapper.find('div').element,
             result,
+            allRes.value,
             false,
             3
         )
@@ -252,7 +253,7 @@ describe('Pareto Front', () => {
     })
 
     describe('the "show only Pareto front" switch', () => {
-        const trials = [
+        const configurations = [
             { configurations: { frequency: 50, threads: 4 }, results: [100, 150] },
             { configurations: { frequency: 60, threads: 8 }, results: [120, 160] }
         ]
@@ -262,9 +263,9 @@ describe('Pareto Front', () => {
             calculatePlotMock.mockResolvedValueOnce({ ...result, all_points: [] }).mockResolvedValue(result)
             const wrapper = mountComponent()
             await settle()
-            allRes.value = trials
+            allRes.value = configurations
             await flushPromises()
-            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, false, 3)
+            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, configurations, false, 3)
             const requests = calculatePlotMock.mock.calls.length
             const drawings = renderParetoFrontMock.mock.calls.length
 
@@ -274,7 +275,25 @@ describe('Pareto Front', () => {
 
             expect(calculatePlotMock).toHaveBeenCalledTimes(requests)
             expect(renderParetoFrontMock).toHaveBeenCalledTimes(drawings + 1)
-            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, true, 3)
+            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, configurations, true, 3)
+        })
+
+        it('redraws the last reply with the configurations it was computed for, while a newer request is pending', async () => {
+            const configuration = (sequence: number) =>
+                ({ configurations: { frequency: 50, threads: 4 }, results: [100, 150], time: '1m 0s', 'measured points': sequence })
+            // the second request never gets its reply
+            calculatePlotMock.mockResolvedValueOnce(result).mockReturnValue(new Promise(() => {}))
+            allRes.value = [configuration(1)]
+            const wrapper = mountComponent()
+            await settle()
+            allRes.value = [configuration(1), configuration(2)]
+            await settle()
+            expect(calculatePlotMock).toHaveBeenCalledTimes(2)
+
+            await wrapper.setProps({ onlyShowParetoFront: true })
+            await flushPromises()
+
+            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, [configuration(1)], true, 3)
         })
 
         it('draws nothing before the first reply has arrived, and the reply is drawn with the switch as it is then', async () => {
@@ -292,7 +311,7 @@ describe('Pareto Front', () => {
             await settle()
 
             expect(renderParetoFrontMock).toHaveBeenCalledTimes(1)
-            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, true, 3)
+            expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, [], true, 3)
         })
 
         it('draws nothing while the chart is inactive', async () => {
@@ -338,9 +357,32 @@ describe('Pareto Front', () => {
             plotlyInstance.value,
             wrapper.find('div').element,
             emptyResult,
+            allRes.value,
             false,
             3
         )
+    })
+
+    it('draws a reply with the configurations of its request, also when another arrived during the request', async () => {
+        const configuration = (sequence: number) =>
+            ({ configurations: { frequency: 50, threads: 4 }, results: [100, 150], time: '1m 0s', 'measured points': sequence })
+        let reply: () => void = () => {}
+        calculatePlotMock
+            .mockReturnValueOnce(new Promise(resolve => { reply = () => resolve(result) }))
+            .mockResolvedValue(result)
+        allRes.value = [configuration(1)]
+        const wrapper = mountComponent()
+        await settle()
+        expect(calculatePlotMock).toHaveBeenCalledTimes(1)
+
+        // a configuration arrives while the request is in flight
+        allRes.value = [configuration(1), configuration(2)]
+        await settle()
+        reply()
+        await settle()
+
+        expect(renderParetoFrontMock).toHaveBeenNthCalledWith(1, plotlyInstance.value, wrapper.find('div').element, result, [configuration(1)], false, 3)
+        expect(renderParetoFrontMock).toHaveBeenLastCalledWith(plotlyInstance.value, wrapper.find('div').element, result, [configuration(1), configuration(2)], false, 3)
     })
 
     it('draws nothing when the reply arrives after the chart stopped being shown', async () => {

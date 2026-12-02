@@ -83,13 +83,13 @@ export function renderSlice(
         ),
 
         text: allRes.map(
-            (_, i) => `Trial ${i + 1}`
+            point => `Configuration ${point['measured points']}`
         ),
 
         hovertemplate:
+            "%{text}<br>" +
             `${cleanIdentifier(sliceParam)}: %{customdata}<br>` +
-            `${sliceObjective}: %{y}<br>` +
-            "Run: %{text}<extra></extra>",
+            `${sliceObjective}: %{y}<extra></extra>`,
 
         customdata: allRes.map(
             point => cleanValue(point.configurations[sliceParam] ?? INACTIVE_LABEL)
@@ -97,12 +97,12 @@ export function renderSlice(
 
         marker: {
             size: 8,
-            color: allRes.map((_, i) => i + 1),
+            color: allRes.map(point => point['measured points']),
             colorscale: "Portland",
             showscale: true,
             colorbar: {
                 title: {
-                    text: "Run"
+                    text: "Configuration"
                 }
             }
         },

@@ -90,15 +90,15 @@ describe('renderSlice', () => {
                 y: [30, 10, 20],
 
                 text: [
-                    `Trial 1`,
-                    'Trial 2',
-                    'Trial 3'
+                    'Configuration 1',
+                    'Configuration 2',
+                    'Configuration 3'
                 ],
 
                 hovertemplate:
+                    '%{text}<br>' +
                     `frequency: %{customdata}<br>` +
-                    `runtime: %{y}<br>` +
-                    "Run: %{text}<extra></extra>",
+                    `runtime: %{y}<extra></extra>`,
 
                 customdata: [50, 60, 70],
 
@@ -109,7 +109,7 @@ describe('renderSlice', () => {
                     showscale: true,
                     colorbar: {
                         title: {
-                            text: "Run"
+                            text: "Configuration"
                         }
                     }
                 },
@@ -173,6 +173,22 @@ describe('renderSlice', () => {
         expect(data[0].x).toEqual([1, 0])
         expect(layout.xaxis.tickvals).toEqual([0, 1])
         expect(layout.xaxis.ticktext).toEqual(['low', 'high'])
+    })
+
+    it('names and colours each point by the sequence number of its configuration', () => {
+        const trials: PointExp[] = [4, 7].map(sequence => ({
+            configurations: { frequency: 50 },
+            results: { runtime: 10 },
+            time: '1m 0s',
+            'measured points': sequence
+        }))
+
+        renderSlice(plotly, document.createElement('div'), trials, 'frequency', 'runtime', {})
+
+        const trace = plotly.react.mock.calls[0][1][0]
+        expect(trace.text).toEqual(['Configuration 4', 'Configuration 7'])
+        expect(trace.marker.color).toEqual([4, 7])
+        expect(trace.hovertemplate.startsWith('%{text}<br>')).toBe(true)
     })
 
     it('keeps the underscores of a category on its tick', () => {
