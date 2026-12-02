@@ -116,7 +116,7 @@ class Experiment:
             if not self._default_configuration:
                 self._default_configuration = default_configuration
                 self.api.send("default", "configuration",
-                              configurations=[default_configuration.parameters],
+                              parameters=[default_configuration.parameters],
                               results=[default_configuration.results])
                 self.evaluated_configurations.append(default_configuration)
                 self.measured_configurations.append(default_configuration)
@@ -261,7 +261,7 @@ class Experiment:
             self.write_csv(folder_path=results_folder)  # Store Experiment metrics
             self.summarize_results_to_file(report_format="yaml", folder_path=results_folder)
             self.api.send('final', 'configuration',
-                          configurations=[self.get_current_solution().parameters],
+                          parameters=[self.get_current_solution().parameters],
                           results=[self.get_current_solution().results],
                           measured_points=[all_features],
                           performed_measurements=[performed_measurements])
@@ -308,7 +308,7 @@ class Experiment:
         self.database.write_one_record("Configuration", configuration.get_configuration_record())
         self.send_state_to_db()
         self.api.send("new", "configuration",
-                      configurations=[configuration.parameters],
+                      parameters=[configuration.parameters],
                       results=[configuration.results])
         self.logger.info("Adding to Experiment: %s" % configuration)
 

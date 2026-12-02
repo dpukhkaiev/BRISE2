@@ -48,7 +48,7 @@ const mountComponent = (): any => mount(TaskList, {
 function makeTaskPayload(id: string, configValue = 'foo') {
     return [{
         run: { method: 'someMethod', param: {} },
-        configurations: { 'Context.SearchSpace.N': configValue },
+        parameters: { 'Context.SearchSpace.N': configValue },
         results: {
             'task id': id,
             owner: 'tester',
@@ -60,7 +60,7 @@ function makeTaskPayload(id: string, configValue = 'foo') {
 
 function makeConfigurationPayload(configValue: string, resultValue: number) {
     return [{
-        configurations: { 'Context.SearchSpace.N': configValue },
+        parameters: { 'Context.SearchSpace.N': configValue },
         results: { x: resultValue }
     }]
 }
@@ -68,7 +68,7 @@ function makeConfigurationPayload(configValue: string, resultValue: number) {
 function makeNaNTaskPayload(id: string, resultValue: number) {
     return [{
         run: { method: 'someMethod', param: {} },
-        configurations: { 'Context.SearchSpace.N': NaN },
+        parameters: { 'Context.SearchSpace.N': NaN },
         results: {
             'task id': id,
             owner: 'tester',

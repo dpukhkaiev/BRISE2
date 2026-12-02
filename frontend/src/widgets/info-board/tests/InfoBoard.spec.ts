@@ -138,7 +138,7 @@ describe('InfoBoard.vue', () => {
         const mockFinalMessage = {
             headers: { message_subtype: 'configuration' },
             body: [{
-                configurations: { param1: 'value1' },
+                parameters: { param1: 'value1' },
                 results: [10],
                 performed_measurements: 5
             }]
@@ -159,7 +159,7 @@ describe('InfoBoard.vue', () => {
         eventCallbacks['NEW']({
             headers: { message_subtype: 'configuration' },
             body: [{
-                configurations: { param1: 'value1' },
+                parameters: { param1: 'value1' },
                 results: { metric: 1 }
             }]
         })

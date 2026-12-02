@@ -80,10 +80,10 @@ const headers = [
 
 function handleConfigurationMessage(message: any): void {
     if (message.headers['message_subtype'] !== 'configuration') return
-    const solutions: Array<{ configurations: Record<string, any>, results: Record<string, any> }> = message.body
+    const solutions: Array<{ parameters: Record<string, any>, results: Record<string, any> }> = message.body
     solutions.forEach(solution => {
-        if (solution?.configurations && solution?.results) {
-            recordBackendResult(solution.configurations, solution.results)
+        if (solution?.parameters && solution?.results) {
+            recordBackendResult(solution.parameters, solution.results)
         }
     })
 }

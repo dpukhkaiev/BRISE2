@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 
 export interface PointExp {
-    configurations: Record<string, any>;
+    parameters: Record<string, any>;
     results: Record<string, any>;
     time: string;
     "measured points": number;

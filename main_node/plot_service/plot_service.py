@@ -82,7 +82,7 @@ def reconstruct_study(payload, search_space, objectives, requested_parameters=()
 
     inactive_parameters = [
         name for name in requested_parameters
-        if any(name not in t["configurations"] for t in payload["trials"])
+        if any(name not in t["parameters"] for t in payload["trials"])
     ]
 
     distributions = build_distributions(specs, inactive_parameters)
@@ -99,7 +99,7 @@ def reconstruct_study(payload, search_space, objectives, requested_parameters=()
 
     # ADD TRIALS
     for t in payload["trials"]:
-        params = dict(t["configurations"])
+        params = dict(t["parameters"])
         for name in inactive_parameters:
             params.setdefault(name, specs[name]["Inactive"])
 

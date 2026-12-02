@@ -159,7 +159,7 @@ describe('renderContour', () => {
         const BETA = 'Context.SearchSpace.beta'
 
         const trial = (frequency: string, threads: string, beta: number, runtime: number): PointExp => ({
-            configurations: { [FREQUENCY]: `${FREQUENCY}.${frequency}`, [THREADS]: `${THREADS}.${threads}`, [BETA]: beta },
+            parameters: { [FREQUENCY]: `${FREQUENCY}.${frequency}`, [THREADS]: `${THREADS}.${threads}`, [BETA]: beta },
             results: { runtime, energy: runtime * 10 },
             time: '1m 0s',
             'measured points': 1
@@ -243,7 +243,7 @@ describe('renderContour', () => {
         it('rounds a numeric value and the mean in the hover to four significant digits', () => {
             // the configuration has alpha, as every trial of an alpha x threads contour does
             const withAlpha: PointExp = {
-                configurations: { 'Context.SearchSpace.alpha': 0.12, [THREADS]: `${THREADS}.two` },
+                parameters: { 'Context.SearchSpace.alpha': 0.12, [THREADS]: `${THREADS}.two` },
                 results: { runtime: 2.123456 },
                 time: '1m 0s',
                 'measured points': 1

@@ -6,7 +6,7 @@ const plotly = { react: vi.fn(), purge: vi.fn() }
 
 // the configurations of a request: the point of `number` n is the configuration at index n, which has its own sequence number
 const configurationsOf = (...sequence: number[]): PointExp[] => sequence.map(measured => ({
-    configurations: { frequency: 50, threads: 4 },
+    parameters: { frequency: 50, threads: 4 },
     results: { energy: 100, runtime: 150 },
     time: '1m 0s',
     'measured points': measured

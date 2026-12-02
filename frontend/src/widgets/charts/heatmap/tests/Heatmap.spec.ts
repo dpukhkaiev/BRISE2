@@ -24,8 +24,8 @@ const k1 = nominal(K1)
 const regionN01: SearchSpaceRegion = { ActivationCategory: `${N0}.N01`, Parameters: [n1, m1, k1] }
 const specsOfRegion = { ...categoricalSpecsByName, [M1]: m1, [K1]: k1 }
 
-const measuredN01 = { configurations: { [N0]: `${N0}.N01`, [N1]: `${N1}.N11`, [M1]: `${M1}.A`, [K1]: `${K1}.B` }, results: { runtime: 5 } }
-const measuredN02 = { configurations: { [N0]: `${N0}.N02`, [O1]: `${O1}.O11` }, results: { runtime: 9 } }
+const measuredN01 = { parameters: { [N0]: `${N0}.N01`, [N1]: `${N1}.N11`, [M1]: `${M1}.A`, [K1]: `${K1}.B` }, results: { runtime: 5 } }
+const measuredN02 = { parameters: { [N0]: `${N0}.N02`, [O1]: `${O1}.O11` }, results: { runtime: 9 } }
 
 const allRes = shallowRef<any[]>([])
 const solution = ref<any>(null)

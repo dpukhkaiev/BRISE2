@@ -17,7 +17,7 @@ function factoryDimension(
     specsByName: Record<string, ParameterSpec>
 ) {
     const values = allRes.map(
-        point => point.configurations[parameter]
+        point => point.parameters[parameter]
     );
 
     const dimension: any = {

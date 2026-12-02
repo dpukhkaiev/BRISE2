@@ -53,7 +53,7 @@ export function renderOptHist(
             dash: 'dot' as const
         },
         text: allRes.map(i =>
-            Object.entries(i.configurations)
+            Object.entries(i.parameters)
                 .map(([key, value]) => `${cleanIdentifier(key)}: ${cleanValue(value)}`)
                 .join("<br>")
         ),

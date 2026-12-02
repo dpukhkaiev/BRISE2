@@ -5,7 +5,7 @@ import type { PointExp } from '@/entities/main/model/plot.store'
 
 const allRes = ref<PointExp[]>([
     {
-        configurations: {
+        parameters: {
             frequency: 50,
             threads: 4
         },
@@ -37,7 +37,7 @@ describe('renderEdf', () => {
 
         const testData: PointExp[] = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50
                 },
                 results: {
@@ -47,7 +47,7 @@ describe('renderEdf', () => {
                 'measured points': 1
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 60
                 },
                 results: {
@@ -57,7 +57,7 @@ describe('renderEdf', () => {
                 'measured points': 2
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 70
                 },
                 results: {

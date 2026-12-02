@@ -32,10 +32,10 @@ onUnmounted(() => {
 
 // an already measured point with the same configuration and results, if any
 function findMatchingPoint(configuration: any): PointExp | undefined {
-    const configurations = stringifyWithInfinity(configuration.configurations)
+    const parameters = stringifyWithInfinity(configuration.parameters)
     const results = stringifyWithInfinity(configuration.results)
     return allRes.value.find(point =>
-        stringifyWithInfinity(point.configurations) === configurations &&
+        stringifyWithInfinity(point.parameters) === parameters &&
         stringifyWithInfinity(point.results) === results
     )
 }
@@ -47,7 +47,7 @@ function appendPoints(configurations: any[]): PointExp[] {
     if (configurations.length === 0) return []
     const measured = allRes.value.length
     const points: PointExp[] = configurations.map((configuration: any, index: number) => ({
-        'configurations': configuration.configurations,
+        'parameters': configuration.parameters,
         'results': configuration.results,
         'time': min + 'm ' + sec + 's',
         'measured points': measured + index + 1

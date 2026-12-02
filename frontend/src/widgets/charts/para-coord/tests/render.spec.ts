@@ -6,7 +6,7 @@ import type { ParameterSpec } from '@/entities/experiment/model/experiment.model
 
 const allRes = ref<PointExp[]>([
     {
-        configurations: {
+        parameters: {
             frequency: 50,
             threads: 4
         },
@@ -38,7 +38,7 @@ describe('renderParaCoord', () => {
 
         const testData: PointExp[] = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50
                 },
                 results: {
@@ -48,7 +48,7 @@ describe('renderParaCoord', () => {
                 'measured points': 1
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 60
                 },
                 results: {
@@ -58,7 +58,7 @@ describe('renderParaCoord', () => {
                 'measured points': 2
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 70
                 },
                 results: {
@@ -110,7 +110,7 @@ describe('renderParaCoord', () => {
         // a call with that many arguments overflows the stack: 110,000 did in the previous measurement
         const trialCount = 250000
         const trials: PointExp[] = Array.from({ length: trialCount }, (_, index) => ({
-            configurations: { frequency: index },
+            parameters: { frequency: index },
             results: { runtime: trialCount - index },
             time: '1m 0s',
             'measured points': index + 1
@@ -151,7 +151,7 @@ describe('renderParaCoord', () => {
     it('labels a dimension by the own name of its parameter, underscores kept', () => {
         const parameter = 'Context.SearchSpace.LLH.mutation_probability'
         const trials: PointExp[] = [
-            { configurations: { [parameter]: 0.1 }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+            { parameters: { [parameter]: 0.1 }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
         ]
 
         renderParaCoord(plotly, document.createElement('div'), trials, [parameter], 'runtime', {})
@@ -165,7 +165,7 @@ describe('renderParaCoord', () => {
             Name: level, Type: 'OrdinalHyperparameter', Level: 1, Categories: [`${level}.very_low`, `${level}.very_high`], Inactive: 'inactive'
         }
         const trials: PointExp[] = [
-            { configurations: { [level]: `${level}.very_low` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+            { parameters: { [level]: `${level}.very_low` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
         ]
 
         renderParaCoord(plotly, document.createElement('div'), trials, [level], 'runtime', { [level]: spec })
@@ -174,8 +174,8 @@ describe('renderParaCoord', () => {
     })
 
     describe('a trial in which the parameter is inactive', () => {
-        const trial = (configurations: Record<string, unknown>, runtime: number): PointExp =>
-            ({ configurations, results: { runtime }, time: '1m 0s', 'measured points': 1 })
+        const trial = (parameters: Record<string, unknown>, runtime: number): PointExp =>
+            ({ parameters, results: { runtime }, time: '1m 0s', 'measured points': 1 })
 
         const level = 'Context.SearchSpace.Algorithm.A.level'
         const ordinal: ParameterSpec = {

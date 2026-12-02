@@ -38,7 +38,7 @@ export function renderSlice(
 
     // a trial without the parameter is one in which it is inactive
     const hasInactive = allRes.some(
-        point => point.configurations[sliceParam] === undefined
+        point => point.parameters[sliceParam] === undefined
     );
 
     const categories: string[] =
@@ -59,16 +59,16 @@ export function renderSlice(
 
         xValues = allRes.map(point =>
             categoryIndex.get(
-                String(point.configurations[sliceParam])
+                String(point.parameters[sliceParam])
             ) ?? INACTIVE_INDEX
         );
     } else if (isNumeric) {
         xValues = allRes.map(
-            point => point.configurations[sliceParam] ?? inactivePosition(spec)
+            point => point.parameters[sliceParam] ?? inactivePosition(spec)
         );
     } else {
         xValues = allRes.map(
-            point => cleanValue(point.configurations[sliceParam] ?? spec?.Inactive)
+            point => cleanValue(point.parameters[sliceParam] ?? spec?.Inactive)
         );
     }
 
@@ -92,7 +92,7 @@ export function renderSlice(
             `${sliceObjective}: %{y}<extra></extra>`,
 
         customdata: allRes.map(
-            point => cleanValue(point.configurations[sliceParam] ?? INACTIVE_LABEL)
+            point => cleanValue(point.parameters[sliceParam] ?? INACTIVE_LABEL)
         ),
 
         marker: {

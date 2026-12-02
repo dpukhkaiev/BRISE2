@@ -185,7 +185,7 @@
  "new_events": [
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.fourteen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
     },
@@ -196,7 +196,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.seventeen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
     },
@@ -207,7 +207,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_four_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
     },
@@ -218,7 +218,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twelve_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
     },
@@ -229,7 +229,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_seven_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.one"
     },
@@ -240,7 +240,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_five_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
     },
@@ -251,7 +251,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_nine_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.one"
     },
@@ -262,7 +262,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
     },
@@ -273,7 +273,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.sixteen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
     },
@@ -284,7 +284,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
     },
@@ -295,7 +295,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.seventeen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.one"
     },
@@ -306,7 +306,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.eight"
     },
@@ -317,7 +317,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.turbo",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
     },
@@ -328,7 +328,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.eighteen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
     },
@@ -339,7 +339,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_nine_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
     },
@@ -350,7 +350,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_four_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
     },
@@ -361,7 +361,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_nine_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
     },
@@ -372,7 +372,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_three_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.one"
     },
@@ -383,7 +383,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_seven_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
     },
@@ -394,7 +394,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_two_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
     },
@@ -405,7 +405,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.eighteen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.four"
     },
@@ -416,7 +416,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_seven_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.eight"
     },
@@ -427,7 +427,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.one"
     },
@@ -438,7 +438,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_five_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.thirty_two"
     },
@@ -449,7 +449,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.nineteen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
     },
@@ -460,7 +460,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.turbo",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
     },
@@ -471,7 +471,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twenty_eight_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.two"
     },
@@ -482,7 +482,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.turbo",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.eight"
     },
@@ -493,7 +493,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.seventeen_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.eight"
     },
@@ -504,7 +504,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.frequency": "Context.SearchSpace.frequency.twelve_hundred_hertz",
      "Context.SearchSpace.threads": "Context.SearchSpace.threads.sixteen"
     },

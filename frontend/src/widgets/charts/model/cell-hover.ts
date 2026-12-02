@@ -15,10 +15,10 @@ export function hoverOfCell(cell: PointExp[], objective: string): string {
     if (cell.length === 0) return ''
     const lines = [`${cell.length} configuration${cell.length === 1 ? '' : 's'}`]
     for (const trial of cell.slice(0, MAX_LISTED_CONFIGURATIONS)) {
-        const parameters = Object.entries(trial.configurations)
+        const listed = Object.entries(trial.parameters)
             .map(([name, value]) => `${cleanIdentifier(name)}=${cleanIdentifier(value)}`)
             .join(', ')
-        lines.push(`${parameters}: ${formatResult(trial.results[objective])}`)
+        lines.push(`${listed}: ${formatResult(trial.results[objective])}`)
     }
     if (cell.length > MAX_LISTED_CONFIGURATIONS) {
         lines.push(`and ${cell.length - MAX_LISTED_CONFIGURATIONS} more`)

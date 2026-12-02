@@ -143,7 +143,7 @@ class RepeaterOrchestration:
                     else:
                         configuration.increase_failed_tasks_number()
 
-                API().send('new', 'task', configurations=[parameters], results=[task])
+                API().send('new', 'task', parameters=[parameters], results=[task])
 
         # Evaluating configuration
         if configuration.number_of_failed_tasks <= self.repeater_parameters['MaxFailedTasksPerConfiguration']:

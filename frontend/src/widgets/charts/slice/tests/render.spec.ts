@@ -6,7 +6,7 @@ import type { ParameterSpec } from '@/entities/experiment/model/experiment.model
 
 const allRes = ref<PointExp[]>([
     {
-        configurations: {
+        parameters: {
             frequency: 50,
             threads: 4
         },
@@ -38,7 +38,7 @@ describe('renderSlice', () => {
 
         const testData: PointExp[] = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50
                 },
                 results: {
@@ -48,7 +48,7 @@ describe('renderSlice', () => {
                 'measured points': 1
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 60
                 },
                 results: {
@@ -58,7 +58,7 @@ describe('renderSlice', () => {
                 'measured points': 2
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 70
                 },
                 results: {
@@ -163,8 +163,8 @@ describe('renderSlice', () => {
             }
         }
         const trials: PointExp[] = [
-            { configurations: { [level]: `${level}.high` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 },
-            { configurations: { [level]: `${level}.low` }, results: { runtime: 20 }, time: '2m 0s', 'measured points': 2 }
+            { parameters: { [level]: `${level}.high` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 },
+            { parameters: { [level]: `${level}.low` }, results: { runtime: 20 }, time: '2m 0s', 'measured points': 2 }
         ]
 
         renderSlice(plotly, element, trials, level, 'runtime', specsByName)
@@ -177,7 +177,7 @@ describe('renderSlice', () => {
 
     it('names and colours each point by the sequence number of its configuration', () => {
         const trials: PointExp[] = [4, 7].map(sequence => ({
-            configurations: { frequency: 50 },
+            parameters: { frequency: 50 },
             results: { runtime: 10 },
             time: '1m 0s',
             'measured points': sequence
@@ -197,7 +197,7 @@ describe('renderSlice', () => {
             Name: level, Type: 'OrdinalHyperparameter', Level: 1, Categories: [`${level}.very_low`, `${level}.very_high`], Inactive: 'inactive'
         }
         const trials: PointExp[] = [
-            { configurations: { [level]: `${level}.very_low` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+            { parameters: { [level]: `${level}.very_low` }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
         ]
 
         renderSlice(plotly, document.createElement('div'), trials, level, 'runtime', { [level]: spec })
@@ -206,8 +206,8 @@ describe('renderSlice', () => {
     })
 
     describe('a trial in which the parameter is inactive', () => {
-        const trial = (configurations: Record<string, unknown>, runtime: number): PointExp =>
-            ({ configurations, results: { runtime }, time: '1m 0s', 'measured points': 1 })
+        const trial = (parameters: Record<string, unknown>, runtime: number): PointExp =>
+            ({ parameters, results: { runtime }, time: '1m 0s', 'measured points': 1 })
 
         const level = 'Context.SearchSpace.Algorithm.A.level'
         const ordinal: ParameterSpec = {

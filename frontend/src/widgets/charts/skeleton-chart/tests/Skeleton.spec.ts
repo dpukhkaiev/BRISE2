@@ -133,7 +133,7 @@ describe('Skeleton.vue', () => {
             },
             body: [
                 {
-                    configurations: {
+                    parameters: {
                         frequency: 50,
                         threads: 4
                     },
@@ -146,7 +146,7 @@ describe('Skeleton.vue', () => {
 
         expect(mockPlotStore.allRes.value).toEqual([
             {
-                configurations: {
+                parameters: {
                     frequency: 50,
                     threads: 4
                 },
@@ -170,7 +170,7 @@ describe('Skeleton.vue', () => {
             },
             body: [
                 {
-                    configurations: {
+                    parameters: {
                         frequency: 50,
                         threads: 4
                     },
@@ -183,7 +183,7 @@ describe('Skeleton.vue', () => {
 
         expect(mockPlotStore.allRes.value).toEqual([
             {
-                configurations: {
+                parameters: {
                     frequency: 50,
                     threads: 4
                 },
@@ -205,8 +205,8 @@ describe('Skeleton.vue', () => {
         eventCallbacks[eventType]({
             headers: { message_subtype: 'configuration' },
             body: [
-                { configurations: { frequency: 50, threads: 4 }, results: { runtime: 1 } },
-                { configurations: { frequency: 60, threads: 8 }, results: { runtime: 2 } }
+                { parameters: { frequency: 50, threads: 4 }, results: { runtime: 1 } },
+                { parameters: { frequency: 60, threads: 8 }, results: { runtime: 2 } }
             ]
         })
         await flushPromises()
@@ -214,7 +214,7 @@ describe('Skeleton.vue', () => {
 
         expect(changes).toHaveLength(1)
         expect(changes[0]).not.toBe(before)
-        expect(changes[0].map(point => point.configurations)).toEqual([
+        expect(changes[0].map(point => point.parameters)).toEqual([
             { frequency: 50, threads: 4 },
             { frequency: 60, threads: 8 }
         ])
@@ -233,7 +233,7 @@ describe('Skeleton.vue', () => {
             },
             body: [
                 {
-                    configurations: {
+                    parameters: {
                         frequency: 50,
                         threads: 4
                     },
@@ -246,7 +246,7 @@ describe('Skeleton.vue', () => {
 
         expect(mockPlotStore.allRes.value).toEqual([
             {
-                configurations: {
+                parameters: {
                     frequency: 50,
                     threads: 4
                 },
@@ -286,7 +286,7 @@ describe('Skeleton.vue', () => {
 
         mockPlotStore.allRes.value = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50,
                     threads: 4
                 },
@@ -380,7 +380,7 @@ describe('Skeleton.vue', () => {
         await flushPromises()
 
         const configuration = {
-            configurations: {
+            parameters: {
                 frequency: 50,
                 threads: 4
             },
@@ -419,7 +419,7 @@ describe('Skeleton.vue', () => {
         mockStore.experimentFinished.value = true
 
         const configuration = {
-            configurations: {
+            parameters: {
                 frequency: 50,
                 threads: 4
             },

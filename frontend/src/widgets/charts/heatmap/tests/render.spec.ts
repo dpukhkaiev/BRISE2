@@ -6,8 +6,8 @@ import { N0, N1, O1, categoricalSpecsByName } from '@/widgets/charts/tests/suppo
 
 const plotly = { react: vi.fn(), purge: vi.fn() }
 
-const trial = (configurations: Record<string, string>, results: Record<string, number>): PointExp => ({
-    configurations, results, time: '1m 0s', 'measured points': 1
+const trial = (parameters: Record<string, string>, results: Record<string, number>): PointExp => ({
+    parameters, results, time: '1m 0s', 'measured points': 1
 })
 
 // the flat space N0 x N1: N1 is active only under N01, so a configuration of N02 has no value for it

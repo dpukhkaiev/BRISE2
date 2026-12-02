@@ -17,7 +17,7 @@ function getParameterValues(
     specsByName: Record<string, ParameterSpec>
 ) {
     const values = allRes.map(
-        point => point.configurations[parameter]
+        point => point.parameters[parameter]
     );
 
     const spec = specsByName[parameter];
@@ -143,8 +143,8 @@ export function renderRank(
             `${rankObjective}: %{marker.color}<extra></extra>`,
 
         customdata: allRes.map(point => [
-            cleanValue(point.configurations[rankParam1] ?? INACTIVE_LABEL),
-            cleanValue(point.configurations[rankParam2] ?? INACTIVE_LABEL)
+            cleanValue(point.parameters[rankParam1] ?? INACTIVE_LABEL),
+            cleanValue(point.parameters[rankParam2] ?? INACTIVE_LABEL)
         ])
     };
 

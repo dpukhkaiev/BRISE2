@@ -24,7 +24,7 @@ const { renderHypImpMock } = vi.hoisted(() => ({
 const allRes = shallowRef<any[]>([])
 
 // a trial of the region; the plot service needs two of them
-const trial = (frequency: number, threads: number) => ({ configurations: { frequency, threads }, results: { runtime: 100 } })
+const trial = (frequency: number, threads: number) => ({ parameters: { frequency, threads }, results: { runtime: 100 } })
 
 const plotlyInstance = ref({ react: vi.fn(), purge: vi.fn() })
 
@@ -232,8 +232,8 @@ describe('Hyperparameter Importances', () => {
 
         await settle()
 
-        const active = { configurations: { frequency: 60, threads: 8 }, results: { runtime: 100 } }
-        const inactive = { configurations: { frequency: 50 }, results: { runtime: 90 } }
+        const active = { parameters: { frequency: 60, threads: 8 }, results: { runtime: 100 } }
+        const inactive = { parameters: { frequency: 50 }, results: { runtime: 90 } }
         allRes.value = [active, inactive]
 
         await settle()
@@ -247,7 +247,7 @@ describe('Hyperparameter Importances', () => {
         await settle()
 
         const own = [trial(60, 8), trial(50, 4)]
-        const other = { configurations: { elsewhere: 1 }, results: { runtime: 90 } }
+        const other = { parameters: { elsewhere: 1 }, results: { runtime: 90 } }
         allRes.value = [own[0], other, own[1]]
 
         await settle()
@@ -266,7 +266,7 @@ describe('Hyperparameter Importances', () => {
     })
 
     it('counts only the trials of its region towards the two the plot service needs', async () => {
-        allRes.value = [trial(50, 4), { configurations: { elsewhere: 1 }, results: { runtime: 90 } }]
+        allRes.value = [trial(50, 4), { parameters: { elsewhere: 1 }, results: { runtime: 90 } }]
         mountComponent()
 
         await settle()

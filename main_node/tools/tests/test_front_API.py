@@ -38,49 +38,49 @@ class TestFrontApi:
     def test_3_build_new_task_message(self):
         # Test #3. Build task message according to the API message format. The 'result' is an empty list
         # Expected result: the task message of type 'list' is built. It contains the "configuration-result" pair as a dictionary.
-        expected_result = [{'configurations': [2200.0, 8], 'results': None}]
-        configurations = [[2200.0, 8]]
-        actual_result = APIMessageBuilder.build('NEW', configurations=configurations, results=[None])
+        expected_result = [{'parameters': [2200.0, 8], 'results': None}]
+        parameters = [[2200.0, 8]]
+        actual_result = APIMessageBuilder.build('NEW', parameters=parameters, results=[None])
         assert actual_result == expected_result
 
     def test_4_build_task_message_with_result(self):
         # Test #4. Build task message according to the API message format. Use different supported message types
         # Expected result: the task message of type 'list' is built. It contains the "configuration-result" pair as a dictionary.
-        expected_result = [{'configurations': [2200.0, 8], 'results': 123}]
-        configurations = [[2200.0, 8]]
+        expected_result = [{'parameters': [2200.0, 8], 'results': 123}]
+        parameters = [[2200.0, 8]]
         results = [123]
         message_types = ['DEFAULT', 'PREDICTIONS', 'FINAL']
         for message_type in message_types:
-            actual_result = APIMessageBuilder.build(message_type, configurations=configurations, results=results)
+            actual_result = APIMessageBuilder.build(message_type, parameters=parameters, results=results)
             assert actual_result == expected_result
 
     def test_5_build_invalid_task_message(self):
         # Test #5. Build task message with the invalid values according to the API message format
         # Expected result: error is raised, that invalid parameters are passed
         expected_result = ("Invalid parameters passed to send message via API: "
-                           "The configurations(key parameter) are not provided or have invalid format!")
+                           "The parameters(key parameter) are not provided or have invalid format!")
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('NEW', configurations="Invalid string", results="Invalid string")
+            APIMessageBuilder.build('NEW', parameters="Invalid string", results="Invalid string")
         assert expected_result in str(excinfo.value)
 
     def test_6_build_incomplete_task_message(self):
         # Test #6. Build task message with incomplete parameters (without 'results')
         # Expected result: error is raised
-        configurations = [[2200.0, 8]]
+        parameters = [[2200.0, 8]]
         expected_result = ("Invalid parameters passed to send message via API: "
                            "The results(key parameter) are not provided or have invalid format!")
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('NEW', configurations=configurations)
+            APIMessageBuilder.build('NEW', parameters=parameters)
         assert expected_result in str(excinfo.value)
 
     def test_7_build_inconsistent_task_message(self):
-        # Test #7. Build task message with inconsistent dimensionality of 'configurations' and 'results'
+        # Test #7. Build task message with inconsistent dimensionality of 'parameters' and 'results'
         # Expected result: error is raised
-        configurations = [[2200.0, 8]]
+        parameters = [[2200.0, 8]]
         results = [123, 234]
         expected_result = "Different sizes of provided parameters!"
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('NEW', configurations=configurations, results=results)
+            APIMessageBuilder.build('NEW', parameters=parameters, results=results)
         assert expected_result in str(excinfo.value)
 
     def test_8_build_experiment_message(self):

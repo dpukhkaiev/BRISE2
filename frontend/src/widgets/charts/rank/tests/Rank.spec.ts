@@ -70,7 +70,7 @@ describe('Rank Plot', () => {
     it('draws nothing while inactive, and once with the latest data when it turns active', async () => {
         const wrapper = mountComponent({ active: false })
         await settle()
-        allRes.value = [...allRes.value, { configurations: { frequency: 60, threads: 8 }, results: { runtime: 100 } }]
+        allRes.value = [...allRes.value, { parameters: { frequency: 60, threads: 8 }, results: { runtime: 100 } }]
         await settle()
         expect(renderRankMock).not.toHaveBeenCalled()
 
@@ -89,7 +89,7 @@ describe('Rank Plot', () => {
         const callsBeforeChange = renderRankMock.mock.calls.length
 
         allRes.value = [...allRes.value, {
-            configurations: {
+            parameters: {
                 frequency: 60,
                 threads: 8
             },
@@ -159,7 +159,7 @@ describe('Rank Plot', () => {
         mountComponent()
         await settle()
 
-        allRes.value = [{ configurations: { frequency: 60, threads: 8 }, results: { runtime: 100 } }]
+        allRes.value = [{ parameters: { frequency: 60, threads: 8 }, results: { runtime: 100 } }]
         await settle()
 
         expect(renderRankMock.mock.lastCall?.[6]).toEqual(specsByName.value)
@@ -170,8 +170,8 @@ describe('Rank Plot', () => {
 
         await settle()
 
-        const active = { configurations: { frequency: 60, threads: 8 }, results: { runtime: 100 } }
-        const inactive = { configurations: { frequency: 50 }, results: { runtime: 90 } }
+        const active = { parameters: { frequency: 60, threads: 8 }, results: { runtime: 100 } }
+        const inactive = { parameters: { frequency: 50 }, results: { runtime: 90 } }
         allRes.value = [active, inactive]
 
         await settle()
@@ -184,8 +184,8 @@ describe('Rank Plot', () => {
 
         await settle()
 
-        const own = { configurations: { frequency: 60, threads: 8 }, results: { runtime: 100 } }
-        const other = { configurations: { elsewhere: 1 }, results: { runtime: 90 } }
+        const own = { parameters: { frequency: 60, threads: 8 }, results: { runtime: 100 } }
+        const other = { parameters: { elsewhere: 1 }, results: { runtime: 90 } }
         allRes.value = [own, other]
 
         await settle()

@@ -54,7 +54,7 @@ const zMatrix = computed(() => {
 const optimumPoint = computed(() => {
     if (!solution.value) return null
 
-    const configs = (solution.value as any).configurations
+    const configs = (solution.value as any).parameters
     const rawXVal = configs?.[xParamKey.value]
     const rawYVal = configs?.[yParamKey.value]
 
@@ -180,9 +180,9 @@ function initMainEvents() {
         // the store parses each message once: const preds = parseJsonWithInfinity(message.body)
         const preds = message.body
         for (const item of preds) {
-            if (item && item.configurations) {
-                const rawXVal = item.configurations[xParamKey.value]
-                const rawYVal = item.configurations[yParamKey.value]
+            if (item && item.parameters) {
+                const rawXVal = item.parameters[xParamKey.value]
+                const rawYVal = item.parameters[yParamKey.value]
 
                 const cleanX = cleanIdentifier(rawXVal)
                 const cleanY = cleanIdentifier(rawYVal)
@@ -237,7 +237,7 @@ function initMainEvents() {
             if (res) {
 
                 solution.value = res
-                measPoints.value.push(res['configurations'])
+                measPoints.value.push(res['parameters'])
             }
             if (prediction.value.size > 0) {
                 nextTick(() => render())

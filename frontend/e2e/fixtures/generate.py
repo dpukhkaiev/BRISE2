@@ -2,7 +2,7 @@
 Generates the events of one scenario for the browser tests (e2e/): what main-node sends the dashboard.
   - the description event, as main.py sends it: the experiment description without Context.SearchSpace, and the
     regions of the search space (SearchSpace.describe_regions());
-  - N "new" events, as Experiment.add_configuration sends them: a list of one {"configurations", "results"}, the
+  - N "new" events, as Experiment.add_configuration sends them: a list of one {"parameters", "results"}, the
     configuration sampled by main-node's own SearchSpace and kept in measured form (its active parameters only). Each
     configuration is sent once, as main-node sends it once it is measured: a sample sent already is drawn again.
 The results are random (seeded), where main-node sends the average of the configuration's tasks: no check of the
@@ -42,7 +42,7 @@ while len(new_events) < n:
         continue
     sent.add(key)
     results = {name: random.uniform(0, 100) for name in objectives}
-    new_events.append([{"configurations": parameters, "results": results}])
+    new_events.append([{"parameters": parameters, "results": results}])
 
 experiment_description = json.loads(json.dumps(description))
 del experiment_description["Context"]["SearchSpace"]
@@ -56,6 +56,6 @@ with open(out, "w") as f:
 # together, a flat region's may be inactive one by one): print the count per region
 for region in regions:
     names = [parameter["Name"] for parameter in region["Parameters"]]
-    count = sum(any(name in event[0]["configurations"] for name in names) for event in new_events)
+    count = sum(any(name in event[0]["parameters"] for name in names) for event in new_events)
     print(f'{region["ActivationCategory"]}: {count} of {n} configurations')
 print(out, "regions:", len(regions), "events:", n)

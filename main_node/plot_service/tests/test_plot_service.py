@@ -62,7 +62,7 @@ def region_a_trials():
         alpha = i / 10
         beta = 1 + i % 5
         trials.append({
-            "configurations": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: alpha, BETA: beta},
+            "parameters": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: alpha, BETA: beta},
             "results": {"Y1": alpha * 10 + beta}
         })
     return trials
@@ -73,7 +73,7 @@ def region_b_trials():
     for i in range(5):
         gamma = i / 2
         trials.append({
-            "configurations": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: gamma},
+            "parameters": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: gamma},
             "results": {"Y1": gamma}
         })
     return trials
@@ -122,7 +122,7 @@ class TestPlotCalculation:
         search_space, _ = search_space_and_objectives()
         objectives = objectives_of(Y1=True, Y2=True)
         # the results of a trial are not necessarily listed in the order of the objectives
-        payload = {"trials": [{"configurations": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: 1.0}, "results": {"Y2": 20.0, "Y1": 10.0}}]}
+        payload = {"trials": [{"parameters": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: 1.0}, "results": {"Y2": 20.0, "Y1": 10.0}}]}
 
         study = plot_service.reconstruct_study(payload, search_space, objectives)
 
@@ -169,7 +169,7 @@ class TestPlotCalculation:
         - one at alpha 0.9, with Y1 = 10, alone in its cell.
         """
         def trial(alpha, beta, y1):
-            return {"configurations": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: alpha, BETA: beta}, "results": {"Y1": y1}}
+            return {"parameters": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: alpha, BETA: beta}, "results": {"Y1": y1}}
         return trial(0.0, 1, 1.0), trial(0.0, 5, 3.0), trial(0.9, 1, 10.0)
 
     @staticmethod
@@ -241,7 +241,7 @@ class TestPlotCalculation:
         # beta and the largest ones through alpha
         search_space, _ = search_space_and_objectives()
         objectives = objectives_of(Y1=minimization)
-        trials = [{"configurations": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: alpha / 10, BETA: beta},
+        trials = [{"parameters": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: alpha / 10, BETA: beta},
                    "results": {"Y1": 100.0 if alpha == 9 else float(beta)}}
                   for alpha in range(10) for beta in range(1, 6)]
         payload = {"trials": trials, "parameters": [ALPHA, BETA], "objective": "Y1"}
@@ -275,7 +275,7 @@ class TestPlotCalculation:
 
     def test_inactive_value_is_a_further_choice_of_a_categorical_parameter(self):
         search_space, objectives = search_space_and_objectives()
-        payload = {"trials": [{"configurations": {ALPHA: 0.5}, "results": {"Y1": 1.0}}]}
+        payload = {"trials": [{"parameters": {ALPHA: 0.5}, "results": {"Y1": 1.0}}]}
 
         study = plot_service.reconstruct_study(payload, search_space, objectives, requested_parameters=[ALGORITHM])
 
@@ -306,8 +306,8 @@ class TestPlotCalculation:
         # the best trials are the ones of region B, in which alpha is inactive, so alpha matters as well as gamma
         search_space, objectives = search_space_and_objectives()
         payload = {
-            "trials": [{"configurations": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: i / 10}, "results": {"Y1": 10.0 + i}} for i in range(8)]
-                      + [{"configurations": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: i / 2}, "results": {"Y1": float(i)}} for i in range(8)],
+            "trials": [{"parameters": {ALGORITHM: f"{ALGORITHM}.A", ALPHA: i / 10}, "results": {"Y1": 10.0 + i}} for i in range(8)]
+                      + [{"parameters": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: i / 2}, "results": {"Y1": float(i)}} for i in range(8)],
             "parameters": [ALPHA, GAMMA],
             "objective": "Y1"
         }
@@ -363,10 +363,10 @@ class TestPlotCalculation:
     def _pareto_trials():
         # Y1 grows and Y2 shrinks with gamma; the last trial is worse than the others in both
         trials = [
-            {"configurations": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: gamma}, "results": {"Y1": gamma, "Y2": 5 - gamma}}
+            {"parameters": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: gamma}, "results": {"Y1": gamma, "Y2": 5 - gamma}}
             for gamma in (0.0, 1.0, 2.0)
         ]
-        trials.append({"configurations": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: 3.0}, "results": {"Y1": 5.0, "Y2": 5.0}})
+        trials.append({"parameters": {ALGORITHM: f"{ALGORITHM}.B", GAMMA: 3.0}, "results": {"Y1": 5.0, "Y2": 5.0}})
         return trials
 
 
@@ -378,7 +378,7 @@ class TestPlotService:
 
     @staticmethod
     def _trials(objectives):
-        return [{"configurations": {N0: f"{N0}.N02", F1: value}, "results": {name: value * 2 for name in objectives}}
+        return [{"parameters": {N0: f"{N0}.N02", F1: value}, "results": {name: value * 2 for name in objectives}}
                 for value in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0)]
 
     @pytest.mark.parametrize("calculate, plot_specific_payload, result_key", [

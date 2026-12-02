@@ -31,7 +31,7 @@ const allRes = shallowRef<any[]>([])
 const solution = ref<any>(null)
 
 // a trial with both parameters of the plot; the plot service needs two of them
-const trial = (frequency: number, threads: number) => ({ configurations: { frequency, threads }, results: { runtime: 100 } })
+const trial = (frequency: number, threads: number) => ({ parameters: { frequency, threads }, results: { runtime: 100 } })
 
 const specsByName = ref(fixtureSpecsByName)
 
@@ -109,7 +109,7 @@ describe('Contour Plot', () => {
 
         allRes.value = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50,
                     threads: 4
                 },
@@ -118,7 +118,7 @@ describe('Contour Plot', () => {
                 'measured points': 1
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 60,
                     threads: 8
                 },
@@ -171,7 +171,7 @@ describe('Contour Plot', () => {
         await settle()
 
         const active = [trial(60, 8), trial(50, 4)]
-        allRes.value = [active[0], { configurations: { frequency: 50 }, results: { runtime: 90 } }, active[1]]
+        allRes.value = [active[0], { parameters: { frequency: 50 }, results: { runtime: 90 } }, active[1]]
         await settle()
 
         expect(lastDrawn().trials).toEqual(active)
@@ -352,7 +352,7 @@ describe('Contour Plot', () => {
         await settle()
 
         const active = [trial(60, 8), trial(50, 4)]
-        const inactive = { configurations: { frequency: 50 }, results: { runtime: 90 } }
+        const inactive = { parameters: { frequency: 50 }, results: { runtime: 90 } }
         allRes.value = [active[0], inactive, active[1]]
 
         await settle()
@@ -362,7 +362,7 @@ describe('Contour Plot', () => {
 
     it.each([0, 1])('sends no request with %i trial(s) that have both parameters, and gives the renderer the empty result', async (count) => {
         // a trial without one of the parameters does not count
-        allRes.value = [trial(50, 4), trial(60, 8)].slice(0, count).concat({ configurations: { frequency: 70 }, results: { runtime: 90 } } as any)
+        allRes.value = [trial(50, 4), trial(60, 8)].slice(0, count).concat({ parameters: { frequency: 70 }, results: { runtime: 90 } } as any)
         const wrapper = mountComponent()
 
         await settle()

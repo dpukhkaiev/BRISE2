@@ -297,9 +297,9 @@ describe('useMainEventStore', () => {
 
             const store = useMainEventStore()
             const received = collect(store, MainEvent.NEW)
-            messages.next({ headers: { message_subtype: 'configuration' }, body: '[{"configurations": {"x": 1}}]' })
+            messages.next({ headers: { message_subtype: 'configuration' }, body: '[{"parameters": {"x": 1}}]' })
 
-            expect(received).toEqual([{ headers: { message_subtype: 'configuration' }, body: [{ configurations: { x: 1 } }] }])
+            expect(received).toEqual([{ headers: { message_subtype: 'configuration' }, body: [{ parameters: { x: 1 } }] }])
         })
 
         it('should hand every subscriber of an event the same parsed body', () => {
@@ -309,10 +309,10 @@ describe('useMainEventStore', () => {
             const store = useMainEventStore()
             const first = collect(store, MainEvent.NEW)
             const second = collect(store, MainEvent.NEW)
-            messages.next({ headers: {}, body: '[{"configurations": {"x": 1}}]' })
+            messages.next({ headers: {}, body: '[{"parameters": {"x": 1}}]' })
 
             expect(first).toHaveLength(1)
-            expect(first[0].body).toEqual([{ configurations: { x: 1 } }])
+            expect(first[0].body).toEqual([{ parameters: { x: 1 } }])
             expect(second[0].body).toBe(first[0].body)
         })
 

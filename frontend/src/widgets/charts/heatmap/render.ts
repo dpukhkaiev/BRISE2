@@ -11,7 +11,7 @@ import { cleanIdentifier } from '../../../shared/lib'
 
 // the label of a configuration's value on an axis; a configuration without the parameter is drawn at the inactive label
 function labelOf(configuration: PointExp, parameter: string): string {
-    const value = configuration.configurations[parameter]
+    const value = configuration.parameters[parameter]
     return value === undefined ? INACTIVE_LABEL : cleanIdentifier(value)
 }
 
@@ -19,7 +19,7 @@ function labelOf(configuration: PointExp, parameter: string): string {
 function axisOf(parameter: string, trials: PointExp[], specsByName: Record<string, ParameterSpec>): string[] {
     const spec = specsByName[parameter]
     const categories = (spec ? axisValues(spec) : []).map(cleanIdentifier)
-    const hasInactive = trials.some(trial => trial.configurations[parameter] === undefined)
+    const hasInactive = trials.some(trial => trial.parameters[parameter] === undefined)
     return hasInactive ? [INACTIVE_LABEL, ...categories] : categories
 }
 

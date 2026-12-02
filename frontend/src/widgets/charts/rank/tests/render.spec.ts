@@ -6,7 +6,7 @@ import type { ParameterSpec } from '@/entities/experiment/model/experiment.model
 
 const allRes = ref<PointExp[]>([
     {
-        configurations: {
+        parameters: {
             frequency: 50,
             threads: 4
         },
@@ -38,7 +38,7 @@ describe('renderRank', () => {
 
         const testData: PointExp[] = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50,
                     threads: 4
                 },
@@ -49,7 +49,7 @@ describe('renderRank', () => {
                 'measured points': 1
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 60,
                     threads: 8
                 },
@@ -60,7 +60,7 @@ describe('renderRank', () => {
                 'measured points': 2
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 70,
                     threads: 16
                 },
@@ -157,7 +157,7 @@ describe('renderRank', () => {
 
     it('names each point by the sequence number of its configuration', () => {
         const trials: PointExp[] = [4, 7].map(sequence => ({
-            configurations: { frequency: 50, threads: 4 },
+            parameters: { frequency: 50, threads: 4 },
             results: { runtime: 10 },
             time: '1m 0s',
             'measured points': sequence
@@ -176,7 +176,7 @@ describe('renderRank', () => {
             Name: level, Type: 'OrdinalHyperparameter', Level: 1, Categories: [`${level}.very_low`, `${level}.very_high`], Inactive: 'inactive'
         }
         const trials: PointExp[] = [
-            { configurations: { [level]: `${level}.very_low`, size: 3 }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
+            { parameters: { [level]: `${level}.very_low`, size: 3 }, results: { runtime: 10 }, time: '1m 0s', 'measured points': 1 }
         ]
 
         renderRank(plotly, document.createElement('div'), trials, level, 'size', 'runtime', { [level]: spec })
@@ -185,8 +185,8 @@ describe('renderRank', () => {
     })
 
     describe('a trial in which a parameter is inactive', () => {
-        const trial = (configurations: Record<string, unknown>, runtime: number): PointExp =>
-            ({ configurations, results: { runtime }, time: '1m 0s', 'measured points': 1 })
+        const trial = (parameters: Record<string, unknown>, runtime: number): PointExp =>
+            ({ parameters, results: { runtime }, time: '1m 0s', 'measured points': 1 })
 
         const level = 'Context.SearchSpace.Algorithm.A.level'
         const size = 'Context.SearchSpace.Algorithm.A.size'

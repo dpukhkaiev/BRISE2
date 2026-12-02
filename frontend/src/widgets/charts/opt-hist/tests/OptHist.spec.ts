@@ -101,7 +101,7 @@ describe('Optimization History', () => {
     it('draws nothing while inactive, and once with the latest data when it turns active', async () => {
         const wrapper = mountComponent({ active: false })
         await settle()
-        allRes.value = [...allRes.value, { configurations: { frequency: 60, threads: 8 }, results: { runtime: 100 } }]
+        allRes.value = [...allRes.value, { parameters: { frequency: 60, threads: 8 }, results: { runtime: 100 } }]
         await settle()
         expect(renderOptHistMock).not.toHaveBeenCalled()
 
@@ -120,7 +120,7 @@ describe('Optimization History', () => {
         const callsBeforeChange = renderOptHistMock.mock.calls.length
 
         allRes.value = [...allRes.value, {
-            configurations: {
+            parameters: {
                 frequency: 60,
                 threads: 8
             },

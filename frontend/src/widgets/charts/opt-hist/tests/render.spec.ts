@@ -5,7 +5,7 @@ import type { PointExp } from '@/entities/main/model/plot.store'
 
 const allRes = ref<PointExp[]>([
     {
-        configurations: {
+        parameters: {
             frequency: 50,
             threads: 4
         },
@@ -68,7 +68,7 @@ describe('renderOptHist', () => {
 
         const testData: PointExp[] = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50
                 },
                 results: {
@@ -78,7 +78,7 @@ describe('renderOptHist', () => {
                 'measured points': 1
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 60
                 },
                 results: {
@@ -88,7 +88,7 @@ describe('renderOptHist', () => {
                 'measured points': 2
             },
             {
-                configurations: {
+                parameters: {
                     frequency: 70
                 },
                 results: {
@@ -222,7 +222,7 @@ describe('renderOptHist', () => {
         const element = document.createElement('div')
 
         const solution: PointExp = {
-            configurations: {
+            parameters: {
                 frequency: 70
             },
             results: {
@@ -249,7 +249,7 @@ describe('renderOptHist', () => {
         const frequency = 'Context.SearchSpace.frequency'
         const trials: PointExp[] = [
             {
-                configurations: { [frequency]: `${frequency}.twelve_hundred_hertz`, 'Context.SearchSpace.threads': 4 },
+                parameters: { [frequency]: `${frequency}.twelve_hundred_hertz`, 'Context.SearchSpace.threads': 4 },
                 results: { runtime: 10 },
                 time: '1m 0s',
                 'measured points': 1

@@ -18,8 +18,8 @@ describe('regionLabel', () => {
 })
 
 describe('trialsWithParameters', () => {
-    const regionA = { configurations: { 'Context.SearchSpace.Algorithm.A.alpha': 0.1, 'Context.SearchSpace.Algorithm.A.beta': 2 } }
-    const regionB = { configurations: { 'Context.SearchSpace.Algorithm.B.gamma': 3 } }
+    const regionA = { parameters: { 'Context.SearchSpace.Algorithm.A.alpha': 0.1, 'Context.SearchSpace.Algorithm.A.beta': 2 } }
+    const regionB = { parameters: { 'Context.SearchSpace.Algorithm.B.gamma': 3 } }
 
     it('keeps only trials in which every given parameter is active', () => {
         expect(trialsWithParameters(
@@ -29,7 +29,7 @@ describe('trialsWithParameters', () => {
     })
 
     it('drops a trial in which only some of the given parameters are active', () => {
-        const onlyAlpha = { configurations: { 'Context.SearchSpace.Algorithm.A.alpha': 0.2 } }
+        const onlyAlpha = { parameters: { 'Context.SearchSpace.Algorithm.A.alpha': 0.2 } }
 
         expect(trialsWithParameters(
             [regionA, onlyAlpha],
@@ -38,7 +38,7 @@ describe('trialsWithParameters', () => {
     })
 
     it('treats a parameter with a falsy value as active', () => {
-        const zeroAndEmpty = { configurations: { 'Context.SearchSpace.threads': 0, 'Context.SearchSpace.mode': '' } }
+        const zeroAndEmpty = { parameters: { 'Context.SearchSpace.threads': 0, 'Context.SearchSpace.mode': '' } }
 
         expect(trialsWithParameters(
             [zeroAndEmpty, regionB],
@@ -60,9 +60,9 @@ describe('trialsOfRegion', () => {
     const beta = { Name: 'Context.SearchSpace.Algorithm.A.beta', Type: 'IntegerHyperparameter', Level: 1, Lower: 1, Upper: 10, Inactive: -8 }
     const regionA = { ActivationCategory: 'Context.SearchSpace.Algorithm.A', Parameters: [alpha, beta] }
 
-    const both = { configurations: { 'Context.SearchSpace.Algorithm.A.alpha': 0.1, 'Context.SearchSpace.Algorithm.A.beta': 2 } }
-    const onlyAlpha = { configurations: { 'Context.SearchSpace.Algorithm.A.alpha': 0.2 } }
-    const otherRegion = { configurations: { 'Context.SearchSpace.Algorithm.B.gamma': 3 } }
+    const both = { parameters: { 'Context.SearchSpace.Algorithm.A.alpha': 0.1, 'Context.SearchSpace.Algorithm.A.beta': 2 } }
+    const onlyAlpha = { parameters: { 'Context.SearchSpace.Algorithm.A.alpha': 0.2 } }
+    const otherRegion = { parameters: { 'Context.SearchSpace.Algorithm.B.gamma': 3 } }
 
     it('keeps the trials in which a parameter of the region is active, whichever it is', () => {
         expect(trialsOfRegion([both, onlyAlpha, otherRegion], regionA)).toEqual([both, onlyAlpha])
@@ -74,7 +74,7 @@ describe('trialsOfRegion', () => {
 
     it('keeps every trial for a region without parameters that a trial must have', () => {
         const root = { ActivationCategory: 'root', Parameters: [{ ...alpha, Name: 'Context.SearchSpace.Algorithm' }] }
-        const trial = { configurations: { 'Context.SearchSpace.Algorithm': 'Context.SearchSpace.Algorithm.A' } }
+        const trial = { parameters: { 'Context.SearchSpace.Algorithm': 'Context.SearchSpace.Algorithm.A' } }
 
         expect(trialsOfRegion([trial, trial], root)).toEqual([trial, trial])
     })

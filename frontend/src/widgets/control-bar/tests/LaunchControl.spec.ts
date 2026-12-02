@@ -266,8 +266,8 @@ describe('LaunchControl.vue', () => {
         it('clears the chart data and the chart selection of the previous experiment', async () => {
             const wrapper = mountComponent()
             const plotStore = usePlotStore()
-            plotStore.allRes = [{ configurations: {}, results: {}, time: '1m 0s', 'measured points': 1 }]
-            plotStore.solution = { configurations: {}, results: {}, time: '1m 0s', 'measured points': 1 }
+            plotStore.allRes = [{ parameters: {}, results: {}, time: '1m 0s', 'measured points': 1 }]
+            plotStore.solution = { parameters: {}, results: {}, time: '1m 0s', 'measured points': 1 }
             plotStore.selected['Slice Plot'] = true
             plotStore.visibleCharts = ['Slice Plot']
 

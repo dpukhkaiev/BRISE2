@@ -102,7 +102,7 @@ describe('Pareto Front', () => {
 
         allRes.value = [
             {
-                configurations: {
+                parameters: {
                     frequency: 50,
                     threads: 4
                 },
@@ -136,7 +136,7 @@ describe('Pareto Front', () => {
 
             allRes.value = [
                 {
-                    configurations: {
+                    parameters: {
                         frequency: 50,
                         threads: 4
                     },
@@ -145,7 +145,7 @@ describe('Pareto Front', () => {
                     'measured points': 1
                 },
                 {
-                    configurations: {
+                    parameters: {
                         frequency: 60,
                         threads: 8
                     },
@@ -170,7 +170,7 @@ describe('Pareto Front', () => {
     it('draws nothing while inactive, and once with the latest data when it turns active', async () => {
         const wrapper = mountComponent({ active: false })
         await settle()
-        allRes.value = [...allRes.value, { configurations: { frequency: 60, threads: 8 }, results: [100] }]
+        allRes.value = [...allRes.value, { parameters: { frequency: 60, threads: 8 }, results: [100] }]
         await settle()
         expect(calculatePlotMock).not.toHaveBeenCalled()
         expect(renderParetoFrontMock).not.toHaveBeenCalled()
@@ -191,7 +191,7 @@ describe('Pareto Front', () => {
         const callsBeforeChange = calculatePlotMock.mock.calls.length
 
         allRes.value = [...allRes.value, {
-            configurations: {
+            parameters: {
                 frequency: 60,
                 threads: 8
             },
@@ -254,8 +254,8 @@ describe('Pareto Front', () => {
 
     describe('the "show only Pareto front" switch', () => {
         const configurations = [
-            { configurations: { frequency: 50, threads: 4 }, results: [100, 150] },
-            { configurations: { frequency: 60, threads: 8 }, results: [120, 160] }
+            { parameters: { frequency: 50, threads: 4 }, results: [100, 150] },
+            { parameters: { frequency: 60, threads: 8 }, results: [120, 160] }
         ]
 
         it('redraws at once from the last reply, without a request', async () => {
@@ -280,7 +280,7 @@ describe('Pareto Front', () => {
 
         it('redraws the last reply with the configurations it was computed for, while a newer request is pending', async () => {
             const configuration = (sequence: number) =>
-                ({ configurations: { frequency: 50, threads: 4 }, results: [100, 150], time: '1m 0s', 'measured points': sequence })
+                ({ parameters: { frequency: 50, threads: 4 }, results: [100, 150], time: '1m 0s', 'measured points': sequence })
             // the second request never gets its reply
             calculatePlotMock.mockResolvedValueOnce(result).mockReturnValue(new Promise(() => {}))
             allRes.value = [configuration(1)]
@@ -340,7 +340,7 @@ describe('Pareto Front', () => {
         const wrapper = mountComponent()
 
         allRes.value = [...allRes.value, {
-            configurations: {
+            parameters: {
                 frequency: 50,
                 threads: 4
             },
@@ -365,7 +365,7 @@ describe('Pareto Front', () => {
 
     it('draws a reply with the configurations of its request, also when another arrived during the request', async () => {
         const configuration = (sequence: number) =>
-            ({ configurations: { frequency: 50, threads: 4 }, results: [100, 150], time: '1m 0s', 'measured points': sequence })
+            ({ parameters: { frequency: 50, threads: 4 }, results: [100, 150], time: '1m 0s', 'measured points': sequence })
         let reply: () => void = () => {}
         calculatePlotMock
             .mockReturnValueOnce(new Promise(resolve => { reply = () => resolve(result) }))

@@ -485,7 +485,7 @@
  "new_events": [
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation.mutation_probability": 0.762280082457942
@@ -497,7 +497,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 229,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 946,
@@ -511,7 +511,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation.mutation_probability": 0.12088995980580641
@@ -523,7 +523,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 937,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 423,
@@ -537,7 +537,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation.mutation_probability": 0.04348729035652743
@@ -549,7 +549,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 771,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 540,
@@ -564,7 +564,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 6,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 784,
@@ -578,7 +578,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 613,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 459,
@@ -593,7 +593,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation.mutation_probability": 0.5273803990480128
@@ -605,7 +605,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation.mutation_probability": 0.2090909925517701
@@ -617,7 +617,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation.mutation_probability": 0.6485064180992564
@@ -629,7 +629,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 968,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 876,
@@ -644,7 +644,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 38,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 820,
@@ -658,7 +658,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation.mutation_probability": 0.7827003757293756
@@ -670,7 +670,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 838,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 933,
@@ -684,7 +684,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 868,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 604,
@@ -699,7 +699,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 829,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 341,
@@ -713,7 +713,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 828,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 13,
@@ -727,7 +727,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation.mutation_probability": 0.2955498600489178
@@ -739,7 +739,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 970,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 112,
@@ -754,7 +754,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation.mutation_probability": 0.3167351468856021
@@ -766,7 +766,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation.mutation_probability": 0.2908215504193956
@@ -778,7 +778,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 78,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 950,
@@ -793,7 +793,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.ScrambleMutation.mutation_probability": 0.43263800097623695
@@ -805,7 +805,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 668,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 253,
@@ -819,7 +819,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 126,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 260,
@@ -834,7 +834,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.mu": 496,
      "Context.SearchSpace.LLH.jMetalPyEvolutionStrategy.lambda_": 479,
@@ -849,7 +849,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type": "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation",
      "Context.SearchSpace.LLH.jMetalPySimulatedAnnealing.mutation_type.PermutationSwapMutation.mutation_probability": 0.5945778048409015
@@ -861,7 +861,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 572,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 177,
@@ -875,7 +875,7 @@
   ],
   [
    {
-    "configurations": {
+    "parameters": {
      "Context.SearchSpace.LLH": "Context.SearchSpace.LLH.jMetalEvolutionStrategy",
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.mu": 808,
      "Context.SearchSpace.LLH.jMetalEvolutionStrategy.lambda_": 629,

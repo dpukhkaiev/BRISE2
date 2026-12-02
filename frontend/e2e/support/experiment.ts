@@ -8,9 +8,9 @@ import { stringifyWithInfinity } from '@/shared/lib/stringifyWithInfinity'
 import type { FakeBackend } from './fake-backend'
 
 // a configuration as a `new` event of subtype `configuration` carries it (main-node's `_build_task_message`): its
-// parameters, in the field main-node names `configurations`, and its results, the average of its tasks
+// parameters, in the field main-node names `parameters`, and its results, the average of its tasks
 export interface MeasuredConfiguration {
-    configurations: Record<string, unknown>
+    parameters: Record<string, unknown>
     results: Record<string, unknown>
 }
 

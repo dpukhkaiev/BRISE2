@@ -81,7 +81,7 @@ describe('HeatmapReg.vue', () => {
 
         eventCallbacks['FINAL']({
             headers: { message_subtype: 'configuration' },
-            body: [{ configurations: { frequency: 'f1', threads: 't1' }, results: {}, measured_points: [] }]
+            body: [{ parameters: { frequency: 'f1', threads: 't1' }, results: {}, measured_points: [] }]
         })
         await flushPromises()
 
@@ -96,7 +96,7 @@ describe('HeatmapReg.vue', () => {
 
         eventCallbacks['FINAL']({
             headers: { message_subtype: 'configuration' },
-            body: [{ configurations: { frequency: 'f1', threads: 't1' }, results: {} }]
+            body: [{ parameters: { frequency: 'f1', threads: 't1' }, results: {} }]
         })
         await flushPromises()
 
@@ -112,7 +112,7 @@ describe('HeatmapReg.vue', () => {
 
         eventCallbacks['FINAL']({
             headers: { message_subtype: 'configuration' },
-            body: [{ configurations: { frequency: 'nonexistent', threads: 't1' }, results: {} }]
+            body: [{ parameters: { frequency: 'nonexistent', threads: 't1' }, results: {} }]
         })
         await flushPromises()
 
@@ -126,7 +126,7 @@ describe('HeatmapReg.vue', () => {
         await flushPromises()
 
         eventCallbacks['PREDICTIONS']({
-            body: [{ configurations: { frequency: 'f1', threads: 't1' }, results: { energy: 100 } }]
+            body: [{ parameters: { frequency: 'f1', threads: 't1' }, results: { energy: 100 } }]
         })
         await flushPromises()
 
@@ -138,7 +138,7 @@ describe('HeatmapReg.vue', () => {
         await flushPromises()
 
         eventCallbacks['PREDICTIONS']({
-            body: [{ configurations: { frequency: 'f1', threads: 't1' }, results: { energy: 100 } }]
+            body: [{ parameters: { frequency: 'f1', threads: 't1' }, results: { energy: 100 } }]
         })
         await flushPromises()
 

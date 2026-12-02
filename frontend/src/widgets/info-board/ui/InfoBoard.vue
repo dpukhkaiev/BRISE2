@@ -70,7 +70,7 @@ function initMainEvents(): void {
     if (message.headers['message_subtype'] === 'configuration') {
       let obj = message.body
       const s = obj[0]
-      const cleanConfigObj = normalizeConfigKeys(s?.configurations ?? {})
+      const cleanConfigObj = normalizeConfigKeys(s?.parameters ?? {})
       const config = stringifyWithInfinity(cleanConfigObj, 2)
 
       if (!default_configuration.value) {
@@ -132,8 +132,8 @@ function initMainEvents(): void {
     if (message.headers['message_subtype'] === 'configuration') {
       let configs = message.body
       configs.forEach((configuration: any) => {
-        if (configuration?.configurations) {
-          const cleanConfig = normalizeConfigKeys(configuration.configurations)
+        if (configuration?.parameters) {
+          const cleanConfig = normalizeConfigKeys(configuration.parameters)
           const cleanResults = configuration.results ?? {}
           let temp = {
             'time': Date.now(),
