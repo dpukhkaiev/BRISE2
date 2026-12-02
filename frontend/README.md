@@ -103,10 +103,10 @@ feature model.
 
 ## Waffle / Searchspace Editor Integration
 
-The app bar (`src/App.vue`) links out to the two tools used to configure an experiment before it's run:
+The app bar (`src/App.vue`) links out to the two tools used to configure an experiment before it's run. It shows them in its tabs and, in a window narrower than 960 px, in its drawer:
 
-- **Open Searchspace Editor** — opens the [`searchspace_editor`](../searchspace_editor/README.md) app for visually designing the `SearchSpace` part of a Waffle `.wfl` model.
-- **Open Waffle** — opens the  Waffle configuration wizard, where the full `.wfl` model is submitted to produce the product configuration JSON.
+- **Search Space Editor** — opens the [`searchspace_editor`](../searchspace_editor/README.md) app in a dialog, without changing the selected tab, for visually designing the `SearchSpace` part of a Waffle `.wfl` model.
+- **Waffle** — opens the Waffle configuration wizard in a new page, where the full `.wfl` model is submitted to produce the product configuration JSON.
 
 Both are driven by env vars read via `import.meta.env` (declared in `src/vite-env.d.ts`), alongside the event-service connection settings.
 

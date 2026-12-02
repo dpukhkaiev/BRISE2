@@ -46,6 +46,6 @@ wizard, which walks the full staged-configuration process and emits the product 
 ## Docker / Integration
 
 Served by docker-compose as the `searchspace-editor` service on port **3001**
-([localhost:3001](http://localhost:3001)). It's also embedded as an iframe in the main BRISE dashboard's
-"Open Searchspace Editor" tab (see [../frontend/README.md](../frontend/README.md) and
+([localhost:3001](http://localhost:3001)). It's also embedded as an iframe in the dialog that the main BRISE
+dashboard's "Search Space Editor" entry opens (see [../frontend/README.md](../frontend/README.md) and
 `frontend/src/App.vue`).
