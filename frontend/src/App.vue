@@ -181,6 +181,7 @@ watch(
         </v-tab>
         <v-btn
           variant="text"
+          height="var(--v-tabs-height)"
           prepend-icon="mdi-open-in-new"
           @click="openSearchSpace()"
         >

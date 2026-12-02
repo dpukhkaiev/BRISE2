@@ -54,6 +54,19 @@ for (const { name, viewport, openEditor } of LAYOUTS) {
     })
 }
 
+test('every entry of the tab bar has the same height and top', async ({ page }) => {
+    await openApp(page, WIDE)
+
+    const tabs = page.getByRole('tablist')
+    const entries = await tabs.getByRole('tab').or(tabs.getByRole('button')).all()
+    const boxes = (await Promise.all(entries.map(entry => entry.boundingBox()))).map(box => box!)
+
+    const heights = boxes.map(box => box.height)
+    const tops = boxes.map(box => box.y)
+    expect(heights).toEqual(heights.map(() => heights[0]))
+    expect(tops).toEqual(tops.map(() => tops[0]))
+})
+
 test('Waffle opens in a new page from the drawer and leaves the selected tab open', async ({ page }) => {
     await openApp(page, NARROW)
 
