@@ -4,13 +4,15 @@ const NAN_TOKEN = '"__NAN__"'
 
 // main-node emits raw Infinity/-Infinity/NaN tokens for unbounded objective boundaries
 // (e.g. MinExpectedValue/MaxExpectedValue) and undefined results, which are not valid JSON.
-// Swap them then restore the real Infinity/-Infinity/NaN numbers.
+// Swap them then restore the real Infinity/-Infinity/NaN numbers. A token is restored where it is a value, never
+// inside a string (a key or a value): a string literal is matched whole and left as it is.
 export function parseJsonWithInfinity(raw: string): any {
-   // a bare token can follow ':' (object value), '[' (first array element) or ',' (later array element)
-   const clean = raw
-      .replace(/([:[,]\s*)-Infinity/g, `$1${NEGATIVE_INFINITY_TOKEN}`)
-      .replace(/([:[,]\s*)Infinity/g, `$1${POSITIVE_INFINITY_TOKEN}`)
-      .replace(/([:[,]\s*)NaN/g, `$1${NAN_TOKEN}`)
+   const clean = raw.replace(/"(?:[^"\\]|\\.)*"|-?Infinity|NaN/g, (match) => {
+      if (match.startsWith('"')) return match
+      if (match === '-Infinity') return NEGATIVE_INFINITY_TOKEN
+      if (match === 'Infinity') return POSITIVE_INFINITY_TOKEN
+      return NAN_TOKEN
+   })
 
    return JSON.parse(clean, (_key, value) => {
       if (value === '__POSITIVE_INFINITY__') return Infinity

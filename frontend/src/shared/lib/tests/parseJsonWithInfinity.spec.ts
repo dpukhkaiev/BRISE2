@@ -48,4 +48,24 @@ describe('parseJsonWithInfinity', () => {
     const value = { a: [Infinity, -Infinity, NaN] }
     expect(parseJsonWithInfinity(stringifyWithInfinity(value))).toEqual(value)
   })
+
+  it.each(['best: Infinity', 'a,NaN', '[-Infinity'])('keeps Infinity, -Infinity and NaN inside a string as text: "%s"', (text) => {
+    expect(parseJsonWithInfinity(JSON.stringify({ m: text }))).toEqual({ m: text })
+  })
+
+  it('keeps a token inside a key as text', () => {
+    expect(parseJsonWithInfinity('{"x: NaN": 1}')).toEqual({ 'x: NaN': 1 })
+  })
+
+  it('restores a value next to a string that holds a token', () => {
+    expect(parseJsonWithInfinity('{"a": [1, NaN], "m": "x: NaN"}')).toEqual({ a: [1, NaN], m: 'x: NaN' })
+  })
+
+  it('keeps an escaped quote from ending a string', () => {
+    expect(parseJsonWithInfinity('{"m": "say \\"x: Infinity\\""}')).toEqual({ m: 'say "x: Infinity"' })
+  })
+
+  it('ends a string at a quote after an escaped backslash', () => {
+    expect(parseJsonWithInfinity('{"m": "C:\\\\", "n": "x: NaN"}')).toEqual({ m: 'C:\\', n: 'x: NaN' })
+  })
 })
