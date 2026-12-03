@@ -20,8 +20,8 @@ deployment file is already pre-set for this purpose (see [K8s/mongo-db-deploymen
 Please check the credentials and change the database address in 
 [RemoteDeployment.json](../deployment_settings/RemoteDeployment.json) respectively.
 
-The name of the database, its address and port can be customized during the BRISE startup (please, see the 
-run options of the `./brise.sh up` command).
+The name of the database, its address and port can be customized during the BRISE startup in the 
+`docker-compose-remote` and `k8s` modes (please, see the run options of the `./brise.sh up` command).
 
 #### BRISE database structure
 
