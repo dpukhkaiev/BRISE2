@@ -48,7 +48,7 @@ run the command or `kubectl exec -it main-node-xxxxx -- command`.
 
 - Run the `main-node` service in a local Docker container and specify event service hostname (IP), ports for AMQP and GUI service and database-related information:
 
-    `./brise.sh up -m docker-compose -eAMQP 30153  -eGUI 30154 -db_host mongodb://localhost -db_port 30156 -s main-node`
+    `./brise.sh up -m docker-compose-remote -eAMQP 30153  -eGUI 30154 -db_host mongodb://localhost -db_port 30156 -s main-node`
 
 Additionally, for debug purposes you may want to run the `main-node` (or any other service) on the local machine 
 without using `brise.sh` and a Docker container.

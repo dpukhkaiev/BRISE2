@@ -20,9 +20,11 @@ abstract CategoricalHyperparameter : Hyperparameter {
 
 abstract NominalHyperparameter: CategoricalHyperparameter {
   [Type = "NominalHyperparameter"]
+  [self requires ConfigurationSelection.Predictor.Model.Surrogate.ConfigurationTransformers.NominalTransformer or ConfigurationSelection.Predictor.Model.Surrogate.Instance.MultiArmedBandit or ConfigurationSelection.Predictor.Model.Surrogate.Instance.ModelMock]
 }
 abstract OrdinalHyperparameter: CategoricalHyperparameter {
   [Type = "OrdinalHyperparameter"]
+  [self requires ConfigurationSelection.Predictor.Model.Surrogate.ConfigurationTransformers.OrdinalTransformer or ConfigurationSelection.Predictor.Model.Surrogate.Instance.MultiArmedBandit or ConfigurationSelection.Predictor.Model.Surrogate.Instance.ModelMock]
 }
 
 abstract NumericHyperparameter: Hyperparameter
@@ -51,6 +53,11 @@ abstract Objective {
     Minimization -> predefined
     MinExpectedValue -> predefined
     MaxExpectedValue -> predefined
+    [MaxExpectedValue > MinExpectedValue]
+    // NormalizedWeightedSum scales every objective by its expected bounds, so they must be finite. Infinity and "inf"
+    // are read as float('inf'); they are compared with the largest float, because the grammar has no -Infinity.
+    [if MaxExpectedValue >= 1.7976931348623157e308 or MinExpectedValue <= -1.7976931348623157e308 then self excludes ConfigurationSelection.Predictor.Model.Surrogate.ValueTransformers.ValueScalarizator.NormalizedWeightedSum]
+    [if MaxExpectedValue >= 1.7976931348623157e308 or MinExpectedValue <= -1.7976931348623157e308 then self excludes ConfigurationSelection.Predictor.Model.Optimizer.ValueTransformers.ValueScalarizator.NormalizedWeightedSum]
 }
 abstract SC {
   Type -> predefined
@@ -109,6 +116,7 @@ Context {
       [if size childs.self > 1 and fcard.TransferLearning > 0 then self excludes TransferLearning.MultiTaskLearning.Filters.OnlyBestConfigurations]
     }
     [if size childs.self.Objectives > 1 then fcard.ConfigurationSelection.Predictor.Model.MultiObjectiveHandling = 1 else fcard.ConfigurationSelection.Predictor.Model.MultiObjectiveHandling = 0]
+    [if size childs.self.Objectives < 2 then fcard.PlotSelection.Plot.ParetoFront = 0]
   }
 
   SearchSpace {
@@ -120,10 +128,22 @@ Context {
         [Default = "Context.SearchSpace.N.N1"]
     }
     xor Structure {
-      Flat
+      Flat {
+        [self excludes ConfigurationSelection.Predictor.Model.Surrogate.Instance.MultiArmedBandit]
+      }
       Hierarchical
     }
     [fcard.ConfigurationSelection.Predictor.Model = size unique Level at self]
+    // Note: Rank and ContourPlot are to be excluded, when there are less then 2 params
+    // and if there are 2 params, but a categorical param has only 1 Category.
+    // Cannot be modeled by Waffle now. Disabled.
+    // [if size childs.self < 3 then fcard.PlotSelection.Plot.RankPlot = 0]
+    // [if size childs.self < 3 then fcard.PlotSelection.Plot.ContourPlot = 0]
+    // The heatmap is for a search space whose parameters are all categorical (nominal or ordinal), at least two of
+    // them: a float or an integer parameter anywhere in the space, nested ones included, excludes it, and so does a
+    // single parameter (every categorical parameter has its own Default, the path of one of its categories).
+    [if "FloatHyperparameter" in unique Type at self or "IntegerHyperparameter" in unique Type at self then fcard.PlotSelection.Plot.Heatmap = 0]
+    [if size unique Default at self < 2 then fcard.PlotSelection.Plot.Heatmap = 0]
   }
 }
 
@@ -159,6 +179,11 @@ ConfigurationSelection {
             [fcard.parent.parent.parent.Surrogate.ValueTransformers = 1]
             [fcard.parent.parent.parent.Optimizer = 1]
             [fcard.parent.parent.parent.Validator.InternalValidator = 0]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.MOEAD]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.NSGA2]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.MACO]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.MOEAD_GEN]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.NSPSO]
           }
           Pure {
             [self excludes parent.parent.parent.Surrogate.ValueTransformers.ValueScalarizator]
@@ -172,16 +197,48 @@ ConfigurationSelection {
             [fcard.parent.parent.parent.Surrogate = 1]
             [fcard.parent.parent.parent.Optimizer = 1]
             [fcard.parent.parent.parent.Validator.InternalValidator = 0]
+            // Single-objective algorithms rank one criterion: only with an optimizer scalarizer (no ValueTransformers: all objectives)
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.GACO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.GWO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.BEE_COLONY]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.DE]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SEA]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SGA]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SADE]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.DE1220]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.CMAES]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.PSO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.PSO_GEN]
           }
           Compositional {
             [fcard.parent.parent.parent.Surrogate = size childs.Context.TaskConfiguration.Objectives]
             [fcard.parent.parent.parent.Optimizer = size childs.Context.TaskConfiguration.Objectives]
+            [self excludes parent.parent.parent.Surrogate.ValueTransformers.ValueScalarizator]
+            [self excludes parent.parent.parent.Optimizer.ValueTransformers.ValueScalarizator]
             [fcard.parent.parent.parent.Validator.InternalValidator = 0]
+            // every optimizer ranks one objective: no multi-objective algorithm
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.MOEAD]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.NSGA2]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.MACO]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.MOEAD_GEN]
+            [self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.NSPSO]
           }
           DynamicCompositional {
             [self excludes parent.parent.parent.Surrogate.Instance.TreeParzenEstimator]
+            [self excludes parent.parent.parent.Surrogate.ValueTransformers.ValueScalarizator]
             [fcard.parent.parent.parent.Optimizer = 1]
             [fcard.parent.parent.parent.Validator.InternalValidator = 1]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.GACO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.GWO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.BEE_COLONY]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.DE]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SEA]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SGA]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SADE]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.DE1220]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.CMAES]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.PSO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.PSO_GEN]
           }
           Portfolio {
             [self excludes parent.parent.parent.CandidateSelector.BestMultiPointProposal]
@@ -189,6 +246,17 @@ ConfigurationSelection {
             [self excludes parent.parent.parent.Surrogate.Instance.TreeParzenEstimator]
             [fcard.parent.parent.parent.Optimizer = 1]
             [fcard.parent.parent.parent.Validator.InternalValidator = 1]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.GACO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.GWO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.BEE_COLONY]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.DE]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SEA]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SGA]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.SADE]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.DE1220]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.CMAES]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.PSO]
+            [if fcard.parent.parent.parent.Optimizer.ValueTransformers == 0 then self excludes parent.parent.parent.Optimizer.Instance.MOEA.Algorithms.PSO_GEN]
           }
         }
       }
@@ -244,8 +312,18 @@ ConfigurationSelection {
               WeightedSum {
                 Weights -> floatArray
                 [size Weights == size childs.Context.TaskConfiguration.Objectives]
+                [min Weights >= 0]
+                [max Weights > 0]
                 Type -> predefined
                 [Type = "weighted_sum"]
+            }
+              NormalizedWeightedSum {
+                Weights -> floatArray
+                [size Weights == size childs.Context.TaskConfiguration.Objectives]
+                [min Weights >= 0]
+                [max Weights > 0]
+                Type -> predefined
+                [Type = "normalized_weighted_sum"]
             }
             [self excludes parent.parent.parent.Optimizer.ValueTransformers.ValueScalarizator]
           }
@@ -331,7 +409,11 @@ ConfigurationSelection {
             [if CType == "float" then self.Parameters.c == self.CFloat]
             [if CType == "std" then self.Parameters.c == "std"]
             [CFloat > 0]
-            [self requires parent.parent.parent.Validator.ExternalValidator.MockValidator]
+            // the bandit predicts upper confidence bounds, not objectives: only MockValidator can validate it. One excludes
+            // per other external validator, because Waffle does not enforce a requires on a child of an xor group;
+            // replace by [self requires parent.parent.parent.Validator.ExternalValidator.MockValidator] once it does.
+            [self excludes parent.parent.parent.Validator.ExternalValidator.QualityValidator]
+            [self excludes parent.parent.parent.Validator.ExternalValidator.EnergyValidator]
             [self excludes parent.parent.parent.Validator.InternalValidator]
             [fcard.parent.parent.ConfigurationTransformers == 0]
             Type -> predefined
@@ -356,7 +438,9 @@ ConfigurationSelection {
             }
             [self requires parent.parent.parent.Optimizer.ValueTransformers]
             [self requires parent.parent.parent.Optimizer.ValueTransformers.AcquisitionFunction.TPE_EI]
-            [self requires parent.parent.parent.Validator.MockValidator]
+            // the TPE predicts densities, not objectives: only MockValidator can validate it (see MultiArmedBandit)
+            [self excludes parent.parent.parent.Validator.ExternalValidator.QualityValidator]
+            [self excludes parent.parent.parent.Validator.ExternalValidator.EnergyValidator]
             [self requires parent.parent.ConfigurationTransformers.OrdinalTransformer]
             [self requires parent.parent.ConfigurationTransformers.OrdinalTransformer.SklearnOrdinalEncoder]
             [self requires parent.parent.ConfigurationTransformers.NominalTransformer]
@@ -404,6 +488,9 @@ ConfigurationSelection {
             MultiObjective -> predefined
             [MultiObjective = True]
 
+            // the mock draws random values, not predictions: only MockValidator can validate it (see MultiArmedBandit)
+            [self excludes parent.parent.parent.Validator.ExternalValidator.QualityValidator]
+            [self excludes parent.parent.parent.Validator.ExternalValidator.EnergyValidator]
             Type -> predefined
             [Type = "model_mock"]
           }
@@ -461,15 +548,43 @@ ConfigurationSelection {
             WeightedSum {
               Weights -> floatArray
               [size Weights == size childs.Context.TaskConfiguration.Objectives]
+              [min Weights >= 0]
+              [max Weights > 0]
               Type -> predefined
               [Type = "weighted_sum"]
             }
+            NormalizedWeightedSum {
+              Weights -> floatArray
+              [size Weights == size childs.Context.TaskConfiguration.Objectives]
+              [min Weights >= 0]
+              [max Weights > 0]
+              Type -> predefined
+              [Type = "normalized_weighted_sum"]
+            }
+            // an optimizer scalarizer makes the optimizer rank one criterion: no multi-objective algorithm
+            [self excludes parent.parent.Instance.MOEA.Algorithms.MOEAD]
+            [self excludes parent.parent.Instance.MOEA.Algorithms.NSGA2]
+            [self excludes parent.parent.Instance.MOEA.Algorithms.MACO]
+            [self excludes parent.parent.Instance.MOEA.Algorithms.MOEAD_GEN]
+            [self excludes parent.parent.Instance.MOEA.Algorithms.NSPSO]
           }
           xor AcquisitionFunction {
             TPE_EI {
+              // TPE_EI needs a TPE surrogate in the same Model. Written as one excludes per other surrogate, because Waffle
+              // does not enforce a requires on a child of an xor group; replace by one requires once it does.
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.LinearRegression]
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.SupportVectorRegression]
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.GradientBoostingRegressor]
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.BayesianRidgeRegression]
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.MultiArmedBandit]
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.GaussianProcessRegressor]
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.MultiLayerPerceptronRegressor]
+              [self excludes parent.parent.parent.parent.Surrogate.Instance.ModelMock]
               Type -> predefined
               [Type = "tpe_ei"]
             }
+            // an acquisition function and a scalarizer on one optimizer are forbidden for now (value transformer chains)
+            [self excludes parent.ValueScalarizator]
           }
         }
         xor Instance {
@@ -486,15 +601,19 @@ ConfigurationSelection {
             [Generations > 0]
             PopulationSize -> integer
             [PopulationSize > 0]
+            // a multi-objective algorithm needs more than one objective; the rule is inside the algorithm because a
+            // context rule is evaluated before the algorithm is chosen and then fails in every single-objective model
             or Algorithms {
               MOEAD { //
                 MultiObjective -> predefined
                 [MultiObjective = True]
+                [size childs.Context.TaskConfiguration.Objectives > 1]
                 [parent.parent.PopulationSize in {35, 70, 126, 210, 330, 495, 715, 1001}]
               }
               NSGA2 { //
                 MultiObjective -> predefined
                 [MultiObjective = True]
+                [size childs.Context.TaskConfiguration.Objectives > 1]
                 [parent.parent.PopulationSize >= 5]
                 [parent.parent.PopulationSize % 4 == 0]
               }
@@ -506,6 +625,7 @@ ConfigurationSelection {
               MACO { // Multi-objective Ant Colony Optimizer
                 MultiObjective -> predefined
                 [MultiObjective = True]
+                [size childs.Context.TaskConfiguration.Objectives > 1]
                 [parent.parent.PopulationSize >= 63]
               }
               GWO { // Grey Wolf Optimizer
@@ -536,7 +656,7 @@ ConfigurationSelection {
                 [MultiObjective = False]
                 [parent.parent.PopulationSize >= 7]
               }
-              DE1220 { // Self-adaptive Differential Evolution, pygmo flavour (pDE). FROM HERE SO only tested
+              DE1220 { // Self-adaptive Differential Evolution, pygmo flavour (pDE).
                 MultiObjective -> predefined
                 [MultiObjective = False]
                 [parent.parent.PopulationSize >= 7]
@@ -549,6 +669,7 @@ ConfigurationSelection {
               MOEAD_GEN { // Multi Objective Evolutionary Algorithms by Decomposition (the DE variant)
                 MultiObjective -> predefined
                 [MultiObjective = True]
+                [size childs.Context.TaskConfiguration.Objectives > 1]
                 [parent.parent.PopulationSize in {35, 70, 126, 210, 330, 495, 715, 1001}]
               }
               PSO { // Particle Swarm Optimization
@@ -564,9 +685,13 @@ ConfigurationSelection {
               NSPSO { // Non dominated Sorting Particle Swarm Optimization
                 MultiObjective -> predefined
                 [MultiObjective = True]
+                [size childs.Context.TaskConfiguration.Objectives > 1]
                 [parent.parent.PopulationSize >= 2]
               }
             }
+            [self requires parent.parent.ConfigurationTransformers.NominalTransformer]
+            [self requires parent.parent.ConfigurationTransformers.OrdinalTransformer]
+            [self requires parent.parent.ConfigurationTransformers.IntegerTransformer]
             Type -> predefined
             [Type = "moea"]
           }
@@ -783,7 +908,7 @@ TransferLearning ? {
   TransferExpediencyDetermination {
     SamplingLandmarkBased {
       MinNumberOfSamples -> integer
-      [MinNumberOfSamples >= 1]
+      [MinNumberOfSamples >= 2]
       Type -> predefined
       [Type = "sampling_landmark_based"]
       xor Comparator {
@@ -889,5 +1014,20 @@ DefaultConfigurationHandler ? {
   RandomDCH {
     Type -> predefined
     [Type = "random_default_config_handler"]
+  }
+}
+
+
+PlotSelection ? {
+  or Plot {
+    OptimizationHistory
+    ParallelCoordinates
+    RankPlot
+    HyperparameterImportances
+    SlicePlot
+    ContourPlot
+    ParetoFront
+    EDFPlot
+    Heatmap
   }
 }

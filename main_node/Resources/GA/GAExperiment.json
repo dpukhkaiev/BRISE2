@@ -212,5 +212,16 @@
             "BatchSize": 5,
             "Type": "batched_distribution"
         }
+    },
+    "PlotSelection": {
+        "Plot": {
+            "OptimizationHistory": {},
+            "ParallelCoordinates": {},
+            "RankPlot": {},
+            "HyperparameterImportances": {},
+            "SlicePlot": {},
+            "ContourPlot": {},
+            "EDFPlot": {}
+        }
     }
 }

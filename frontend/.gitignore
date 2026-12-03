@@ -14,6 +14,12 @@ dist-ssr
 stats.html
 .vite/
 
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 # unchecked as a fallback for local development
 !.env
 
@@ -26,4 +32,4 @@ stats.html
 *.njsproj
 *.sln
 *.sw?
-!src/tests/*.spec.ts
+*.csv

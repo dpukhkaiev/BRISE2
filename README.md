@@ -15,11 +15,11 @@ A Software Product Line for Parameter Tuning
 #### Installing and running basic installation
 To get a working instance of BRISE:
 - `git clone` this repository and
-- `./brise.sh up -m docker-compose` in the root folder of copied repository to deploy the BRISE instance using *docker-compose*.
+- `./brise.sh up` in the root folder of copied repository to deploy the BRISE instance using *docker-compose*.
 
-Run  `./brise.sh help` to see possible options for starting it. For example, if you want to overwrite the standard addresses and ports used by the `event-service` or `database`, you may use the following command:
-`./brise.sh up -m docker-compose -eAMQP 49153  -eGUI 49154 -db_host localhost -db_port 27017`
-If no values are specified, the default ones will be taken from the [deployment file](./deployment_settings/LocalDeployment.json).
+Run  `./brise.sh help` to see possible options for starting it. For example, `-s` starts only the listed services: `./brise.sh up -s main-node worker`.
+To use an event service or a database other than the local ones, use the `docker-compose-remote` mode. It takes their addresses and ports from the options, or else from the [deployment file](./deployment_settings/RemoteDeployment.json):
+`./brise.sh up -m docker-compose-remote -eAMQP 49153  -eGUI 49154 -db_host localhost -db_port 27017`
 
 > **_NOTE:_**  If you use a ARM processor go to `waffle/Dockerfile` and uncomment/comment the respective FROM lines. The default is AMD.
 

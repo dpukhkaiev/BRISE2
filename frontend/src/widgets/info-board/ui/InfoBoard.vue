@@ -10,7 +10,7 @@ import { useMainEventStore } from '../../../entities/main'
 import { Subscription } from 'rxjs'
 
 import { useInfoBoard } from '../model/use-info-board'
-import { normalizeConfigKeys, parseJsonWithInfinity, stringifyWithInfinity } from '../../../shared/lib'
+import { normalizeConfigKeys, stringifyWithInfinity } from '../../../shared/lib'
 // initialize store
 const store = useMainEventStore()
 // destructure reactive value from main.event.store
@@ -52,7 +52,7 @@ function initMainEvents(): void {
   // Main events
   subscriptions.add(store.onEvent(MainEvent.DEFAULT)?.subscribe((message: any) => {
     if (message.headers['message_subtype'] === 'configuration') {
-      let obj = parseJsonWithInfinity(message.body)
+      let obj = message.body
 
       default_configuration.value = obj[0]
       let temp = { 'time': Date.now(), 'message': 'Default configuration results received' }
@@ -68,9 +68,9 @@ function initMainEvents(): void {
 
   subscriptions.add(store.onEvent(MainEvent.FINAL)?.subscribe((message: any) => {
     if (message.headers['message_subtype'] === 'configuration') {
-      let obj = parseJsonWithInfinity(message.body)
+      let obj = message.body
       const s = obj[0]
-      const cleanConfigObj = normalizeConfigKeys(s?.configurations ?? {})
+      const cleanConfigObj = normalizeConfigKeys(s?.parameters ?? {})
       const config = stringifyWithInfinity(cleanConfigObj, 2)
 
       if (!default_configuration.value) {
@@ -102,7 +102,7 @@ function initMainEvents(): void {
   // For information messages
   subscriptions.add(store.onEvent(MainEvent.LOG)?.subscribe((message: any) => {
     if (message.headers['message_subtype'] === 'info' || message.headers['message_subtype'] === 'error') {
-      let obj = parseJsonWithInfinity(message.body)
+      let obj = message.body
       let temp = { 'time': Date.now(), 'message': obj }
       triggerSnackbar(temp.message)
       pushNews(temp.message)
@@ -130,10 +130,10 @@ function initMainEvents(): void {
   subscriptions.add(store.onEvent(MainEvent.NEW)?.subscribe((message: any) => {
     if (experimentFinished.value) return
     if (message.headers['message_subtype'] === 'configuration') {
-      let configs = parseJsonWithInfinity(message.body)
+      let configs = message.body
       configs.forEach((configuration: any) => {
-        if (configuration?.configurations) {
-          const cleanConfig = normalizeConfigKeys(configuration.configurations)
+        if (configuration?.parameters) {
+          const cleanConfig = normalizeConfigKeys(configuration.parameters)
           const cleanResults = configuration.results ?? {}
           let temp = {
             'time': Date.now(),
@@ -154,7 +154,7 @@ function initMainEvents(): void {
   subscriptions.add(store.onEvent(MainEvent.PREDICTIONS)?.subscribe((message: any) => {
     if (experimentFinished.value) return
     if (message.headers['message_subtype'] === 'configurations') {
-      let obj = parseJsonWithInfinity(message.body)
+      let obj = message.body
       let temp = {
         'time': Date.now(),
         'message': 'Prediction obtained. ' + obj.length + ' predictions'
@@ -191,6 +191,7 @@ onUnmounted(() => {
 
         <v-icon
           icon="mdi-text-box"
+          color="primary"
           class="mx-2"
         />
         <p class="ml-4">
@@ -233,7 +234,10 @@ onUnmounted(() => {
       <v-expansion-panel-title>
         Solution
 
-        <v-icon icon="mdi-star" />
+        <v-icon
+          icon="mdi-star"
+          color="accent"
+        />
       </v-expansion-panel-title>
       <v-expansion-panel-text>
         A solution that is found by BRISE ({{ solutionState.solution ? 'Done' : 'Please stand by..' }})
@@ -285,5 +289,13 @@ onUnmounted(() => {
   text-overflow: unset;
   overflow-wrap: anywhere;
   -webkit-line-clamp: unset;
+}
+
+.news-list :deep(.v-icon) {
+  color: rgb(var(--v-theme-success));
+}
+
+.solution :deep(.v-icon) {
+  color: rgb(var(--v-theme-accent));
 }
 </style>

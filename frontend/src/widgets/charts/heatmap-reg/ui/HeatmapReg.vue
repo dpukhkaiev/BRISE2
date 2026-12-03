@@ -7,9 +7,11 @@ import { theme } from '../../model/heatmap-theme'
 import { useMainEventStore, MainEvent } from '../../../../entities/main'
 import type { Solution } from '../../../../entities/task/model/task-data.model'
 import { DataTransformer } from '../../../../entities/experiment/lib/data.transformer'
-import { cleanIdentifier, parseJsonWithInfinity } from '../../../../shared/lib'
+import { axisValues } from '../../../../entities/experiment/lib/search-space'
+import { cleanIdentifier } from '../../../../shared/lib'
+// import { parseJsonWithInfinity } from '../../../../shared/lib' // the store parses each message once
 const store = useMainEventStore()
-const { experiment_description, searchspace, searchspaceReady, globalConfig, experimentFinished } = storeToRefs(store)
+const { experiment_description, regions, searchspaceReady, experimentFinished } = storeToRefs(store)
 
 const solution = ref<Solution | null>(null)
 const result = ref(new Map<string, any>())
@@ -52,7 +54,7 @@ const zMatrix = computed(() => {
 const optimumPoint = computed(() => {
     if (!solution.value) return null
 
-    const configs = (solution.value as any).configurations
+    const configs = (solution.value as any).parameters
     const rawXVal = configs?.[xParamKey.value]
     const rawYVal = configs?.[yParamKey.value]
 
@@ -103,14 +105,13 @@ async function render(): Promise<void> {
         }
     ]
 
-    // layer 2: find optimum
+    // the optimum: the cell beneath answers its hover
     if (optimumPoint.value) {
         data.push({
             type: 'scatter',
             mode: 'markers',
             name: 'Optimum',
-            hoverinfo: 'text',
-            hovertext: `Optimum:<br>${xTitle.value}: ${optimumPoint.value.x}<br>${yTitle.value}: ${optimumPoint.value.y}`,
+            hoverinfo: 'skip',
             marker: { color: 'Gold', size: 18, symbol: 'star', line: { color: 'black', width: 1.5 } },
             x: [optimumPoint.value.x],
             y: [optimumPoint.value.y],
@@ -176,11 +177,12 @@ function initMainEvents() {
     subs.add(store.onEvent(MainEvent.PREDICTIONS)?.subscribe(async (message: any) => {
         if (experimentFinished.value) return
         console.log('[Heatmap Debug] PREDICTIONS event received', message)
-        const preds = parseJsonWithInfinity(message.body)
+        // the store parses each message once: const preds = parseJsonWithInfinity(message.body)
+        const preds = message.body
         for (const item of preds) {
-            if (item && item.configurations) {
-                const rawXVal = item.configurations[xParamKey.value]
-                const rawYVal = item.configurations[yParamKey.value]
+            if (item && item.parameters) {
+                const rawXVal = item.parameters[xParamKey.value]
+                const rawYVal = item.parameters[yParamKey.value]
 
                 const cleanX = cleanIdentifier(rawXVal)
                 const cleanY = cleanIdentifier(rawYVal)
@@ -194,30 +196,28 @@ function initMainEvents() {
     }))
 
 
-    watch([experiment_description, searchspace, searchspaceReady], () => {
-        console.log('[Heatmap-Reg] searchspace RAW', JSON.stringify(searchspace.value))
-        if (!experiment_description.value || !searchspace.value || !searchspaceReady.value || !globalConfig.value) return
+    watch([experiment_description, regions, searchspaceReady], () => {
+        if (!experiment_description.value || !searchspaceReady.value) return
         resetRes()
 
-        const boundaryObj = searchspace.value?.boundaries?.[0]?.Boundaries
-        console.log('[Heatmap-Reg] boundaryObj FULL', JSON.stringify(boundaryObj, null, 2))
-        console.log('[Heatmap-Reg] boundaryObj KEYS', Object.keys(boundaryObj ?? {}))
-        if (!boundaryObj) return
+        // the first two parameters of the top-level region, which are active in every configuration
+        const [xParam, yParam] = regions.value[0]?.Parameters ?? []
+        if (xParam && yParam) {
+            xParamKey.value = xParam.Name
+            yParamKey.value = yParam.Name
+            xTitle.value = cleanIdentifier(xParam.Name)
+            yTitle.value = cleanIdentifier(yParam.Name)
 
-        const keys = Object.keys(boundaryObj).filter(k => k !== 'root')
-        if (keys.length >= 2) {
-            xParamKey.value = keys[0]
-            yParamKey.value = keys[1]
-            xTitle.value = cleanIdentifier(keys[0])
-            yTitle.value = cleanIdentifier(keys[1])
-
-
-            const rawX = boundaryObj[keys[0]] ?? []
-            const rawY = boundaryObj[keys[1]] ?? []
-
-
-            y.value = rawY.map((item: any) => cleanIdentifier(item))
-            x.value = rawX.map((item: any) => cleanIdentifier(item))
+            x.value = axisValues(xParam).map(item => cleanIdentifier(item))
+            y.value = axisValues(yParam).map(item => cleanIdentifier(item))
+        } else {
+            // fewer than two parameters are active in every configuration: keep no axes of the previous experiment
+            xParamKey.value = ''
+            yParamKey.value = ''
+            xTitle.value = ''
+            yTitle.value = ''
+            x.value = []
+            y.value = []
         }
 
         const priorities = (experiment_description.value as any)?.Context?.TaskConfiguration?.Objectives
@@ -231,12 +231,13 @@ function initMainEvents() {
 
     subs.add(store.onEvent(MainEvent.FINAL)?.subscribe((message: any) => {
         if (message.headers['message_subtype'] === 'configuration') {
-            const configs = parseJsonWithInfinity(message.body)
+            // the store parses each message once: const configs = parseJsonWithInfinity(message.body)
+            const configs = message.body
             const res = configs?.[0]
             if (res) {
 
                 solution.value = res
-                measPoints.value.push(res['configurations'])
+                measPoints.value.push(res['parameters'])
             }
             if (prediction.value.size > 0) {
                 nextTick(() => render())

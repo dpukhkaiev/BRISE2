@@ -1,7 +1,7 @@
 // represents raw server data (response) for a single task (item)
 interface TaskData {
     run: Run,
-    configurations: Configuration,
+    parameters: Configuration,
     results: MetaData,
 
 }
@@ -22,7 +22,7 @@ export class Task {
         }
         this.id = item[0].results["task id"];
         this.run = item[0].run;
-        this.config = item[0].configurations;
+        this.config = item[0].parameters;
         this.meta = item[0].results;
         this.roundedResults = {};
         for (const [result_key, result_value] of Object.entries(item[0].results.result)) {
@@ -56,7 +56,7 @@ interface Run {
 }
 
 export interface Solution {
-    configurations: Array<any>;
+    parameters: Array<any>;
     results: Array<any>;
     'measured points': Array<Number>
     'performed_measurements': number

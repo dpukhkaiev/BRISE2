@@ -7,9 +7,15 @@ BLUE="\\033[1;34m"
 
 N_workers=3
 command=
-mode=
+mode=docker-compose
 event_service_host=
-services=("main-node" "event_service" "worker_service" "front-end" "worker" "waffle")
+services=()
+# Default services of each mode, used when --services (-s) is not given.
+docker_compose_services=("main-node" "event_service" "worker_service" "worker" "waffle" "searchspace-editor" "mongo-db" "front-end")
+docker_compose_remote_services=("main-node" "event_service" "worker_service" "front-end" "worker" "waffle" "searchspace-editor")
+k8s_services=("main-node" "event_service" "worker_service" "front-end" "worker" "waffle")
+test_services=("mongo-db-test")
+override_option=
 database=BRISE_db
 
 
@@ -22,6 +28,16 @@ error() {
   echo -e "$RED >>> ERROR - $1$NORMAL"
 }
 
+# Prints the scale option of 'docker compose up' when 'worker' is among the services to start.
+worker_scale_option() {
+  local service
+  for service in "${services[@]}"; do
+    if [[ "${service}" == "worker" ]]; then
+      echo "--scale worker=${N_workers}"
+    fi
+  done
+}
+
 help() {
   echo "-----------------------------------------------------------------------"
   echo "-                 BRISE deployment control script                      -"
@@ -30,44 +46,53 @@ help() {
   echo "-----------------------------------------------------------------------"
   echo -e -n "$BLUE"
   echo "   > up - Starts specified services. By default starts all services by using docker-compose."
-  echo "        Required parameter:"
-  echo "        --mode or -m: A required parameter that specifies running mode. "
+  echo "        Optional parameter:"
+  echo "        --mode or -m: Specifies running mode. By default docker-compose."
   echo "                * docker-compose:  Running services locally by docker-compose using bridge networking mode."
   echo "                * docker-compose-remote:  Running services locally by docker-compose except for remote DB. Host networking is used."
   echo "                * k8s:  Building new images based on local services description files and running them under Kubernetes control."
   echo "                * test:  Running selected services locally by docker-compose using bridge networking mode."
-  echo "        Optional parameters: "
+  echo "        Other optional parameters: "
   echo "        --event_service_host or -e: A parameter that overrides the hostname/IP of an event service."
-  echo "                                    By default equal the 'EventService.Address' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'EventService.Address' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --event_service_AMQP_port or -eAMQP: A parameter that overrides the AMQP port of an event service."
-  echo "                                    By default equal the 'EventService.AMQTPort' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'EventService.AMQTPort' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --event_service_GUI_port or -eGUI: A parameter that overrides the GUI port of an event service."
-  echo "                                    By default equal the 'EventService.GUIPort' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'EventService.GUIPort' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --database_host or -db_host: A parameter that overrides the hostname/IP of a BRISE database."
-  echo "                                    By default equal the 'Database.Address' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'Database.Address' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --database_port or -db_port: A parameter that overrides the port of a BRISE database."
-  echo "                                    By default equal the 'Database.Port' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'Database.Port' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --database_name or -db_name: A parameter that overrides the name of a BRISE database."
-  echo "                                    By default equal the 'Database.DatabaseName' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'Database.DatabaseName' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --database_user or -db_user: A parameter that overrides the username of a BRISE database."
-  echo "                                    By default equal the 'Database.DatabaseUser' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'Database.DatabaseUser' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --database_pass or -db_pass: A parameter that overrides the password of a BRISE database user."
-  echo "                                    By default equal the 'Database.DatabasePass' in 'deployment_settings/LocalDeployment.json' (per-mode file, e.g. RemoteDeployment.json for docker-compose-remote)"
+  echo "                                    Used only in the docker-compose-remote and k8s modes, refused in the others."
+  echo "                                    By default equal the 'Database.DatabasePass' in 'deployment_settings/RemoteDeployment.json'"
   echo "        --workers or -w: A parameter that overrides the number of workers."
   echo "                                    By default 3, hardcoded as N_workers at the top of this script"
   echo "        --k8s_docker_hub_name or -k8s_d_n: A parameter to specify the docker hub name that is used by Kubernetes for deployment."
   echo "                                    By default equals to 'master-node'. "
   echo "        --k8s_docker_hub_port or -k8s_d_p: A parameter to specify the local docker hub port that is used by Kubernetes."
   echo "                                    By default equal '5000' "
-  echo "        --services or -s: List all services that will start. Have to be at the end of the command."
+  echo "        --services or -s: List the services that up, down and restart act on. Without it, each mode uses its own list."
+  echo "                                    Not used in the test mode. Has to be at the end of the command."
   echo
-  echo "   > down - Stops all BRISE services on the machine/cluster"
-  echo "        Required parameter:"
-  echo "        --mode or -m: A required parameter that specifies stopping mode. "
+  echo "   > down - Stops all BRISE services on the machine/cluster, or only those listed with --services (-s)."
+  echo "        Optional parameter:"
+  echo "        --mode or -m: Specifies stopping mode. By default docker-compose."
   echo "                * docker-compose:  Stopping services locally by docker-compose"
   echo "                * k8s:  Stopping and deleting all services and deployments under Kubernetes control"
   echo
-  echo "   > restart - 'down' and 'up'."
+  echo "   > restart - 'down' and 'up'. Takes the parameters of both."
   echo
   echo "   > clean_database - Cleans the BRISE database."
   echo "        Optional parameter:"
@@ -84,7 +109,9 @@ help() {
 up() {
   if [[ "${mode}" == "docker-compose" ]]; then
         log "Building and deploying BRISE to docker-compose."
-        services=("main-node" "event_service" "worker_service" "worker" "waffle" "searchspace-editor" "mongo-db" "front-end")
+        if [[ ${#services[@]} -eq 0 ]]; then
+            services=("${docker_compose_services[@]}")
+        fi
         docker compose build --build-arg BRISE_EVENT_SERVICE_HOST=$( cat deployment_settings/LocalDeployment.json | jq -r '.EventService.Address' ) \
                              --build-arg BRISE_EVENT_SERVICE_AMQP_PORT=$( cat deployment_settings/LocalDeployment.json | jq -r '.EventService.AMQTPort' )\
                              --build-arg BRISE_EVENT_SERVICE_GUI_PORT=$( cat deployment_settings/LocalDeployment.json | jq -r '.EventService.GUIPort' )\
@@ -101,10 +128,12 @@ up() {
                              --build-arg BRISE_FRONTEND_WAFFLE_PORT=$( cat deployment_settings/LocalDeployment.json | jq -r '.Frontend.WafflePort' ) \
                               ${services[*]}
         log "Starting ${services[*]}"
-        docker compose up -d --scale worker=${N_workers} ${services[*]}
+        docker compose up -d $(worker_scale_option) ${services[*]}
   elif [[ "${mode}" == "docker-compose-remote" ]]; then
         log "Building and deploying BRISE to docker-compose."
-        services=("main-node" "event_service" "worker_service" "front-end" "worker" "waffle" "searchspace-editor")
+        if [[ ${#services[@]} -eq 0 ]]; then
+            services=("${docker_compose_remote_services[@]}")
+        fi
         docker compose build --build-arg BRISE_EVENT_SERVICE_HOST="${event_service_host}" \
                              --build-arg BRISE_EVENT_SERVICE_AMQP_PORT="${event_service_AMQP_port}"\
                              --build-arg BRISE_EVENT_SERVICE_GUI_PORT="${event_service_GUI_port}"\
@@ -121,9 +150,12 @@ up() {
                              --build-arg BRISE_FRONTEND_WAFFLE_PORT="${frontend_waffle_port}" \
                               ${services[*]}
         log "Starting ${services[*]}"
-        docker compose -f remote_db.yml up -d --scale worker=${N_workers} ${services[*]}
+        docker compose -f remote_db.yml up -d $(worker_scale_option) ${services[*]}
   elif  [[ "${mode}" == "k8s" ]]; then
         log "Building and starting BRISE K8s deployment based on local service description files."
+        if [[ ${#services[@]} -eq 0 ]]; then
+            services=("${k8s_services[@]}")
+        fi
         for service in "${services[@]}"; do
              if [[ "${service}" != "mongo-db" ]]; then
                 docker build --tag "${service}_image" --build-arg BRISE_EVENT_SERVICE_HOST="${event_service_host}" \
@@ -162,7 +194,7 @@ up() {
         done
   elif [[ "${mode}" == "test" ]]; then
         log "Building and deploying TEST-BRISE to docker-compose."
-        services=("mongo-db-test")
+        services=("${test_services[@]}")
         docker compose build --build-arg BRISE_DATABASE_HOST=$( cat deployment_settings/TestDeployment.json | jq -r '.Database.Address' ) \
                              --build-arg BRISE_DATABASE_PORT=$( cat deployment_settings/TestDeployment.json | jq -r '.Database.Port' ) \
                              --build-arg BRISE_DATABASE_NAME=$( cat deployment_settings/TestDeployment.json | jq -r '.Database.DatabaseName' ) \
@@ -179,9 +211,16 @@ up() {
 
 down() {
   if [[ "${mode}" == "docker-compose" ]] || [[ "${mode}" == "docker-compose-remote" ]] || [[ "${mode}" == "test" ]]; then
-        log "Stopping docker-compose deployment of BRISE services: ${services[*]}."
-        docker compose down
+        if [[ ${#services[@]} -eq 0 ]]; then
+            log "Stopping docker-compose deployment of all BRISE services."
+        else
+            log "Stopping docker-compose deployment of BRISE services: ${services[*]}."
+        fi
+        docker compose down ${services[*]}
    elif  [[ "${mode}" == "k8s" ]]; then
+        if [[ ${#services[@]} -eq 0 ]]; then
+            services=("${k8s_services[@]}")
+        fi
         log "Stopping K8s deployment of BRISE services: ${services[*]}."
         for service in "${services[@]}"; do
              kubectl delete -f "./K8s/${service}-deployment.yaml"
@@ -202,7 +241,11 @@ down() {
 }
 
 restart(){
-    log "Restarting ${services[@]}"
+    if [[ ${#services[@]} -eq 0 ]]; then
+        log "Restarting BRISE services."
+    else
+        log "Restarting ${services[*]}"
+    fi
     down
     up
 }
@@ -291,6 +334,7 @@ else
                 ;;
 
             -e | --event_service_host )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     event_service_host=$1
@@ -302,6 +346,7 @@ else
                 ;;
 
             -eAMQP | --event_service_AMQP_port )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     event_service_AMQP_port=$1
@@ -313,6 +358,7 @@ else
                 ;;
 
             -eGUI | --event_service_GUI_port )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     event_service_GUI_port=$1
@@ -324,6 +370,7 @@ else
                 ;;
 
             -db_host | --database_host )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     database_host=$1
@@ -335,6 +382,7 @@ else
                 ;;
 
             -db_port | --database_port )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     database_port=$1
@@ -346,6 +394,7 @@ else
                 ;;
 
             -db_name | --database_name )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     database_name=$1
@@ -357,6 +406,7 @@ else
                 ;;
 
             -db_user | --database_user )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     database_user=$1
@@ -368,6 +418,7 @@ else
                 ;;
 
             -db_pass | --database_pass )
+                override_option=${override_option:-$1}
                 shift
                 if [[ "${command}" == "up" ]] || [[ "${command}" == "restart" ]]; then
                     database_pass=$1
@@ -445,6 +496,16 @@ else
         esac
         shift
     done
+    if [[ "${mode}" == "test" ]] && [[ ${#services[@]} -gt 0 ]]; then
+        error "Parameter --services (-s) is not used in the test mode"
+        help
+        exit 1
+    fi
+    if [[ -n "${override_option}" ]] && { [[ "${mode}" == "docker-compose" ]] || [[ "${mode}" == "test" ]]; }; then
+        error "Parameter ${override_option} is used only in the docker-compose-remote and k8s modes, not in the ${mode} mode"
+        help
+        exit 1
+    fi
     dependency_check
 fi
 

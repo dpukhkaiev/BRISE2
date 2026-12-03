@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 import { visualizer } from 'rollup-plugin-visualizer'
@@ -32,6 +32,9 @@ export default defineConfig({
     include: ['@stomp/stompjs', '@stomp/rx-stomp']
   },
   build: {
+    // The two big chunks are intended: plotly-bundle (about 1.5 MB, every chart needs it, so it is one chunk) and
+    // index (the app with Vue and Vuetify, about 0.5 MB, needed at start). The limit sits just above plotly-bundle.
+    chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -43,12 +46,23 @@ export default defineConfig({
     }
   },
   test: {
-    environment: 'jsdom',
     globals: true,
     server: {
       deps: {
         inline: ['vuetify']
       }
-    }
+    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          // the browser tests run in Playwright (playwright.config.ts)
+          exclude: [...configDefaults.exclude, 'e2e/**'],
+          setupFiles: ['./src/tests/setup/resizeObserver.ts', './src/tests/setup/visualViewport.ts']
+        }
+      }
+    ]
   }
 })
