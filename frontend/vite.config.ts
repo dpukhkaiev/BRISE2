@@ -32,6 +32,9 @@ export default defineConfig({
     include: ['@stomp/stompjs', '@stomp/rx-stomp']
   },
   build: {
+    // The two big chunks are intended: plotly-bundle (about 1.5 MB, every chart needs it, so it is one chunk) and
+    // index (the app with Vue and Vuetify, about 0.5 MB, needed at start). The limit sits just above plotly-bundle.
+    chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {
         manualChunks(id) {
