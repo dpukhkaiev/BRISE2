@@ -130,12 +130,12 @@ Context {
           [Default = 'Context.SearchSpace.criterion.gini.max_features.sqrt']
         }
         min_samples_leaf: FloatHyperparameter {
-          [Lower = 0.0]
+          [Lower = 0.01]
           [Upper = 0.5]
           [Default = 0.1]
         }
         min_samples_split: FloatHyperparameter {
-          [Lower = 0.0]
+          [Lower = 0.01]
           [Upper = 1.0]
           [Default = 0.1]
         }
@@ -157,12 +157,12 @@ Context {
           [Default = 'Context.SearchSpace.criterion.entropy.max_features.sqrt']
         }
         min_samples_leaf: FloatHyperparameter {
-          [Lower = 0.0]
+          [Lower = 0.01]
           [Upper = 0.5]
           [Default = 0.1]
         }
         min_samples_split: FloatHyperparameter {
-          [Lower = 0.0]
+          [Lower = 0.01]
           [Upper = 1.0]
           [Default = 0.1]
         }

@@ -207,10 +207,7 @@
                             "PopulationSize": 84,
                             "Algorithms": {
                                 "MACO": {
-                                    "MultiObjective": {}
-                                },
-                                "MOEAD": {
-                                    "MultiObjective": {}
+                                    "MultiObjective": true
                                 }
                             },
                             "Type": "moea"
@@ -281,10 +278,10 @@
                     "Instance": {
                         "MOEA": {
                             "Generations": 10,
-                            "PopulationSize": 70,
+                            "PopulationSize": 84,
                             "Algorithms": {
                                 "NSGA2": {
-                                    "MultiObjective": {}
+                                    "MultiObjective": true
                                 }
                             },
                             "Type": "moea"
