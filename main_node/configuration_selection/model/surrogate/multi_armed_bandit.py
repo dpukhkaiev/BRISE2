@@ -2,26 +2,27 @@ import numpy as np
 import logging
 
 import pandas as pd
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
 from core_entities.search_space import CategoricalHyperparameter
+from core_entities.objectives import Criterion, Objectives
 
 
 class MultiArmedBandit(Surrogate):
 
-    def __init__(self, surrogate_description: Dict, region: Tuple, objectives: Dict):
+    def __init__(self, surrogate_description: Dict, region: Tuple, objectives: Objectives):
         super().__init__(surrogate_description, region, objectives)
-        self.objective = self.objectives[list(self.objectives.keys())[0]]  # FRAMAB is always single-objective
         self.multi_objective = surrogate_description['Instance']['MultiArmedBandit']['MultiObjective']
         self.c = surrogate_description['Instance']['MultiArmedBandit']['Parameters']['c']
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
-        if self.objective["Minimization"]:
-            raise TypeError("Multi Armed Bandit optimizer performs only maximization tasks!")
+    def output_criteria(self) -> Optional[Tuple[Criterion, ...]]:
+        # an upper confidence bound, "optimism in the face of uncertainty": higher is better, whatever the labels' direction
+        return tuple(Criterion.derived("ucb", [label], minimization=False) for label in self._label_criteria())
 
+    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         transformed_features = self._transform_configuration(features)
-        transformed_labels = self._transform_values(labels)
+        transformed_labels = self._transform_values_to_maximize(labels)  # the rewards: a higher label is better
 
         objective_column: str = transformed_labels.keys()[0]  # by definition, this model works with solution improvement.
 
@@ -58,15 +59,18 @@ class MultiArmedBandit(Surrogate):
                 }
         # 3. calculate UCB value of each category in every hyperparameter
         for hp in self.region:
-            for feature_category in hp.categories: # begin
+            for feature_category in hp.categories:
                 n = len(transformed_labels)
                 ni = categories_info[hp.name][feature_category]["times used"]
 
                 if n < 1 or ni == 0:
-                    exploration_rate = np.inf
-                else:
-                    exploration_rate = np.sqrt(np.divide((2 * np.log(n)), ni))
+                    # untried category: quality is already np.inf (see step 2), so it is maximally attractive
+                    # regardless of c. Skipping the c * exploration_rate term also avoids 0 * np.inf == nan
+                    # when c == 0 (e.g. Parameters.c == "std" with zero-variance labels so far).
+                    categories_info[hp.name][feature_category]["UCB_value"] = np.inf
+                    continue
 
+                exploration_rate = np.sqrt(np.divide((2 * np.log(n)), ni))
                 exploitation_rate = categories_info[hp.name][feature_category]["quality"]
                 if isinstance(self.c, (int, float)):
                     c = self.c
@@ -88,9 +92,14 @@ class MultiArmedBandit(Surrogate):
             ucb = self.categories_info[hp_name][cfg[hp_name]]["UCB_value"]
             ucbs.append(ucb)
         summed_ucb = sum(ucbs)
-        if not self.scalarized:
-            result = pd.DataFrame([summed_ucb], columns=list(self.objectives.keys()))
-        else:
-            result = pd.DataFrame([summed_ucb], columns=["Y"])
 
-        return result
+        return pd.DataFrame([summed_ucb], columns=[criterion.name for criterion in self.output_criteria()])
+
+    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+        # UCB values come from a category lookup table, not a fittable model, so there is no vectorized
+        # form to call into; each row is predicted on its own, same as predict(), just collected into one result
+        predicted = pd.DataFrame()
+        for _, cfg in configurations.reset_index(drop=True).iterrows():
+            prediction = self.predict(cfg, transform)
+            predicted = pd.concat([predicted, prediction], ignore_index=True)
+        return predicted

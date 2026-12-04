@@ -65,9 +65,9 @@ class ConfigurationSelection:
                 - N + 1 if the number of the available Workers has increased by N.
             3.   new configuration(s) are sent to the Repetition Manager for evaluation.
 
-        :return: FOR TESTING ONLY: Two lists:
-                                * configs_to_be_evaluated: contains all parameters for the flat search space
-                                * hierarchical_configs: the way a configuration is being sent to the worker
+        :return: FOR TESTING ONLY: Two lists, both holding configurations in their measured form (active parameters only):
+                                * configs_to_be_evaluated: the configurations added to the evaluated ones
+                                * configs_sent: copies of them, the way a configuration is being sent to the worker
         """
         needed_configs = json.loads(body.decode()).get("worker_capacity", 1)
 
@@ -119,27 +119,47 @@ class ConfigurationSelection:
                 configuration_transfer_module = self.transfer_learning_orchestrator.transfer_submodules[
                     "Configuration_transfer"]
                 if configuration_transfer_module is not None:
-                    transferred_configurations = (
+                    offered_configurations = (
                         self.transfer_learning_orchestrator.transfer_submodules["Configuration_transfer"].
                         transfer_configurations(similar_experiments))
-                    transferred_configurations = list(filter(
-                        lambda tc: tc.parameters not in [mc.parameters for mc in
-                                                         self.experiment.measured_configurations],
-                        transferred_configurations))
-                    self.logger.info(f"Identified a set of promising configurations from a similar experiment, "
-                                     f"{transferred_configurations}")
+                    # filter out configurations the target experiment has already measured
+                    measured_parameters = [mc.parameters for mc in self.experiment.measured_configurations]
+                    transferred_configurations = [
+                        tc for tc in offered_configurations if tc.parameters not in measured_parameters]
+                    # the module had something to offer, but all of it is already measured
+                    source_exhausted = len(offered_configurations) > 0 and len(transferred_configurations) == 0
+                    if source_exhausted and model_transfer_module is None:
+                        if configuration_transfer_module.is_few_shot:
+                            # few-shot has fired; it will never offer anything again, whatever TED returns
+                            experiments_to_ban = [e["Exp_unique_ID"] for e in similar_experiments]
+                        else:
+                            # ban only the sources that can no longer contribute anything unmeasured
+                            experiments_to_ban = [e["Exp_unique_ID"] for e in similar_experiments
+                                                  if all(s["parameters"] in measured_parameters
+                                                         for s in e.get("Samples", []))]
+                        self.transfer_learning_orchestrator.ted_module.ban_experiments(experiments_to_ban)
+                    if len(transferred_configurations) > 0:
+                        self.logger.info(f"Identified a set of promising configurations from a similar experiment, "
+                                        f"{transferred_configurations}")
+                    # a fallback is only needed when no other branch would produce a configuration
+                    elif model_transfer_module is None and configuration_transfer_module.is_few_shot:
+                        self.logger.info("No promising configurations were identified! Regular prediction...")
+                        predicted_configs.extend(self._regular_prediction(needed_configs, number_of_predicted_configs))
                     # if few shot configuration transfer just take the best transferred config
                     if configuration_transfer_module.is_few_shot:
-                        predicted_configs.append(transferred_configurations[0])
-                        self.logger.info(f"Measuring the best configuration from the former experiment, "
-                                         f"if it has not been measured yet: "
-                                         f"{transferred_configurations[0]}")
+                        if len(transferred_configurations) > 0:
+                            predicted_configs.append(transferred_configurations[0])
+                            needed_configs -= 1
+                            self.logger.info(f"Measuring the best configuration from the former experiment, "
+                                             f"if it has not been measured yet: "
+                                             f"{transferred_configurations[0]}")
                     # if few shot model transfer, extend the transferred model with transferred configurations,
                     # take a single config from the prediction
                     elif model_transfer_module is not None and model_transfer_module.is_few_shot:
                         extended_configuration_list = self.experiment.measured_configurations + transferred_configurations
                         temp_predicted = self.predictor.predict(extended_configuration_list)[0]
                         predicted_configs.append(temp_predicted)
+                        needed_configs -= 1
                         self.logger.info("Measuring a configuration using the transferred model")
                     # regular transfer of configurations
                     else:
@@ -162,7 +182,7 @@ class ConfigurationSelection:
                 temp_msg = f"The model predicted {c}."
                 self.logger.info(temp_msg)
                 configs_to_be_evaluated.append(c)
-            elif len(self.experiment.measured_configurations) == self.experiment.search_space.size:
+            elif len(self.experiment.measured_configurations) >= self.experiment.search_space.size:
                 msg = "Entire Search Space has been already evaluated. Shutting down."
                 self.logger.info(msg)
                 if os.environ.get('TEST_MODE') != 'UNIT_TEST':
@@ -176,26 +196,25 @@ class ConfigurationSelection:
                 self.logger.info(temp_msg)
                 configs_to_be_evaluated.append(sampled_config)
 
-        hierarchical_configs = []
+        # TODO: configs_to_be_evaluated and configs_sent can be safely refactored into one list (the copy and the second list exist for the tests only)
+        configs_sent = []
         for c in configs_to_be_evaluated:
             self.experiment.add_evaluated_configuration_to_experiment(c)
             if c.type is Configuration.Type.PREDICTED:
                 self.experiment.update_model_state(True)
             else:
                 self.experiment.update_model_state(False)
-            self.logger.info(temp_msg)
             c_to_send = deepcopy(c)
-            if self.experiment.search_space.is_flat:
-                c_to_send.parameters = self.experiment.search_space.transform_flat_parameters_to_hierarchic(
-                    c.parameters)
-            hierarchical_configs.append(c_to_send)
+            configs_sent.append(c_to_send)
+            temp_msg = f"Configuration {c_to_send} is sent to be measured."
+            self.logger.info(temp_msg)
             self.sub.send('log', 'info', message=temp_msg)
             if os.environ.get('TEST_MODE') != 'UNIT_TEST':
                 publish(exchange='measure_new_configuration_exchange',
                         routing_key=self.experiment.unique_id,
                         body=json.dumps({"configuration": c_to_send.to_json()}))
 
-        return configs_to_be_evaluated, hierarchical_configs
+        return configs_to_be_evaluated, configs_sent
 
     def _regular_prediction(self, needed_configs: int, number_of_predicted_configs: int):
         result = []
@@ -236,3 +255,4 @@ class ConfigurationSelection:
                                        on_message_callback=self.configuration_selection.send_new_configurations_to_measure)
             self.channel.basic_consume(queue=self.termination_queue_name, auto_ack=True,
                                        on_message_callback=self.stop)
+            

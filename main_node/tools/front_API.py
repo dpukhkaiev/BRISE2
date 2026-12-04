@@ -105,13 +105,13 @@ class APIMessageBuilder:
     Currently supported message *types* are:
         LOG - payload is a string.
         NEW, DEFAULT, PREDICTIONS, FINAL - payload is a list of dictionaries with mandatory fields "
-            configurations" and "results" and additional fields (for the extension).
+            parameters" and "results" and additional fields (for the extension).
         EXPERIMENT - payload is a dictionary.
 
     Usage (used only in the API class):
     APIMessageBuilder.LOG(msg="log message")
-    APIMessageBuilder.TASK(configurations=[[1,2,3], .. [3,2,1]], results=[[2,3], .. [5,4]], field=[[..], .. [..]])
-    APIMessageBuilder.EXPERIMENT(global_config={..}, experiment_config={..})
+    APIMessageBuilder.TASK(parameters=[{..}, .. {..}], results=[{..}, .. {..}], field=[[..], .. [..]])
+    APIMessageBuilder.EXPERIMENT(experiment_description={..}, regions=[{..}, .. {..}])
     """
 
     @staticmethod
@@ -145,12 +145,13 @@ class APIMessageBuilder:
         """
         Builds list of dictionaries each representing the task (configuration, result and other metadata).
 
-        :param kwargs: Should contain at least "configuration" and "result" key parameters, values - list of lists.
+        :param kwargs: Should contain at least "parameters" and "results" key parameters, values - lists with one entry
+            per configuration (for "parameters", the map of each active parameter to its value).
 
-            Example of shape if only "configurations" and "results" have been provided (other key params also possible):
+            Example of shape if only "parameters" and "results" have been provided (other key params also possible):
             {
-                "configurations" : [[2900.0, 12], [1600.0, 2]],
-                "results" : [[100], [500]]
+                "parameters" : [{"Context.SearchSpace.frequency": 2900.0, "Context.SearchSpace.threads": 12}, {...}],
+                "results" : [{"energy": 100}, {"energy": 500}]
             }
 
         :return: List of dictionaries with specified keys.
@@ -158,13 +159,13 @@ class APIMessageBuilder:
         # Validation of input.
         try:
             # Verify that all mandatory fields provided.
-            assert "configurations" in kwargs.keys() and isinstance(kwargs["configurations"], list), \
-                "The configurations(key parameter) are not provided or have invalid format!"
+            assert "parameters" in kwargs.keys() and isinstance(kwargs["parameters"], list), \
+                "The parameters(key parameter) are not provided or have invalid format!"
             assert "results" in kwargs.keys() and isinstance(kwargs["results"], list), \
                 "The results(key parameter) are not provided or have invalid format!"
 
             # Verify that length of all parameters are the same.
-            assert all(len(kwargs[key]) == len(kwargs["configurations"]) for key in kwargs.keys()), \
+            assert all(len(kwargs[key]) == len(kwargs["parameters"]) for key in kwargs.keys()), \
                 "Different sizes of provided parameters!\n%s" % str(kwargs)
         except AssertionError as error:
             getLogger(__name__).error(error)
@@ -172,7 +173,7 @@ class APIMessageBuilder:
 
         message = []
 
-        for index in range(len(kwargs["configurations"])):
+        for index in range(len(kwargs["parameters"])):
             one_task = {}
             for field in list(kwargs.keys()):
                 one_task[field] = kwargs[field][index]
@@ -184,23 +185,23 @@ class APIMessageBuilder:
     def _build_experiment_message(**kwargs) -> dict:
         """
             Takes all key-value parameters
-            and checks if "global_config", "experiment_description" and "searchspace_description" are presents.
+            and checks if "experiment_description" and "regions" are presents.
             Currently, it just provides validation of input (needed fields are present).
 
-        :param kwargs: "global_config", "experiment_description" and "searchspace_description" as mandatory fields.
+        :param kwargs: "experiment_description" (without Context.SearchSpace) and "regions"
+            (SearchSpace.describe_regions(): the regions of the search space with their parameters)
+            as mandatory fields.
         :return: Dictionary.
         """
         # Validation
         try:
-            assert "global_config" in kwargs.keys(), "The global configuration is not provided!"
             assert "experiment_description" in kwargs.keys(), "The experiment description is not provided!"
-            assert "searchspace_description" in kwargs.keys(), "The search space description is not provided!"
+            assert "regions" in kwargs.keys(), "The search space regions are not provided!"
         except AssertionError as error:
             getLogger(__name__).error(error)
             raise KeyError("Invalid parameters passed to send message via API: %s" % error)
 
         return {
-            "global_configuration": kwargs["global_config"],
             "experiment_description": kwargs["experiment_description"],
-            "searchspace_description": kwargs["searchspace_description"]
+            "regions": kwargs["regions"]
         }

@@ -38,76 +38,80 @@ class TestFrontApi:
     def test_3_build_new_task_message(self):
         # Test #3. Build task message according to the API message format. The 'result' is an empty list
         # Expected result: the task message of type 'list' is built. It contains the "configuration-result" pair as a dictionary.
-        expected_result = [{'configurations': [2200.0, 8], 'results': None}]
-        configurations = [[2200.0, 8]]
-        actual_result = APIMessageBuilder.build('NEW', configurations=configurations, results=[None])
+        expected_result = [{'parameters': [2200.0, 8], 'results': None}]
+        parameters = [[2200.0, 8]]
+        actual_result = APIMessageBuilder.build('NEW', parameters=parameters, results=[None])
         assert actual_result == expected_result
 
     def test_4_build_task_message_with_result(self):
         # Test #4. Build task message according to the API message format. Use different supported message types
         # Expected result: the task message of type 'list' is built. It contains the "configuration-result" pair as a dictionary.
-        expected_result = [{'configurations': [2200.0, 8], 'results': 123}]
-        configurations = [[2200.0, 8]]
+        expected_result = [{'parameters': [2200.0, 8], 'results': 123}]
+        parameters = [[2200.0, 8]]
         results = [123]
         message_types = ['DEFAULT', 'PREDICTIONS', 'FINAL']
         for message_type in message_types:
-            actual_result = APIMessageBuilder.build(message_type, configurations=configurations, results=results)
+            actual_result = APIMessageBuilder.build(message_type, parameters=parameters, results=results)
             assert actual_result == expected_result
 
     def test_5_build_invalid_task_message(self):
         # Test #5. Build task message with the invalid values according to the API message format
         # Expected result: error is raised, that invalid parameters are passed
         expected_result = ("Invalid parameters passed to send message via API: "
-                           "The configurations(key parameter) are not provided or have invalid format!")
+                           "The parameters(key parameter) are not provided or have invalid format!")
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('NEW', configurations="Invalid string", results="Invalid string")
+            APIMessageBuilder.build('NEW', parameters="Invalid string", results="Invalid string")
         assert expected_result in str(excinfo.value)
 
     def test_6_build_incomplete_task_message(self):
         # Test #6. Build task message with incomplete parameters (without 'results')
         # Expected result: error is raised
-        configurations = [[2200.0, 8]]
+        parameters = [[2200.0, 8]]
         expected_result = ("Invalid parameters passed to send message via API: "
                            "The results(key parameter) are not provided or have invalid format!")
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('NEW', configurations=configurations)
+            APIMessageBuilder.build('NEW', parameters=parameters)
         assert expected_result in str(excinfo.value)
 
     def test_7_build_inconsistent_task_message(self):
-        # Test #7. Build task message with inconsistent dimensionality of 'configurations' and 'results'
+        # Test #7. Build task message with inconsistent dimensionality of 'parameters' and 'results'
         # Expected result: error is raised
-        configurations = [[2200.0, 8]]
+        parameters = [[2200.0, 8]]
         results = [123, 234]
         expected_result = "Different sizes of provided parameters!"
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('NEW', configurations=configurations, results=results)
+            APIMessageBuilder.build('NEW', parameters=parameters, results=results)
         assert expected_result in str(excinfo.value)
 
-    @pytest.mark.skip(reason="Global config is deprecated, return when the Frontend is enabled")
     def test_8_build_experiment_message(self):
         # Test #8. Build experiment message according to the API message format
-        # Expected result: the message of type 'dictionary' is built and contains all needed fields
+        # Expected result: the message holds the experiment description and the regions of the search space
         from tools.initial_config import load_experiment_setup
-        experiment_description, searchspace_description = \
+        experiment_description, search_space = \
             load_experiment_setup("./Resources/EnergyExperiment/EnergyExperiment.json")
-        global_config = experiment_description["General"]
-        actual_result = APIMessageBuilder.build('EXPERIMENT', global_config=global_config,
-                                                experiment_description=experiment_description,
-                                                searchspace_description=searchspace_description)
-        assert actual_result["global_configuration"]
-        assert actual_result["metric_description"]
-        assert actual_result["searchspace_description"]
+        regions = search_space.describe_regions()
+        actual_result = APIMessageBuilder.build('EXPERIMENT', experiment_description=experiment_description,
+                                                regions=regions)
+        assert set(actual_result.keys()) == {"experiment_description", "regions"}
+        assert actual_result["experiment_description"] == experiment_description
+        assert actual_result["regions"] == regions
 
-    @pytest.mark.skip(reason="Global config is deprecated, return when the Frontend is enabled")
-    def test_9_build_incomplete_experiment_message(self):
-        # Test #9. Build experiment message from incomplete parameters
+    @pytest.mark.parametrize("missing", ["experiment_description", "regions"])
+    def test_9_build_incomplete_experiment_message(self, missing):
+        # Test #9. Build experiment message with one of the mandatory fields missing
         # Expected result: error is raised
-        from tools.initial_config import load_experiment_setup
-        expected_result = "Invalid parameters passed to send message via API: The search space description is not provided!"
-        experiment_description, _ = load_experiment_setup("./Resources/EnergyExperiment/EnergyExperiment.json")
-        global_config = experiment_description["General"]
+        fields = {"experiment_description": {}, "regions": []}
+        del fields[missing]
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('EXPERIMENT', global_config=global_config, experiment_description=experiment_description)
+            APIMessageBuilder.build('EXPERIMENT', **fields)
+        assert "Invalid parameters passed to send message via API" in str(excinfo.value)
+
+    def test_9_1_experiment_message_without_regions_is_rejected(self):
+        # Test #9.1. Build experiment message without the search space regions
+        # Expected result: error is raised
+        expected_result = "Invalid parameters passed to send message via API: The search space regions are not provided!"
+        with pytest.raises(KeyError) as excinfo:
+            APIMessageBuilder.build('EXPERIMENT', experiment_description={})
         assert expected_result in str(excinfo.value)
 
     def test_10_send_valid_message(self):

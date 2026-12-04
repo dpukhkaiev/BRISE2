@@ -65,6 +65,26 @@
                     }
                 },
                 "Optimizer": {
+                    "ConfigurationTransformers": {
+                        "OrdinalTransformer": {
+                            "SklearnOrdinalEncoder": {
+                                "Type": "sklearn_ordinal_transformer",
+                                "Class": "sklearn.OrdinalEncoder"
+                            }
+                        },
+                        "NominalTransformer": {
+                            "BinaryEncoder": {
+                                "Type": "binary_transformer",
+                                "Class": "brise.BinaryEncoder"
+                            }
+                        },
+                        "IntegerTransformer": {
+                            "SklearnIntMinMaxScaler": {
+                                "Type": "sklearn_integer_transformer",
+                                "Class": "sklearn.MinMaxScaler"
+                            }
+                        }
+                    },
                     "Instance": {
                         "MOEA": {
                             "Generations": 5,
@@ -163,6 +183,25 @@
                 "RepetitionPeriod": 1,
                 "TimeUnit": "seconds"
             }
+        }
+    },
+    "DistributionMode": {
+        "HybridDistribution": {
+            "BatchSize": 5,
+            "InitialTimeoutInSeconds": 5.0,
+            "Type": "hybrid_distribution"
+        }
+    },
+    "PlotSelection": {
+        "Plot": {
+            "OptimizationHistory": {},
+            "ParallelCoordinates": {},
+            "RankPlot": {},
+            "HyperparameterImportances": {},
+            "SlicePlot": {},
+            "ContourPlot": {},
+            "ParetoFront": {},
+            "EDFPlot": {}
         }
     }
 }

@@ -169,14 +169,6 @@
                             "Class": "sklearn.linear_model.LinearRegression"
                         }
                     }
-                },
-                "Surrogate_2": {
-                    "Instance": {
-                        "ModelMock": {
-                            "MultiObjective": true,
-                            "Type": "model_mock"
-                        }
-                    }
                 }
             }
         }
@@ -203,6 +195,11 @@
                 "RepetitionPeriod": 1,
                 "TimeUnit": "seconds"
             }
+        }
+    },
+    "DistributionMode": {
+        "AsynchronousDistribution": {
+            "Type": "asynchronous_distribution"
         }
     }
 }

@@ -3,6 +3,7 @@ from copy import deepcopy
 
 from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
+from core_entities.objectives import Objectives
 from core_entities.search_space import SearchSpace
 from tools.initial_config import load_experiment_setup
 from tools.restore_db import RestoreDB
@@ -82,7 +83,9 @@ class TestTED:
 
         tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id,
                                           experiment_description=experiment.description)
-        assert len(tl.ted_module.analyse_experiments_similarity()) == 1
+        similar_experiments = tl.ted_module.analyse_experiments_similarity()
+        assert len(similar_experiments) == 1
+        assert Objectives.from_description(similar_experiments[0]["Objectives"]) == experiment.objectives
 
     def test_3(self, get_workers, get_configurations_2_float):
         """similar experiment found"""
@@ -258,6 +261,47 @@ class TestTED:
                                           experiment_description=experiment.description)
         assert len(tl.ted_module.analyse_experiments_similarity()) == 1
 
+    def test_ban_experiments_exhausts_to_empty_when_no_source_remains(self, get_workers, get_configurations_2_float):
+        """
+        test_case_0.json + get_configurations_2_float is the same pairing test_2 uses, where exactly one
+        source experiment is similar. Banning it must leave analyse_experiments_similarity returning the
+        honest empty list, not raise or silently keep offering it.
+        """
+        rdb.cleanup()
+        rdb.restore()
+        experiment, search_space = self.initialize_exeriment(experiment_description_file)
+        cs = ConfigurationSelection(experiment)
+        predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
+        results = get_configurations_2_float[0]['Result']
+        del results["Y3"]
+        del results["Y4"]
+        del results["Y5"]
+        predicted[0].results = results
+        predicted[0].status['measured'] = True
+        predicted[0].status['evaluated'] = True
+        experiment.default_configuration = predicted[0]
+
+        for i in range(1, 10):
+            predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
+            results = get_configurations_2_float[i]['Result']
+            del results["Y3"]
+            del results["Y4"]
+            del results["Y5"]
+            predicted[0].results = results
+            predicted[0].status['measured'] = True
+            predicted[0].status['evaluated'] = True
+            experiment.measured_configurations.append(predicted[0])
+            experiment.database.write_one_record("Configuration", predicted[0].get_configuration_record())
+            experiment.send_state_to_db()
+
+        tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id,
+                                          experiment_description=experiment.description)
+        similar = tl.ted_module.analyse_experiments_similarity()
+        assert len(similar) == 1
+
+        tl.ted_module.ban_experiments([similar[0]["Exp_unique_ID"]])
+        assert tl.ted_module.analyse_experiments_similarity() == []
+
     def initialize_exeriment(self, experiment_description_file: str, skeleton: Dict = None) -> Tuple[Experiment, SearchSpace]:
         experiment_description, search_space = load_experiment_setup(experiment_description_file)
 
@@ -267,5 +311,6 @@ class TestTED:
             modified_description.update(deepcopy(skeleton))
 
         experiment = Experiment(modified_description, search_space)
-        Configuration.set_task_config(experiment.description["Context"]["TaskConfiguration"])
+        # main-node stores the description when it starts; TED reads the objectives of the target from it
+        experiment.database.write_one_record("Experiment_description", experiment.get_experiment_description_record())
         return experiment, search_space
