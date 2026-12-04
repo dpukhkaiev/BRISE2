@@ -1,7 +1,6 @@
 import type { PlotlyInstance } from '../model/chart.types'
 import { categoryIndexOf } from '../model/category-index'
 import type { PointExp } from '../../../entities/main/model/plot.store'
-// import { ref } from 'vue'
 import type { ParameterSpec } from "../../../entities/experiment/model/experiment.model";
 import { cleanIdentifier } from "../../../shared/lib";
 import {

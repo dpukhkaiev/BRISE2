@@ -1,7 +1,6 @@
 from typing import Tuple, Dict
 from copy import deepcopy
 
-from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from core_entities.objectives import Objectives
 from core_entities.search_space import SearchSpace
@@ -10,8 +9,6 @@ from tools.restore_db import RestoreDB
 from configuration_selection.configuration_selection import ConfigurationSelection
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 from transfer_learning.transfer_expediency_determination.rgpe_comparator import RgpeComparator
-from transfer_learning.transfer_expediency_determination.norm_difference_comparator import NormDifferenceComparator
-from transfer_learning.transfer_expediency_determination.clustering.mean_shift_clustering import MeanShift
 
 experiment_description_file = "./Resources/tests/test_cases_product_configurations/test_case_0.json"
 rdb = RestoreDB()

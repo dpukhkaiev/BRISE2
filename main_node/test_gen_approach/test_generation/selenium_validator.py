@@ -847,9 +847,9 @@ class WaffleSeleniumValidator:
             on |= set(CONFIGURATION_TRANSFORMERS)
         if owner == "Surrogate" and cfg.context_variant.startswith(INTEGER_CONTEXTS) \
                 and self._uses_surrogate("SupportVectorRegression", cfg) and cfg.get_enum("kernel") == "poly":
-            # FIXME: stub for the surrogate rework. The feature model lets a product with an integer parameter have no
-            # IntegerTransformer on its surrogate, and libsvm never converges on a poly kernel over unscaled integers
-            # (0..1000), so the surrogate's fit never returns. Remove this when the rework settles the rule.
+            # The feature model lets a product with an integer parameter have no IntegerTransformer on its surrogate,
+            # and libsvm never converges on a poly kernel over unscaled integers (0..1000), so the surrogate's fit
+            # never returns.
             on.add("IntegerTransformer")
         return {name for name in on if not self._is_conflicting(name, cfg, owner)}
 
@@ -1067,9 +1067,8 @@ class WaffleSeleniumValidator:
             # Model_N the same surrogate: a product with the bandit never predicts a whole configuration
             return True
         if val == "BEE_COLONY" and self._uses_surrogate("TreeParzenEstimator", cfg):
-            # FIXME: stub for the surrogate rework. The estimator gives a category that its good group has not measured an
-            # infinite density, the acquisition function's ratio and the fitness are infinite, and pygmo's bee_colony never
-            # returns on it. The fix is in the estimator (and MOEA stops the algorithm with an error); remove this then.
+            # The estimator gives a category that its good group has not measured an infinite density, the acquisition
+            # function's ratio and the fitness are infinite, and pygmo's bee_colony never returns on it.
             return True
         triggers = WFL_CONFLICTS.get(val)
         if triggers and owner == "Optimizer":
@@ -1189,9 +1188,8 @@ class WaffleSeleniumValidator:
             # WFL: [if activation == "identity" then solver in {"lbfgs", "adam"}]
             if attr == "solver" and val == "sgd" and cfg.get_enum("activation") == "identity":
                 return "adam"
-            # FIXME: stub for the surrogate rework. The feature model doesn't forbid "relu" with "sgd", which diverges
-            # (sklearn's fit raises "Solver produced non-finite parameter weights") on a surrogate without a FloatTransformer.
-            # The rule belongs into the feature model; remove this branch then.
+            # The feature model doesn't forbid "relu" with "sgd", which diverges (sklearn's fit raises "Solver produced
+            # non-finite parameter weights") on a surrogate without a FloatTransformer.
             if attr == "activation" and val == "relu" and cfg.get_enum("solver") == "sgd":
                 return "tanh"
             return val

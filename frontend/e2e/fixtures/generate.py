@@ -9,7 +9,7 @@ The results are random (seeded), where main-node sends the average of the config
 browser tests reads a result's value.
 
 Regenerate, never edit by hand, when main-node's message formats or the scenario change. Run from main_node/ in the
-brise-261 environment:
+brise-270 environment:
     python ../frontend/e2e/fixtures/generate.py Resources/HyperHeuristic/hh_experiment.json 30 ../frontend/e2e/fixtures/hh_experiment.json
 """
 import json

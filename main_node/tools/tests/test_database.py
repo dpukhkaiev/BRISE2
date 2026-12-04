@@ -21,7 +21,6 @@ experiment_description_file = "./Resources/EnergyExperiment/EnergyExperiment.jso
 class TestDatabase:
     # this test set is aimed to cover the functionality of database record formatting (by core entities)
     # and the 'mongo_dao' write and read functionality
-    # The Mock database 'mongo_db_mock.py' is used.
 
     # The common structure of all tests is:
     #   1. Create the BRISE 'real' entity

@@ -151,7 +151,7 @@ class BRISEBenchmarkRunner:
         self._base_experiment_description, self._base_search_space = \
             load_experiment_setup("./Resources/tests/test_cases_product_configurations/test_case_0.json")
         self._experiment_timeout = 5 * 60
-        basic_skeleton = {
+        basic_skeleton = {  # noqa: F841
             "TransferLearning": {
                 "TransferExpediencyDetermination": {
                     "SamplingLandmarkBased": {
@@ -194,7 +194,7 @@ class BRISEBenchmarkRunner:
                 }
             }
         }
-        clustering_skeleton = {
+        clustering_skeleton = {  # noqa: F841
             "TransferLearning": {
                 "TransferExpediencyDetermination": {
                     "SamplingLandmarkBased": {

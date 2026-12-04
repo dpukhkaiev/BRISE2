@@ -1,5 +1,4 @@
 import json
-import os
 
 from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment

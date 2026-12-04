@@ -158,8 +158,6 @@ def simulatedAnnealing(task: dict):
             str(task['parameters']['Context.SearchSpace.unimprovedMillisecondsSpentLimit'])]
 
         # scenario
-
-        # ws_file = str(task['Scenario']['ws_file'])
         numTopLevelComponents = str(task['Scenario']['numTopLevelComponents'])
         avgNumImplSubComponents = str(task['Scenario']['avgNumImplSubComponents'])
         implSubComponentStdDerivation = str(task['Scenario']['implSubComponentStdDerivation'])

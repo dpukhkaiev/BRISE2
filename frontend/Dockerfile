@@ -1,8 +1,6 @@
 # Stage 1: Build
-FROM node:22-alpine as build-stage
+FROM brisedev/front-end-prod:2.7.0 as build-stage
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
 COPY . .
 
 ARG BRISE_FRONTEND_EVENT_SERVICE_HOST

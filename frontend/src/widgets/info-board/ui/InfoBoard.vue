@@ -57,10 +57,6 @@ function initMainEvents(): void {
       default_configuration.value = obj[0]
       let temp = { 'time': Date.now(), 'message': 'Default configuration results received' }
       triggerSnackbar(temp.message)
-      //SpushNews(temp.message)
-      // snackbar.open(temp['message'], '×', {
-      //   duration: 3000
-      // });
     }
 
   })
@@ -114,9 +110,6 @@ function initMainEvents(): void {
   stopWatch = watch(experiment_description, () => {
     console.log('experiment_description:', stringifyWithInfinity(experiment_description.value, 2))
     refresh()
-    /* if (searchspace.value && searchspace.value['size']) {
-         searchspace.value['size'] = parseFloat(searchspace.value['size'])
-     }*/
     let temp = {
       'time': Date.now(),
       'message': 'The main configurations of the experiment are obtained. Let\'s go! '

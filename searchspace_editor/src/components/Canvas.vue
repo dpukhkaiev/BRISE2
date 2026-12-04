@@ -59,11 +59,6 @@ onConnect((connection) => {
             if (!categoryNode) { return }
             addNodes(categoryNode)
 
-            //addEdges({ id: `e-${sourceNode.id}-${categoryNode.id}`, source: sourceNode.id, target: categoryNode.id })
-            //addEdges({ id: `e-${categoryNode.id}-${targetNode.id}`, source: categoryNode.id, target: targetNode.id })
-
-            //graphStore.addChildToNode(sourceNode.id, categoryNode.id)
-            //graphStore.addChildToNode(categoryNode.id, targetNode.id)
             return
         }
 
@@ -148,19 +143,7 @@ function isValidConnection(connection: any) {
     return true
 }
 
-function testXML() {
-
-    const xmlResult = graphStore.exportGraphToXML()
-
-    console.log("XML TEXT")
-    console.log(xmlResult)
-}
-
 const isCodeWindowOpen = ref(false)
-/*
-const isDefaultOf = computed(() => {
-    return graphStore.isDefaultOf()
-}) */
 </script>
 
 <template>
@@ -187,7 +170,6 @@ const isDefaultOf = computed(() => {
             </Panel>
         </VueFlow>
 
-        <!-- <button @click="testXML">XML </button> -->
         <Sidebar :is-open="isSidebarOpen" @close="isSidebarOpen = false"
             @open-category-table="(view) => activeModalView = view" />
 

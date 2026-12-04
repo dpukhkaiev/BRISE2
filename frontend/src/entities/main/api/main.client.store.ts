@@ -3,14 +3,11 @@ import { RxStompRPC } from '@stomp/rx-stomp'
 import { firstValueFrom, throwError, timeout } from 'rxjs';
 import { parseJsonWithInfinity, stringifyWithInfinity } from '../../../shared/lib'
 
-// return a promise
-
 const rxStompRPC = new RxStompRPC(stompClient)
 export function startMain(description: any): void {
     const myServiceEndPoint = '/queue/main_start_queue';
     const request = stringifyWithInfinity({ "Method": "GET", "Description": description })
     const headers = { 'body_type': 'json' }
-    // stompClient.publish({destination: myServiceEndPoint, body: request, headers})  
     // firstValueFrom instead of toPromise (deprecated) 
     console.log('startMain called')
     firstValueFrom(rxStompRPC.rpc({ destination: myServiceEndPoint, body: request, headers })
@@ -27,7 +24,6 @@ export function getMainStatus(): void {
 
 export function stopMain(): void {
     const myServiceEndPoint = '/queue/main_stop_queue'
-    //stompClient.publish({destination: myServiceEndPoint, body:''}) 
     firstValueFrom(rxStompRPC.rpc({ destination: myServiceEndPoint, body: '' })
     ).catch(err => console.error('stopMain error: ', err))
 } 

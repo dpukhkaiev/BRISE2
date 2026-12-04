@@ -94,8 +94,6 @@ class MainThread(threading.Thread):
 
         # Initializing instance of Experiment - main data holder.
         self.experiment = Experiment(experiment_description, search_space)
-        # self.experiment_id = self.experiment.unique_id
-        # search_space.experiment_id = self.experiment_id
 
         # initialize connection to rabbitmq service
         self.connection = pika.BlockingConnection(
@@ -144,7 +142,7 @@ class MainThread(threading.Thread):
         # Create and launch Stop Condition services in separate threads.
         launch_stop_condition_threads(self.experiment.unique_id)
 
-        # Instantiate client for Worker Service, establish connection.
+        # Instantiate main-node's client for the task and result exchanges with the workers, establish connection.
         self.wsc_client = WSClient(self.experiment.unique_id)
 
         # Initialize Repetition Manager - a mechanism for handling nondeterminism.

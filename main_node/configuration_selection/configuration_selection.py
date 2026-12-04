@@ -170,7 +170,6 @@ class ConfigurationSelection:
                 self.logger.info(temp_msg)
                 configs_to_be_evaluated.append(sampled_config)
 
-        # TODO: configs_to_be_evaluated and configs_sent can be safely refactored into one list (the copy and the second list exist for the tests only)
         configs_sent = []
         for c in configs_to_be_evaluated:
             self.experiment.add_evaluated_configuration_to_experiment(c)

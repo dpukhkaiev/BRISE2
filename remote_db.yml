@@ -18,14 +18,6 @@ services:
     network_mode: host
     restart: on-failure
 
-  worker_service:
-    build: ./worker_service/
-    stdin_open: true
-    tty: true
-    container_name: worker-service
-    network_mode: host
-    restart: on-failure
-
   front-end:
     build: ./frontend/
     container_name: front-end

@@ -10,7 +10,6 @@ from configuration_selection.configuration_selection import ConfigurationSelecti
 from configuration_selection.model.surrogate.tree_parzen_estimator import (
     TreeParzenEstimator,
 )
-from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from test_gen_approach.integration_tests.helpers.config_simulation import setup_default_configuration
 from test_gen_approach.integration_tests.helpers.db_utils import reset_database

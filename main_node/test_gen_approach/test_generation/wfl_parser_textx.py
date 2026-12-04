@@ -16,7 +16,7 @@ How to use:
 """
 
 import re
-from typing import Dict, List, Any, Optional, Tuple
+from typing import Dict, List, Any, Tuple
 from textx import metamodel_from_file
 
 # the declaration of an enum attribute: [TimeUnit in {"seconds", "minutes"}]

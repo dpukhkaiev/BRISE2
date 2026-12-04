@@ -239,7 +239,7 @@ class Model:
         optimized_full = pd.DataFrame()
         if self.mo_handling_surrogate_type != "Compositional":
             for s in created_surrogates:
-                for optimizer, objective in self.mapping_optimizer_objective.items():  # always 1 optimizer in 2.6.0
+                for optimizer, objective in self.mapping_optimizer_objective.items():  # always 1 optimizer in 2.7.0
                     self.created_surrogates_descriptions_and_objectives_and_optimizer_descriptions.append(
                         {"Surrogate": s.surrogate_description} | {"Objectives_surrogate": s.objectives.to_description()} | {
                             "Optimizer": optimizer.optimizer_description} | {"Objectives_optimizer": objective.to_description()})

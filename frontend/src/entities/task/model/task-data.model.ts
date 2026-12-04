@@ -13,7 +13,6 @@ export class Task {
     // missing in constructor in initial code, here: allowing undefined
     stub_config: Array<any> | undefined;
     meta: MetaData;
-    // TODO: temporarily solution
     roundedResults: Record<string, any> = {};
     constructor(item: TaskData[]) {
         // Guard for checking if item[0] empty

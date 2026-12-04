@@ -4,24 +4,24 @@ In this document, we use the [base variability model](tests/waffle_models/base.w
 ## BRISE feature model
 
 The variability model of BRISE comprise two main building blocks:
-1. [Context model](tests/waffle_models/base.wfl#L61), specifying characteristics of the optimization problem at hand.
-2. [Feature model](tests/waffle_models/base.wfl#L109), capturing all variability points of the SPL.
+1. [Context model](tests/waffle_models/base.wfl#L67), specifying characteristics of the optimization problem at hand.
+2. [Feature model](tests/waffle_models/base.wfl#L127), capturing all variability points of the SPL.
 
 Unless extending the framework with novel mechanisms, the feature model must be left intact. 
 The context model, in turn, must be adjusted for each experiment.
 
 ### Context model
-Our exemplary context model comprises two sub-features: [`TaskConfiguration`](tests/waffle_models/base.wfl#L63) and [`SearchSpace`](tests/waffle_models/base.wfl#L97). 
+Our exemplary context model comprises two sub-features: [`TaskConfiguration`](tests/waffle_models/base.wfl#L68) and [`SearchSpace`](tests/waffle_models/base.wfl#L103). 
 
 #### Task Configuration:
 Which contains: 
   * `TaskName` that is utilized to find the corresponding worker-method. 
 In our example, `TaskName` = "test", resulting in identification of the following [worker method](../../worker/worker.py#L4) 
-  * `MaxTimeToRunTask` is the maximal execution time allowed for a single evaluation. 
-If the worker exceeds this time cap, the configuration is dropped and is considered as broken. 
+  * `MaxTimeToRunTask` is the maximal execution time intended for a single evaluation. It is sent with every task,
+but nothing enforces it in 2.7.0: a task that runs too long is not terminated. 
   * `Scenario` data, which is used to identify a concrete optimization problem within a set of similar problems. 
 In our example `Scenario` is empty, since testing method is extremely simple. 
-An extended `Scenario` feature can be found in the case study of [multi-objective optimization benchmarks](moo_benchmarks/moo_benchmarks.wfl#L70).
+An extended `Scenario` feature can be found in the case study of [multi-objective optimization benchmarks](moo_benchmarks/moo_benchmarks.wfl#L75).
   *  `Objective function` data such as:  a name, a data type and a type of optimization activity~(minimization or maximization). 
 Moreover, each objective function should possess expected boundaries, which specify the typical return values of the evaluation. 
 In case the evaluation returns a value outside of this region, it is considered broken.  
@@ -38,7 +38,7 @@ _Hierarchical search space_ considers dependencies between parameters, creating 
 Each parameter is exposed to your [worker method](../../worker/worker.py) via `task['parameters']` under its full name (e.g. `Context.SearchSpace.frequency`), while a parameter nested under an activated branch is prefixed by its parent's name (e.g. `Context.SearchSpace.criterion.gini.max_depth`).
 
 ### Feature model
-BRISE comprises 5 top-level features, responsible for different parts of the optimization process.
+The feature model has 7 top-level features, each responsible for a different part of the optimization process.
 
 #### Configuration Selection 
 is a mandatory high-level feature, comprising all surrogate-model-related activities such as: 
@@ -48,7 +48,7 @@ transformation abilities and sampling.
 ##### Sampling Strategy
 component offers an experiment-independent algorithm, which is utilized to select configurations from the search space for a subsequent evaluation. 
 The sampling strategy is used when there is no information on the structure of the search space or it is unreliable.
-Provided variants are: `SobolSequence`, `MersenneTwister`.
+Provided variants are: `Sobol`, `MersenneTwister`.
 
 ##### Surrogate 
 component offers a cheap-to-evaluate approximation of the objective function utilized to decrease the number of evaluated configurations. 
@@ -71,7 +71,7 @@ to the surrogate model until the `SamplingSize` budget is depleted.
 * `MOEA`, which serves as a wrapper for external  evolutionary algorithms provided by the [pygmo framework for optimization](https://esa.github.io/pygmo2/).
 It requires its own `Integer Transformer`, `Nominal Transformer` and `Ordinal Transformer`: MOEA searches every parameter as a real number, and these turn the numbers into integers and categories.
 [Supported algorithms](https://esa.github.io/pygmo2/algorithms.html#algorithms-exposed-from-c):
-  * Extended Ant Colony Optimization algorithm (gaco), Multi-objective Ant Colony Optimizer (MACO), Grey Wolf Optimizer (gwo), Artificial Bee Colony, Differential Evolution, (N+1)-ES simple evolutionary algorithm, A Simple Genetic Algorithm, Self-adaptive Differential Evolution,Self-adaptive Differential Evolution, pygmo flavour (pDE), Covariance Matrix Evolutionary Strategy,  Multi Objective Evolutionary Algorithms by Decomposition (the DE variant), Particle Swarm Optimization, generational PSO, Non dominated Sorting Particle Swarm Optimization and Non dominated Sorting Genetic Algorithm (NSGA-II).    
+  * Extended Ant Colony Optimization algorithm (gaco), Multi-objective Ant Colony Optimizer (MACO), Grey Wolf Optimizer (gwo), Artificial Bee Colony, Differential Evolution, (N+1)-ES simple evolutionary algorithm, A Simple Genetic Algorithm, Self-adaptive Differential Evolution,Self-adaptive Differential Evolution, pygmo flavour (pDE), Covariance Matrix Evolutionary Strategy,  Multi Objective Evolutionary Algorithms by Decomposition (MOEAD) and its DE variant (MOEAD_GEN), Particle Swarm Optimization, generational PSO, Non dominated Sorting Particle Swarm Optimization and Non dominated Sorting Genetic Algorithm (NSGA-II).    
 
  Pygmo rejects a multi-objective algorithm on one criterion and a single-objective algorithm on multiple. The multi-objective ones are MOEAD, MOEAD_GEN, NSGA2, MACO and NSPSO; all others are single-objective.
   * Single-objective. Under the `Scalar` and `Compositional` multi-objective handling (one optimizer per objective), and when optimizer has a scalarizer of its own.
@@ -91,7 +91,7 @@ component is responsible for picking promising configurations based on the resul
 * `BestMultiPointProposal` selecting best points from the non-dominated front provided by the optimizer.
 * `RandomMultiPointProposal` selecting random points from the non-dominated front provided by the optimizer.
 
-**WARNING** in BRISEv2.6.0 only single-point proposal is supported due to architectural restrictions.
+**WARNING** in 2.7.0 only single-point proposal is supported due to architectural restrictions.
 
 ##### Configuration Transformer
 Configuration transformers are utilized to adapt parameter types to the requirements of the respective entity, which can be either a surrogate model or an optimizer. 
@@ -109,7 +109,7 @@ We offer two types of value transformation:
 #### Repetition management
 is a component, responsible for direct handling of non-determinism in optimization problems. For a detailed description of this component consult the respective [documentation page](../../main_node/repeater/README.md)
 
-`OutliersDetection` is an optional feature disabled in BRISE v2.6.0
+`OutliersDetection` is an optional feature that is disabled in 2.7.0: the feature model does not offer it.
 <details>
 The results of each Configuration run (Tasks) could differ significantly 
 from other observations (Tasks) and those bias Configuration measurement results.
@@ -145,7 +145,7 @@ component unites various termination criteria whose role is to determine whether
 * Few-shot-learning-based SC is triggered when the current best configuration has been provided by the transfer learning component. 
 * Guaranteed SC is fired when the current best configuration provides a better objective function value than the default configuration.
 * Improvement-based SC is satisfied in case when the solution has not been improved for a user-defined number of successive iterations.
-* Quantity-based SC is triggered when the number of evaluated configurations is greater than a user-defined value.
+* Quantity-based SC is triggered when the number of evaluated configurations reaches a user-defined value.
 * Time-based SC is fired when a specified maximal time limit is reached.
 * Validation-based SC is satisfied when a surrogate model that is used for the experiment passes a validity check.
 
@@ -162,7 +162,7 @@ For a detailed description of this component consult the respective [documentati
 
 #### Default Configuration Handler
 is an optional component, which can be used, when the experiment designer 1) does not possess an intuition on which configuration to be used as the default; or 2) possesses a custom approach in determining the starting configuration. 
-In BRISE v2.6.0, we offer only one general variant of this feature: \texttt{Random Default Configuration Handler}, which picks the starting configuration using the Mersenne Twister algorithm. 
+In 2.7.0, the feature model offers only one general variant of this feature: `Random Default Configuration Handler`, which picks the starting configuration using the Mersenne Twister algorithm. 
 
 #### Configuration Distribution
 is a mandatory component, which determines when the selected configurations are dispatched to the workers. Exactly one of the following variants has to be selected:
@@ -171,6 +171,11 @@ is a mandatory component, which determines when the selected configurations are 
 * Hybrid Distribution behaves like the batched variant, but an additional per-wave timeout (`InitialTimeoutInSeconds`) also releases the wave, so that slow or dead workers cannot deadlock the pipeline. The timeout is adapted to the observed evaluation times of the target system as the experiment progresses.
 
 For a detailed description of this component consult the respective [documentation page](../../main_node/configuration_distribution/README.md)
+
+#### Plot Selection
+is an optional component, which selects the charts that the [front-end](../../frontend/README.md#charts) offers for the experiment:
+any of optimization history, parallel coordinates, rank, hyperparameter importances, slice, contour, Pareto front, EDF and heatmap.
+Without it, no chart is offered.
 
 ## Product configuration
 
