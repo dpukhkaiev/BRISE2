@@ -10,7 +10,7 @@ BRISELogConfigurator()  # Configuring logging
 
 def run_benchmark():
     # Container creation performs --volume on `./results/` folder. Change wisely results_storage.
-    host_event_service = "localhost" # TODO: Change to event-service and make it work
+    host_event_service = "event-service"
     port_event_service = 49153
     results_storage = "./results/serialized/"
     try:
