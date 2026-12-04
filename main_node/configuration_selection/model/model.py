@@ -19,7 +19,7 @@ from core_entities.objectives import Criterion, Objectives
 from reconfiguration.effector import Effector
 
 class Model:
-    def __init__(self, model_name:str, model_description: dict, region: Tuple, objectives: Dict):
+    def __init__(self, model_name:str, model_description: dict, region: Tuple, objectives: Objectives):
         self.model_name = model_name
         self.region = region
         self.objectives = objectives
@@ -39,14 +39,14 @@ class Model:
                 self.mo_handling_surrogate_type = list(i[1]["SurrogateType"])[0]
 
         surrogate_descriptions = self._get_descriptions(model_description, "Surrogate")
-        self.mapping_surrogate_objective: Mapping[Surrogate, Dict] = {}
+        self.mapping_surrogate_objective: Mapping[Surrogate, Objectives] = {}
         self._surrogate_map: Mapping[str, list[Surrogate]] = {}
 
         if self.mo_handling_surrogate_type == "Compositional":
             # Create a surrogate for each objective function
             i = 0
-            for key, value in self.objectives.items():
-                self._init_surrogate(surrogate_descriptions[i], region=self.region, objectives={key: value},
+            for objective in self.objectives:
+                self._init_surrogate(surrogate_descriptions[i], region=self.region, objectives=Objectives((objective,)),
                                      vpoint="Surrogate_" + str(i))
                 i += 1
         elif self.mo_handling_surrogate_type == "DynamicCompositional" or self.mo_handling_surrogate_type == "Portfolio":
@@ -62,13 +62,13 @@ class Model:
         self.optimizer_orchestrator = OptimizerOrchestrator()
         optimizer_descriptions = self._get_descriptions(model_description, "Optimizer")
         
-        self.mapping_optimizer_objective: Mapping[Optimizer, dict] = {}
+        self.mapping_optimizer_objective: Mapping[Optimizer, Objectives] = {}
         self._optimizer_map: Mapping[str, list[Optimizer]] = {}
         
         if self.mo_handling_surrogate_type == "Compositional":
             i = 0
-            for key, value in self.objectives.items():
-                self._init_optimizer(optimizer_descriptions[i], region=self.region, objectives={key: value},
+            for objective in self.objectives:
+                self._init_optimizer(optimizer_descriptions[i], region=self.region, objectives=Objectives((objective,)),
                                      vpoint="Optimizer_" + str(i))
                 i += 1
         else:
@@ -106,8 +106,8 @@ class Model:
         # Handle DynamicCompositional and Portfolio type
         if self.mo_handling_surrogate_type == "DynamicCompositional" or self.mo_handling_surrogate_type == "Portfolio":
             # Create surrogate for each objective function
-            for i, o_name in enumerate(self.objectives.keys()):
-                obj = {o_name: self.objectives[o_name]}
+            for i, objective in enumerate(self.objectives):
+                obj = Objectives((objective,))
                 s = self.surrogate_orchestrator.get_surrogate(description, region, obj)
                 self.__create_surrogate(description, region, vpoint, obj)
 
@@ -333,39 +333,3 @@ class Model:
         """Remember the criteria the candidates are ranked by, named as the optimizers resolve them, once each."""
         recorded = {c.name for c in self.ranked_criteria}
         self.ranked_criteria += [c for c in criteria if c.name not in recorded]
-
-    def update_surrogates_and_optimizers(self, surrogates_description_and_objectives_and_optimizers_description: List):
-        """
-        Update the surrogates, based on the transfer learning results
-        """
-        surrogates = []
-        optimizers = []
-        for s_o_opt in surrogates_description_and_objectives_and_optimizers_description:
-            surrogate = s_o_opt["Surrogate"]
-            objectives_surrogate = Objectives.from_description(s_o_opt["Objectives_surrogate"])
-            optimizer = s_o_opt["Optimizer"]
-            objectives_optimizer = Objectives.from_description(s_o_opt["Objectives_optimizer"])
-            surrogates.append(self.surrogate_orchestrator.get_surrogate(surrogate, self.region, objectives_surrogate))
-            optimizers.append(self.optimizer_orchestrator.get_optimizer(optimizer, self.region, objectives_optimizer))
-
-        surrogate_to_be_replaced = []
-        for s, o in self.mapping_surrogate_objective.items():
-            for s_transferred in surrogates:
-                if o.__eq__(s_transferred.objectives):
-                    surrogate_to_be_replaced.append(s)
-                    continue
-        for s in surrogate_to_be_replaced:
-            del self.mapping_surrogate_objective[s]
-        for s_transferred in surrogates:
-            self.mapping_surrogate_objective[s_transferred] = s_transferred.objectives
-
-        optimizer_to_be_replaced = []
-        for opt, o in self.mapping_optimizer_objective.items():
-            for opt_transferred in optimizers:
-                if o.__eq__(opt_transferred.objectives):
-                    optimizer_to_be_replaced.append(opt)
-                    continue
-        for opt in optimizer_to_be_replaced:
-            del self.mapping_optimizer_objective[opt]
-        for opt_transferred in optimizers:
-            self.mapping_optimizer_objective[opt_transferred] = opt_transferred.objectives

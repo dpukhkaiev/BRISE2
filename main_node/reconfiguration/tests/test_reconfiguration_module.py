@@ -1,7 +1,7 @@
 import pytest
 import time
 import json
-import copy
+import copy, os
 
 from core_entities.experiment import Experiment
 from configuration_selection.configuration_selection import ConfigurationSelection
@@ -624,7 +624,7 @@ class TestReconfigurationModule:
         model_ones = [model for model in cs.predictor.mapping_region_model.values() if model.model_name == "Model_1"]
         assert len(model_ones) == 2
 
-        surrogate_types = ["LinearRegression", "GradientBoostingRegressor", "BayesianRidgeRegression", "ModelMock"]
+        surrogate_types = ["LinearRegression", "GradientBoostingRegressor", "BayesianRidgeRegression", "GaussianProcessRegressor"]
         for model in model_ones:
             for s in list(model.mapping_surrogate_objective.keys()):
                 assert s.feature_name in surrogate_types
@@ -639,7 +639,7 @@ class TestReconfigurationModule:
         reconf_module.done().reconfigure()
         
         # Assert that change was correct
-        surrogate_types = ["GradientBoostingRegressor", "BayesianRidgeRegression", "ModelMock"] # No LinearRegression any more
+        surrogate_types = ["ModelMock", "GradientBoostingRegressor", "BayesianRidgeRegression",  "GaussianProcessRegressor"] # No LinearRegression any more
         for model in model_ones:
             for s in list(model.mapping_surrogate_objective.keys()):
                 assert s.feature_name in surrogate_types
@@ -710,91 +710,6 @@ class TestReconfigurationModule:
         # Assert that the change was correct
         assert cs.predictor.window_size == new_size
         assert reconf_module._new_experiment_description["ConfigurationSelection"]["Predictor"]["WindowSize"] == new_size
-
-    @pytest.mark.skip(reason="Not used anymore")
-    def test_update_surrogate_and_optimizers_with_reconfiguration(self, get_experiment):
-        """Test that the update_surrogate_and_optimizers() in model.py works with the reconfiguration"""
-        reconf_module = self._get_reconf_module(get_experiment, experiment_num=3)
-        cs = TestReconfigurationModule.cs
-
-        # Assert that config was loaded correctly
-        assert len(cs.predictor.mapping_region_model) == 1
-        
-        model = cs.predictor.mapping_region_model.popitem()[1]
-        assert len(model.mapping_optimizer_objective) == 5
-        
-        assert all([isinstance(optimizer, MOEA) for optimizer in list(model.mapping_optimizer_objective.keys())])
-
-        # Mock change via update_method
-        surrogate_desc = {
-            "Instance": {
-                "TreeParzenEstimator": {
-                    "MultiObjective": False,
-                    "Parameters": {
-                        "top_n_percent": 20,
-                        "random_fraction": 0.0,
-                        "bandwidth_factor": 1.0,
-                        "min_bandwidth": 0.001
-                    },
-                    "Type": "tree_parzen_estimator"
-                }
-            }
-        }
-
-        optimizer_desc = {"Instance": {
-                        "RandomSearch": {
-                            "SamplingSize": 500,
-                            "MultiObjective": True,
-                            "Type": "random_search"
-                        }
-                    }}
-
-        update_list = [{
-            "Surrogate": surrogate_desc,
-            "Objectives_surrogate": self.__get_first_elem(model.mapping_surrogate_objective),
-            "Optimizer": optimizer_desc,
-            "Objectives_optimizer": self.__get_first_elem(model.mapping_optimizer_objective)
-        }]
-        model.update_surrogates_and_optimizers(update_list)
-        
-        # Assert the update worked
-        assert len(model.mapping_optimizer_objective) == 5
-
-        moea_count = 0
-        random_count = 0
-        for optimizer in list(model.mapping_optimizer_objective.keys()):
-            if isinstance(optimizer, MOEA):
-                moea_count += 1
-                continue
-
-            if isinstance(optimizer, RandomSearch):
-                random_count += 1
-
-        assert moea_count == 4
-        assert random_count == 1
-
-        # Reconfigure
-        optimizer_desc = {
-            "Instance": {
-                "MOEA": {
-                    "Generations": 5,
-                    "PopulationSize": 80,
-                    "Algorithms": {
-                        "GACO": {
-                            "MultiObjective": False
-                        }
-                    },
-                    "Type": "moea"
-                }
-            }
-        }
-
-        reconf_module.change_variant("Optimizer_0", optimizer_desc)
-        reconf_module.done().reconfigure()
-
-        # Assert that change was successful
-        assert len(model.mapping_optimizer_objective) == 5
-        assert all([isinstance(optimizer, MOEA) for optimizer in list(model.mapping_optimizer_objective.keys())])
 
     def test_cleanup_surrogates_and_optimizers_on_reconf(self, get_experiment):
         """Test that the cleanup process for optimizers and surrogates is working"""
