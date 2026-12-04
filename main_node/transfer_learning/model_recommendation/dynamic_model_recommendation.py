@@ -34,7 +34,7 @@ class DynamicModelRecommendation(ModelRecommendation):
 
         self.was_model_recommended = False
 
-    def recommend_best_model(self, similar_experiments: List) -> Union[Dict[Tuple[Hyperparameter], Model], None]:
+    def recommend_best_model(self, similar_experiments: List) -> Dict|None:
         """
         Recommends the best of the available source models' combinations by time and quality criteria
         :return: a mapping of region to model to be used by predictor
@@ -153,20 +153,23 @@ class DynamicModelRecommendation(ModelRecommendation):
         :param search_space: search space of the current experiment
         :return: a mapping of region to model to be used by predictor
         """
+        new_descriptions = {}
         models_types = []
-        for description in self.experiment_description["ConfigurationSelection"]["Predictor"].items():
-            if "Model" in description[0]:
-                models_types.append(description)
+        search_space: SearchSpace = pickle.loads(self.database.get_last_record_by_experiment_id
+                                                    ("Search_space", self.experiment_id)["SearchspaceObject"])
+        
+        for i in self.experiment_description["ConfigurationSelection"]["Predictor"].items():
+            if "Model" in i[0]:
+                models_types.append(i)
 
-        mapping_region_model = {}
-        for region_index, model_description in model_combination.items():
-            region = search_space.regions[int(region_index)]
-            # a single model description is shared by all regions on the same level
-            model = Model(models_types[region[0].level], region,
-                          Objectives.from_description(self.experiment_description["Context"]["TaskConfiguration"]["Objectives"]))
-            model.update_surrogates_and_optimizers(model_description["Model"])
-            mapping_region_model[region] = model
-        return mapping_region_model
+        for r_index_str, model_description in model_combination.items():
+            r_index = int(r_index_str)
+            model_name = models_types[r_index][0]
+            
+            new_descriptions[model_name] = {"Surrogate": model_description["Model"][0]["Surrogate"],
+                                            "Optimizer": model_description["Model"][0]["Optimizer"],
+                                            "region": search_space.regions[r_index]}
+        return new_descriptions
 
     @staticmethod
     def __get_average_time_to_build_models(model_combination: dict, prediction_infos: list,

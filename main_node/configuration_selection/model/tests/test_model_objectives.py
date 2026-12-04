@@ -36,7 +36,7 @@ def _model(description: dict, search_space, key: str) -> Model:
             else:
                 part["Instance"]["RandomSearch"]["SamplingSize"] = 100
     objectives = Objectives.from_description(description["Context"]["TaskConfiguration"]["Objectives"])
-    return Model((key, model_description), search_space.regions[0], objectives)
+    return Model(key, model_description, search_space.regions[0], objectives)
 
 
 def _measured_configurations(region, objectives_description: dict) -> list:
