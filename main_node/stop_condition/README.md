@@ -109,7 +109,7 @@ StopCondition {
 
 #### Quantity Based Stop Condition
 
-This Stop Condition is satisfied, when the number of overall measured Configurations is greater than `MaxConfigs`.
+This Stop Condition is satisfied, when the number of overall measured Configurations reaches `MaxConfigs`.
 
 
 #### Guaranteed Stop Condition
@@ -138,7 +138,7 @@ Based Stop Condition.
 
 This Stop Condition terminates BRISE execution, when the user-defined timeout is reached.
 This timeout could be set using `MaxRunTime` and `TimeUnit` parameters 
-that represent time value and time unit (seconds, minutes or hours) respectively.
+that represent time value and time unit (seconds, minutes, hours or days) respectively.
 
 
 #### Validation Based Stop Condition

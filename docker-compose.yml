@@ -38,13 +38,6 @@ services:
     volumes:
       - ./mongo_db/init.js:/docker-entrypoint-initdb.d/init.js
 
-  worker_service:
-    build: ./worker_service/
-    stdin_open: true
-    tty: true
-    container_name: worker-service
-    restart: on-failure
-
   front-end:
     build: ./frontend/
 

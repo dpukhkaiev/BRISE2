@@ -89,16 +89,6 @@ const scenarioLabel = computed(() =>
         >
           Upload Experiment
         </v-btn>
-        <!--     <v-select v-model="selectedExperiment" :items="experiments">
-                </v-select>
-                <v-menu open-on-hover>
-
-               </v-menu>
-                <v-list>
-                    <v-list-item v-for="(item, index) in experiments" :key="index" :value="index">
-                        <v-list-item-title>{{ item }}</v-list-item-title>
-                    </v-list-item>
-                </v-list>-->
       </v-card-actions>
 
       <v-progress-linear

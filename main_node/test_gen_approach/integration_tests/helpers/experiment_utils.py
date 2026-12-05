@@ -6,7 +6,6 @@ from default_config_handler.default_configuration_handler_orchestrator import (
     DefaultConfigHandlerOrchestrator,
 )
 
-from core_entities.configuration import Configuration
 
 from core_entities.search_space import get_search_space_record
 

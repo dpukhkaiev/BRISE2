@@ -38,7 +38,7 @@ Start a running instance of BRISE first, which also runs an instance of the Waff
 ./brise.sh up -m docker-compose
 ```
 
-Run all 85 configs:
+Run all 100 configs:
 ```bash
 python3 selenium_validator.py
 ```
@@ -57,6 +57,24 @@ Run a single config (e.g. config 17):
 ```bash
 python3 selenium_validator.py 18 17
 ```
+
+---
+
+## run_pipeline.py
+`../run_pipeline.py` runs the whole pipeline in one command, with BRISE and Waffle already running: Phase 1 (the
+pairwise generation and the Waffle validation above) and then Phase 2 (the integration tests of `../integration_tests/`
+on every configuration of **output_configs/**).
+
+```bash
+python3 ../run_pipeline.py                                              # both phases
+python3 ../run_pipeline.py --phase1-only                                # generation and validation only
+python3 ../run_pipeline.py --phase2-only                                # integration tests only
+python3 ../run_pipeline.py --configs 3 8 15                             # Phase 1 for these pairwise configs
+python3 ../run_pipeline.py --phase2-only --test-module test_config_selection_loop
+```
+
+`--test-configs` restricts Phase 2 to the named files of **output_configs/**, and `--pytest-args` passes further arguments
+to pytest.
 
 ---
 

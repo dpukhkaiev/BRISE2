@@ -138,20 +138,6 @@
       "arguments": {}
     },
     {
-      "name": "taken_task_event_queue",
-      "vhost": "/",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "finished_task_event_queue",
-      "vhost": "/",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
       "name": "stop_experiment_queue",
       "vhost": "/",
       "durable": true,
@@ -272,15 +258,6 @@
       "name": "logging_exchange",
       "vhost": "/",
       "type": "direct",
-      "durable": true,
-      "auto_delete": false,
-      "internal": false,
-      "arguments": {}
-    },
-    {
-      "name": "task_termination_sender",
-      "vhost": "/",
-      "type": "fanout",
       "durable": true,
       "auto_delete": false,
       "internal": false,

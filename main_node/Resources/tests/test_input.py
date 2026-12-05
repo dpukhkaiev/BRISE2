@@ -1,6 +1,4 @@
-import pytest
 
-from core_entities.experiment import Configuration
 from core_entities.experiment import Experiment
 from repeater.repeater_selector import RepeaterOrchestration
 from repeater.quantity_based import QuantityBasedType as RMQuantityBasedType
@@ -9,8 +7,6 @@ from stop_condition.stop_condition_selector import launch_stop_condition_threads
 from stop_condition.bad_configuration_based import BadConfigurationBasedType
 from stop_condition.guaranteed import GuaranteedType
 from stop_condition.time_based import TimeBased
-from stop_condition.quantity_based import QuantityBasedType as SCQuantityBasedType
-from stop_condition.guaranteed import GuaranteedType
 from stop_condition.few_shot_learning_based import FewShotLearningBased
 from configuration_selection.configuration_selection import ConfigurationSelection
 from configuration_selection.model.validator.quality_validator import QualityValidator
@@ -146,8 +142,6 @@ class TestInput:
             dch_o = DefaultConfigHandlerOrchestrator()
             dch = dch_o.get_default_configuration_handler(experiment)
             assert dch.default_configuration_handler_description['Type'] == 'random_default_config_handler'
-        if "TransferLearning" in experiment.description.keys():
-            tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id, experiment_description=experiment.description)
         assert "TransferLearning" not in experiment.description.keys()
 
     def test_3(self):
@@ -183,8 +177,6 @@ class TestInput:
             dch_o = DefaultConfigHandlerOrchestrator()
             dch = dch_o.get_default_configuration_handler(experiment)
             assert dch.default_configuration_handler_description['Type'] == 'random_default_config_handler'
-        if "TransferLearning" in experiment.description.keys():
-            tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id, experiment_description=experiment.description)
         assert "TransferLearning" not in experiment.description.keys()
 
     def test_4(self):
@@ -257,8 +249,6 @@ class TestInput:
             dch_o = DefaultConfigHandlerOrchestrator()
             dch = dch_o.get_default_configuration_handler(experiment)
             assert isinstance(dch, RandomDefaultConfigurationHandler)
-        if "TransferLearning" in experiment.description.keys():
-            tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id, experiment_description=experiment.description)
         assert "TransferLearning" not in experiment.description.keys()
     def test_6(self):
         """

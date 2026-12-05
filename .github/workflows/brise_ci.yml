@@ -242,3 +242,30 @@ jobs:
             frontend/playwright-report/
             frontend/test-results/
           retention-days: 7
+
+  # release PRs only (head branch release_*): no unused import or variable, no open-task marker
+  release-cleanup:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release_')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.12
+
+      - name: Install flake8
+        run: pip install flake8==7.5.0
+
+      - name: Unused imports and variables
+        run: flake8 --isolated --select=F401,F811,F841 main_node worker benchmark --exclude='*/binaries/*'
+
+      - name: Open-task markers
+        run: |
+          # the brackets keep this file from matching its own pattern
+          if git grep -nwE 'TOD[O]|FIXM[E]' -- ':!worker/binaries'; then
+            exit 1
+          fi

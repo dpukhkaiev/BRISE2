@@ -1,4 +1,4 @@
-# BRISE 2.6.1
+# BRISE 2.7.0
 ##### Benchmark Reduction via Adaptive Instance Selection
 ![BRISE-CI](https://github.com/dpukhkaiev/BRISE2/workflows/BRISE-CI/badge.svg)
 ![CodeCoverage](./badge-data/coverage.svg)
@@ -29,8 +29,6 @@ require additional actions, for example, using [dos2unix](https://linux.die.net/
 The following Docker containers will be created:
 - [main-node](./main_node/README.md "Main node Readme.") - performs the main flow of an optimization experiment. Contains 
 extensible features to customize your optimization process.
-- ~~[worker-service](./worker_service/README.md "Worker service Readme.") - parallelization and orchestration of configurations
- between worker nodes.~~ In BRISE v2.6.0 is deprecated.
 - `N` [workers](./worker/README.md) - evaluate the target system with concrete parameters.
 - [front-end](./frontend/README.md) - Vue 3 dashboard for control and visualisation of the optimization process.
 - [searchspace-editor](./searchspace_editor/README.md) - visual canvas editor for authoring the `SearchSpace` part of the context model.
@@ -41,7 +39,7 @@ extensible features to customize your optimization process.
 #### Testing the installation
 - Get into **main-node**:
     - `$ docker exec -it main-node /bin/bash`
-    - Activate conda environment `conda activate brise-260`
+    - Activate conda environment `conda activate brise-270`
     - Run BRISE by `python3.12 main.py` inside the container. In the end you will see a final report for Radixsort 
     Energy Experiment (search for the best CPU frequency and number of threads of the Radixsort sorting 500 millions of 
      integers w.r.t. energy consumption)

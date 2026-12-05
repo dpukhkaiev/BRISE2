@@ -10,7 +10,7 @@ Software requirements:
 ### Structure
 `./bin` contains two configuration files:
 - `./bin/definitions.json` is used for describing all RabbitMq components (e.g. queues, exchanges, bindings, etc.). They will exist immediately after starting RabbitMq.
-- `./bin/rabbitmq.config` is used to configure ports and host name for RabbitMQ server.
+- `./bin/rabbitmq.conf` is used to configure ports and host name for RabbitMQ server.
 
 ## Customized components
 There is a list of customized components that are described in `./bin/definitions.json`
@@ -26,20 +26,8 @@ Queues:
 Main communication steps relevant to this queue:
     1. The **WS_Client** *enqueues* as many tasks as repeater decided into this queue. 
     2. A **worker** *dequeues* a task as soon as the task is available and the worker is free
-    3. A **worker**  notifies the **Worker Service** that task was taken through `taken_task_event_queue`
-    4. A **worker**  gets a result for the task and *enqueues* the result into the `task_result_exchange` queue. 
-    5. A **worker** notifies the **Worker Service** that the task was finished through `finished_task_event_queue`
-    6. A **worker** sends an acknowledgment to the RabbitMQ server that task was correctly processed
-- `taken_task_event_queue`: the queue with taken tasks for measuring; connected **workers** and **Worker Service** node. 
-Main communication steps relevant to this queue:
-    1. A **worker** *enqueues* the task id that was taken for processing into this queue. 
-    2. The **Worker Service** *dequeues* a task id as soon as it is available
-    3. The **Worker Service** does manage tasks (e.g. managing of the execution time of each task, terminating specific task via sending a termination message to `task_termination_sender`)
-- `finished_task_event_queue`: the queue with finished tasks; connected **workers** and **Worker Service** node.
-Main communication steps relevant to this queue:
-    1. A **worker** *enqueues* the task id that was finished into this queue. 
-    2. The **Worker Service** *dequeues* a task id as soon as it is available
-    3. The **Worker Service** stops managing the task
+    3. A **worker**  gets a result for the task and *enqueues* the result into the `task_result_exchange` queue. 
+    4. A **worker** sends an acknowledgment to the RabbitMQ server that task was correctly processed
 - `default_configuration_results_exchange`: the queue with the result for **default configuration**; connected **repeater** and the **main** script in the **main-node**.
 Main communication steps relevant to this queue:
     1. The **repeater** *enqueues* the result for default configuration into this queue in a case when the **repeater** has enough information about the **default configuration**
@@ -62,11 +50,6 @@ Main communication steps relevant to this queue:
     1. A **stop condition validator** *enqueues* the final decision about experiment stopping.
     2. The **main-node**  *dequeues* the **stop condition validator** message as soon as it is available.
     3. The **main-node** *enqueues* empty message to components via `experiment_termination_exchange` which is used to stop components. 
-- *N* queues with "random" name, where *N* is the number of workers: the queues with termination messages; connected **workers** and **Worker Service** node. 
-Main communication steps relevant to this queue:
-    1. The **Worker Service** *enqueue* a message for workers into those queues via `task_termination_sender`
-    2. Each **worker** *dequeue* a message from his own queue as soon as it is available
-    3. A **worker** does something depends on the content of a message (e.g. terminates his current execution task)
 - `main_start_queue`, `main_status_queue`, `main_stop_queue`, `main_download_dump_queue`, `main_responses`: queues for RPC to the main node. Main communication steps relevant to this queues:
     1. A client sends a request with a unique tag_id, and endpoint to publish results (mostly it is `main responses` queue)
     2. EventAPI on the main node dequeues request messages from those queues and do relevant action
@@ -76,14 +59,9 @@ Main communication steps relevant to this queues:
     1. A node sends an event message to specific queues via the specific *exchanger*
     2. Consumers get information about an event from their own queues
 Exchanges:
-- `task_termination_sender`: the exchanger used to broadcast termination messages
 - `event_log_sender`, `event_default_sender`, `event_new_sender`, `event_prediction_sender`, `event_final_sender`, `event_experiment_sender`: exchangers used to publish event messages to registered clients
 - `experiment_termination_exchange`: the exchanger used for sending stop messages to each BRISE module
 
-![Queues structure](./BRISE_queues_structure.png "dependencies between all BRISE modules")
-
-
-![Events structure](./BRISE_events_structure.png "dependencies between all BRISE modules")
 ### Managing
 
 There are at least two opportunities for managing the RabbitMQ node. First of all, it is a [terminal tool](http://manpages.ubuntu.com/manpages/trusty/man1/rabbitmqctl.1.html), and also more useful **management portal** that is deployed in this node on the 49154 port. 

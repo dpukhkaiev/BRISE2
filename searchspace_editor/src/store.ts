@@ -413,10 +413,6 @@ export const useGraphStore = defineStore('graph', () => {
                  parentNode.data.defaultPathId =  null
                 }
 
-        //search in all descendants for the id of element to be deleted
-       // const allDescendants = getAllDescendants(targetId)
-       // const elementToDelete = allDescendants.find((n:Node) => n.data.name === categoryName)
-
             // all sub nodes of the element to be deleted
         const subDescendants = getAllDescendants(targetId);
         const idsToDelete = [targetId, ...subDescendants.map((d: Node) => d.id)];

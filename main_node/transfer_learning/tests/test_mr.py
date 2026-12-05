@@ -4,11 +4,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from core_entities.search_space import SearchSpace, get_search_space_record
 from configuration_selection.configuration_selection import ConfigurationSelection
-from configuration_selection.model.surrogate.tree_parzen_estimator import TreeParzenEstimator
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 from transfer_learning.model_recommendation.dynamic_model_recommendation import DynamicModelRecommendation
 from sklearn.gaussian_process import GaussianProcessRegressor

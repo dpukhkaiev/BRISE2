@@ -10,7 +10,6 @@ from stop_condition.quantity_based import QuantityBasedType
 from stop_condition.time_based import TimeBased
 from stop_condition.validation_based import ValidationBasedType
 
-from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 
 from test_gen_approach.integration_tests.helpers.experiment_utils import (

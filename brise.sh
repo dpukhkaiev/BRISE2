@@ -11,9 +11,9 @@ mode=docker-compose
 event_service_host=
 services=()
 # Default services of each mode, used when --services (-s) is not given.
-docker_compose_services=("main-node" "event_service" "worker_service" "worker" "waffle" "searchspace-editor" "mongo-db" "front-end")
-docker_compose_remote_services=("main-node" "event_service" "worker_service" "front-end" "worker" "waffle" "searchspace-editor")
-k8s_services=("main-node" "event_service" "worker_service" "front-end" "worker" "waffle")
+docker_compose_services=("main-node" "event_service" "worker" "waffle" "searchspace-editor" "mongo-db" "front-end")
+docker_compose_remote_services=("main-node" "event_service" "front-end" "worker" "waffle" "searchspace-editor")
+k8s_services=("main-node" "event_service" "front-end" "worker" "waffle")
 test_services=("mongo-db-test")
 override_option=
 database=BRISE_db
@@ -50,7 +50,7 @@ help() {
   echo "        --mode or -m: Specifies running mode. By default docker-compose."
   echo "                * docker-compose:  Running services locally by docker-compose using bridge networking mode."
   echo "                * docker-compose-remote:  Running services locally by docker-compose except for remote DB. Host networking is used."
-  echo "                * k8s:  Building new images based on local services description files and running them under Kubernetes control."
+  echo "                * k8s:  Disabled in 2.7.0 (it builds folders that do not exist). Was: building new images based on local services description files and running them under Kubernetes control."
   echo "                * test:  Running selected services locally by docker-compose using bridge networking mode."
   echo "        Other optional parameters: "
   echo "        --event_service_host or -e: A parameter that overrides the hostname/IP of an event service."
@@ -329,6 +329,10 @@ else
                 if [[ "${mode}" != "docker-compose" ]] && [[ "${mode}" != "docker-compose-remote" ]] && [[ "${mode}" != "k8s" ]] && [[ "${mode}" != "test" ]]; then
                     error "Wrong parameter --mode (-m)"
                     help
+                    exit 1
+                fi
+                if [[ "${mode}" == "k8s" ]] && [[ "${command}" != "down" ]]; then
+                    error "The k8s mode is disabled in 2.7.0: it builds folders that do not exist (see K8s/README.md). Only 'down -m k8s' works."
                     exit 1
                 fi
                 ;;

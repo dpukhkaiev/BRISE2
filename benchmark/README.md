@@ -6,8 +6,8 @@ Designed for understanding, interpreting and assessment of the experiments' resu
 ---
 ### Requirements
 To use `benchmark` mode:
- - Run [main-node](../main_node/README.md "Main node Readme."), at least one [worker](../worker/README.md), [worker-service](../worker_service/README.md "Worker service Readme."), [event-service](../event_service/README.md). The easiest way to do so is by using the next `brise.sh` command from the repository's root folder:  
-    `./brise.sh up -s main-node worker worker_service event_service`
+ - Run [main-node](../main_node/README.md "Main node Readme."), at least one [worker](../worker/README.md), [event-service](../event_service/README.md). The easiest way to do so is by using the next `brise.sh` command from the repository's root folder:  
+    `./brise.sh up -s main-node worker event_service`
  - Define the Domain Name for the `event-service` on the host-machine as IP of a machine where the event service is running. In case of running on the same machine set it the same as `localhost` in your environment.
  - NOTE: The benchmark looking for `event-service` on the 49153 port. For that reason be careful with changing AMQP port by using `../brise.sh`.
 ___
@@ -19,7 +19,7 @@ The general idea of writing benchmark scenario - automation of Experiment Descri
 1. Write your own benchmarking scenario as a separate method in class `BRISEBenchmarkRunner`.
     - The atomic step of scenario - you have generated complete valid Experiment Description and
     called `self.execute_experiment` passing this description as an argument.
-    - You could mark your benchmarking scenario as `@benchmarkable` to calculate the number of Experiments
+    - You could mark your benchmarking scenario as `@_benchmarkable` to calculate the number of Experiments
     that are going to be performed before their actual execution and check the overall process of Scenarios generation.
 2. Add execution of this scenario in `run_benchmark` function of `entrypoint.py` module.
 3. Build an image, create a container and run the benchmark by calling `./init.sh up benchmark`
@@ -30,7 +30,7 @@ The general idea of writing benchmark scenario - automation of Experiment Descri
     checks if Experiment Dump(s) with this hash is(are) already in a storage. If you change base Experiment Description content
     between benchmarking it will not work.
 
-##### ~~Run analysis~~ Not available in 2.6.0
+##### ~~Run analysis~~ Not available in 2.7.0
 1. Put Experiment dumps in folder `./results/serialized/` (if not exists - create it).
 2. Build an image, create container and run the analysis by calling `./init.sh up analyse`:
 3. Use the browser to open the reports files. Reports files are stored in `./results/reports` directory.
@@ -40,7 +40,7 @@ ___
 - `./init.sh` provides control commands. For more information `./init.sh help`
 - `./entrypoint.py` is the logical entry point. Used to perform actual benchmark tests or for result analysis: in this case it combines a template with actual figures and generates a report file.
 - `./benchmark_runner.py` - module with functionality for running benchmark tests.
-- ~~`./benchmark_analyser.py` - module with functionality to perform benchmark results analysis.~~ is not available in 2.6.0
+- ~~`./benchmark_analyser.py` - module with functionality to perform benchmark results analysis.~~ is not available in 2.7.0
 - `./shared_tools.py` - storage with helper tools.
 
 ###### Benchmark part
@@ -60,7 +60,7 @@ During initialization step it also initializes Main node API client (using provi
 (starts BRISE with provided Experiment Description, waits for the `termination` event and downloads the Experiment dump
 file or terminates execution after timeout).
 
-###### ~~Analysis part~~ Is not available in 2.6.0
+###### ~~Analysis part~~ Is not available in 2.7.0
 - `./results/serialized` default folder for storing dump of experiments.
 - `./results/reports` output folder for report files
 - `./templates` template for the report file, provides slots for the atomic figures.

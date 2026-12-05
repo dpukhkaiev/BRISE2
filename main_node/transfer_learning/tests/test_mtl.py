@@ -1,7 +1,6 @@
 from typing import Dict, Tuple
 from copy import deepcopy
 
-from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from core_entities.search_space import SearchSpace
 from configuration_selection.configuration_selection import ConfigurationSelection

@@ -1,6 +1,6 @@
 # Worker node 
 
-> All code that performs clearing work. The main objective is to reduce staff resources
+> A worker evaluates the target system: it takes a task from RabbitMQ, runs the function of `worker.py` that the task names, and sends the result back.
 
 #### Dependancy
 Software requirements:
@@ -8,12 +8,22 @@ Software requirements:
 - Python 3.12
 - [RabbitMQ service](https://www.rabbitmq.com/)
 
-- [Service](../worker_service/README.md)
-
 Each task's parameters arrive at your worker method as `task['parameters']`, keyed by the parameter's
 absolute search-space path, e.g., `task['parameters']['Context.SearchSpace.frequency']`
 in [`energy_consumption`](./worker.py). See the [Search Space section](../main_node/Resources/README.md#search-space)
 for the naming rule.
+
+Which function runs a task is decided by its name: `w_intro.py`, the entry point of the worker container, runs the
+function of `worker.py` whose name equals the task's `TaskName` exactly (the name is not matched approximately); a task
+with an unknown name is rejected.
+
+#### Number of workers
+
+main-node takes the number of workers from the consumers of the `task_queue`, so workers can be added and removed
+while an experiment runs. `./brise.sh up -w N` starts `N` workers (3 by default). On a running stack,
+`docker compose up -d --scale worker=M worker` changes the number, and stopping a worker container removes it: RabbitMQ
+hands the task it had not finished to another worker. (The `k8s` mode, disabled in 2.7.0, scales with
+`kubectl scale deployment.apps/worker --replicas=N`.)
 
 #### Get started with a generator tool
 
@@ -54,7 +64,7 @@ To create your own `jar` file follow next steps:
 
 #### Worker with Genetic algorithm
 
-[worker.py](./worker.py) contains the function `genetic(param, scenario)`, which executes the `GeneticMain.java` 
+[worker.py](./worker.py) contains the function `genetic(task)`, which executes the `GeneticMain.java` 
 from Command Prompt using MQUAT binary in `jastadd-mquat-solver-genetic-2.0.0-SNAPSHOT.jar`:
 ```python
 import os

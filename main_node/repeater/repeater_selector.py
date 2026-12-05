@@ -3,9 +3,6 @@ import logging
 import os
 
 from core_entities.configuration import Configuration
-from repeater.results_check.outliers_detection.outliers_detector_selector import (
-    get_outlier_detectors
-)
 from core_entities.objectives import Objectives
 from repeater.results_check.task_errors_check import error_check
 from tools.front_API import API

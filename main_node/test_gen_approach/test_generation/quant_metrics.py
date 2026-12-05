@@ -12,7 +12,6 @@ Metric abbreviations
 
 import json
 import re
-from collections import Counter
 from itertools import combinations
 from pathlib import Path
 

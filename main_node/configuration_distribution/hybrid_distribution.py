@@ -39,7 +39,6 @@ class EventGate:
         self.triggered = False
         self.timer = threading.Timer(self._timeout, self._trigger_by_timeout)
         self.timer.start()
-        # self.logger.info(f"New gate created with batch_size {self._batch_size} and timeout {self._timeout}s")
 
     def _trigger_release(self, result: str):
         """Internal: Opens the gate."""
@@ -195,11 +194,9 @@ class HybridDistribution(AbstractDistribution):
         # ? sum the max times of all rounds in the last proposal
         proposal_time = sum(max_round_times)
 
-        # self.logger.info(f"Max eval times per round in last proposal: {max_round_times}")
         
         next_timeout = proposal_time * (1 + TIMEOUT_BUFFER_FACTOR)
 
-        # self.logger.info(f"Calculated next timeout: {next_timeout}s")
     
         return max(next_timeout, MIN_TIMEOUT)
            
@@ -243,7 +240,6 @@ class HybridDistribution(AbstractDistribution):
                     "Discarding invalid evaluation_time %r for timeout adaptation.", evaluation_time_ms
                 )
             self._number_of_workers = input_data.get('number_of_workers')
-            # self.logger.info(f"meta: {self._evaluation_times}, {self._number_of_workers}")
 
         if self.first_it(experiment_id):
             return
