@@ -32,7 +32,6 @@ from test_gen_approach.integration_tests.helpers.experiment_utils import (
     get_objective_count,
     get_parameter_types,
     has_transfer_learning,
-    setup_task_configuration,
     write_experiment_to_db,
 )
 
@@ -55,9 +54,6 @@ def _load_experiment(test_id, get_experiment):
         if exp_desc is None or search_space is None:
             return None, None
         experiment = Experiment(exp_desc, search_space)
-        Configuration.set_task_config(
-            experiment.description["Context"]["TaskConfiguration"]
-        )
         return experiment, search_space
     else:
         experiment, _, search_space = create_experiment_from_test_case(
@@ -143,7 +139,6 @@ class TestTransferLearning:
             pytest.skip(f"Config {test_id} is not a TL experiment")
 
         write_experiment_to_db(experiment, search_space)
-        setup_task_configuration(experiment)
 
         parameter_types = get_parameter_types(experiment)
         fixture_name = get_configuration_fixture_name(parameter_types)
@@ -214,7 +209,6 @@ class TestTransferLearning:
             pytest.skip(f"Config {test_id} does not use MTL + Few-Shot")
 
         write_experiment_to_db(experiment, search_space)
-        setup_task_configuration(experiment)
 
         parameter_types = get_parameter_types(experiment)
         fixture_name = get_configuration_fixture_name(parameter_types)
@@ -231,11 +225,11 @@ class TestTransferLearning:
         min_samples = get_min_samples_for_tl(experiment)
         configs = []
 
-        for i in range(min_samples):
+        for i in range(min_samples + 1):
             predicted, _ = send_new_configurations(cs, get_workers)
             assert (
-                predicted is not None and len(predicted) > 0
-            ), f"Failed to get config at iteration {i}"
+                len(predicted) == 1
+            ), f"Expected exactly one proposed configuration at iteration {i}, got {len(predicted)}"
 
             config = predicted[0]
             configs.append(config)
@@ -251,16 +245,22 @@ class TestTransferLearning:
                 experiment, config, is_transfer_learning=True
             )
 
-        predicted, _ = send_new_configurations(cs, get_workers)
-        assert (
-            predicted is not None and len(predicted) > 0
-        ), "Failed to get best config"
-
-        best_config = predicted[0]
-
-        assert (
-            best_config.type == Configuration.Type.TRANSFERRED
-        ), f"MTL + FSL: Expected TRANSFERRED, got {best_config.type} for: {test_id}"
+        transferred = sum(
+            c.type == Configuration.Type.TRANSFERRED for c in experiment.measured_configurations
+        )
+        model_transfer = cs.transfer_learning_orchestrator.transfer_submodules["Model_transfer"]
+        if model_transfer is None:
+            # with no Model transfer to fall back on, an exhausted source is banned instead of
+            # producing a TRANSFERRED configuration (see ConfigurationSelection.send_new_configurations_to_measure)
+            banned = cs.transfer_learning_orchestrator.ted_module.banned_experiments
+            assert transferred == 1 or len(banned) > 0, (
+                f"MTL + FSL with no Model transfer: expected either one TRANSFERRED configuration "
+                f"or a banned exhausted source for: {test_id}"
+            )
+        else:
+            assert transferred == 1, (
+                f"MTL + FSL: expected exactly one TRANSFERRED configuration across the run for: {test_id}"
+            )
 
 
 class TestTransferLearningUnit:
@@ -271,13 +271,13 @@ class TestTransferLearningUnit:
             desc = deepcopy(desc)
             desc.update(deepcopy(skeleton))
         experiment = Experiment(desc, ss)
-        Configuration.set_task_config(experiment.description["Context"]["TaskConfiguration"])
-        return experiment, ss
-
-    def _write_to_db(self, experiment, search_space):
+        # main-node stores the description when it starts; TED reads the objectives of the target from it
         experiment.database.write_one_record(
             "Experiment_description", experiment.get_experiment_description_record()
         )
+        return experiment, ss
+
+    def _write_search_space_to_db(self, experiment, search_space):
         experiment.database.write_one_record(
             "Search_space", get_search_space_record(search_space, experiment.unique_id)
         )
@@ -313,7 +313,7 @@ class TestTransferLearningUnit:
     ):
         reset_database()
         experiment, search_space = self._load_experiment()
-        self._write_to_db(experiment, search_space)
+        self._write_search_space_to_db(experiment, search_space)
         cs = ConfigurationSelection(experiment)
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
@@ -348,7 +348,7 @@ class TestTransferLearningUnit:
             }
         }
         experiment, search_space = self._load_experiment(skeleton)
-        self._write_to_db(experiment, search_space)
+        self._write_search_space_to_db(experiment, search_space)
         cs = ConfigurationSelection(experiment)
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,

@@ -10,7 +10,6 @@ from configuration_selection.configuration_selection import ConfigurationSelecti
 from configuration_selection.model.surrogate.tree_parzen_estimator import (
     TreeParzenEstimator,
 )
-from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from test_gen_approach.integration_tests.helpers.config_simulation import setup_default_configuration
 from test_gen_approach.integration_tests.helpers.db_utils import reset_database
@@ -25,7 +24,6 @@ from test_gen_approach.integration_tests.helpers.experiment_utils import (
     has_transfer_learning,
     load_phase1_config,
     PHASE1_OUTPUT_DIR,
-    setup_task_configuration,
     write_experiment_to_db,
 )
 
@@ -42,9 +40,6 @@ def _load_experiment(test_id, get_experiment):
         if exp_desc is None or search_space is None:
             return None, None
         experiment = Experiment(exp_desc, search_space)
-        Configuration.set_task_config(
-            experiment.description["Context"]["TaskConfiguration"]
-        )
         return experiment, search_space
     else:
         experiment, _, search_space = create_experiment_from_test_case(
@@ -71,7 +66,6 @@ class TestSurrogateInstantiation:
 
         if has_transfer_learning(experiment):
             write_experiment_to_db(experiment, search_space)
-            setup_task_configuration(experiment)
 
         if has_default_config_handler(experiment) or has_transfer_learning(experiment):
             parameter_types = get_parameter_types(experiment)
@@ -112,7 +106,6 @@ class TestSurrogateInstantiation:
 
         if has_transfer_learning(experiment):
             write_experiment_to_db(experiment, search_space)
-            setup_task_configuration(experiment)
 
         if has_default_config_handler(experiment) or has_transfer_learning(experiment):
             parameter_types = get_parameter_types(experiment)
@@ -153,7 +146,6 @@ class TestSurrogateInstantiation:
 
         if has_transfer_learning(experiment):
             write_experiment_to_db(experiment, search_space)
-            setup_task_configuration(experiment)
 
         if has_default_config_handler(experiment) or has_transfer_learning(experiment):
             parameter_types = get_parameter_types(experiment)
@@ -197,7 +189,6 @@ class TestSurrogateInstantiation:
 
         if has_transfer_learning(experiment):
             write_experiment_to_db(experiment, search_space)
-            setup_task_configuration(experiment)
 
         if has_default_config_handler(experiment) or has_transfer_learning(experiment):
             parameter_types = get_parameter_types(experiment)

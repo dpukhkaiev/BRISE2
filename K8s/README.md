@@ -1,4 +1,6 @@
 ## Using Kubernetes 
+> **The `k8s` mode is disabled in 2.7.0.**
+
 To deploy BRISE onto the Kubernetes cluster you must first create it, please consult one of the tutorials: 
 [tutorial1](https://kubernetes.io/docs/tutorials/kubernetes-basics/) or 
 [tutorial2](https://www.tecmint.com/install-kubernetes-cluster-on-centos-7/) to configure your own cluster.
@@ -24,21 +26,25 @@ Also, for K8s deployment, user should be authorized to execute `kubectl` command
 
 ![Variant 1](./img/use_case_1.png)
 
+The picture shows a worker service, which was removed in 2.7.0, and calls the script `./init.sh`, now `./brise.sh`.
+
 - Login in the `master-node` via the ssh: `ssh user@IPMaster`.
 - Delete existing services: `./brise.sh down -m k8s` 
 - Run `./brise.sh up -m k8s -e event-service -db_port 27017 -db_host mongodb://mongo-db`
 - Wait until all services will run stable.
 - Find the `main-node` pod full name, by using the dashboard or `kubectl get pods`. 
-- Run `python3.7 main.py ./relative/path/to/config/file.json` in the `main-node` pod. You can use the dashboard to 
+- Run `python3.12 main.py ./relative/path/to/config/file.json` in the `main-node` pod, in its conda environment (see the [main README](../README.md#testing-the-installation)). You can use the dashboard to 
 run the command or `kubectl exec -it main-node-xxxxx -- command`.
 
-#### Workers, worker service, mongo-db and the event service in the remote cluster
+#### Workers, mongo-db and the event service in the remote cluster
 
 ![Variant 2](./img/use_case_2.png)
 
+The picture shows a worker service, which was removed in 2.7.0, and calls the script `./init.sh`, now `./brise.sh`.
+
 - Login in the `master-node` via ssh: `ssh user@IPMaster`
 - Delete existing services: `./brise.sh down -m k8s`
-- Run `./brise.sh up -m k8s -e event-service -db_port 27017 -db_host mongodb://mongo-db -s event_service worker_service worker mongo-db`
+- Run `./brise.sh up -m k8s -e event-service -db_port 27017 -db_host mongodb://mongo-db -s event_service worker mongo-db`
 - Wait until services will run stable.
 - Bind local ports to the cluster ports (on `master-node`) where event service runs AMQP and GUI service, and database runs:
  
@@ -48,7 +54,7 @@ run the command or `kubectl exec -it main-node-xxxxx -- command`.
 
 - Run the `main-node` service in a local Docker container and specify event service hostname (IP), ports for AMQP and GUI service and database-related information:
 
-    `./brise.sh up -m docker-compose -eAMQP 30153  -eGUI 30154 -db_host mongodb://localhost -db_port 30156 -s main-node`
+    `./brise.sh up -m docker-compose-remote -eAMQP 30153  -eGUI 30154 -db_host mongodb://localhost -db_port 30156 -s main-node`
 
 Additionally, for debug purposes you may want to run the `main-node` (or any other service) on the local machine 
 without using `brise.sh` and a Docker container.
@@ -71,6 +77,8 @@ main-node locally as for debugging purposes.`
 #### Everything in the local(minikube) cluster
 
 ![Variant 3](./img/use_case_3.png)
+
+The picture calls the script `./init.sh`, now `./brise.sh`.
 
 An important detail, in your cluster and on a machine where you run `brise.sh` the Docker hub hostname must be the same.
 Therefore, in the next guide, the DNS name `hub` is used as the Docker hub hostname.
@@ -99,7 +107,7 @@ In the minikube cluster (run `minikube ssh`):
 
 On your local machine:
 - Use `brise.sh` file to run commands on the machine:
-    `./brise.sh up -m k8s --k8s_docker_hub_name hub -s event_service worker_service`
+    `./brise.sh up -m k8s --k8s_docker_hub_name hub -s event_service`
 
 
 ### Some useful commands and information

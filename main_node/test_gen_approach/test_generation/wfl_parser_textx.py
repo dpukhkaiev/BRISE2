@@ -16,8 +16,11 @@ How to use:
 """
 
 import re
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any, Tuple
 from textx import metamodel_from_file
+
+# the declaration of an enum attribute: [TimeUnit in {"seconds", "minutes"}]
+ENUM_PATTERN = re.compile(r'\[(\w+)\s+in\s+\{([^}]+)\}\]')
 
 
 class WflParserTextX:
@@ -112,8 +115,8 @@ class WflParserTextX:
             
             elif gcard == 'or':
                 # or: one or more can be selected
-                # Each child becomes an optional dimension
-                for child_name in children:
+                # Each child becomes an optional dimension, a child that is a group itself too
+                for child_name in self._get_direct_children(feature, include_groups=True):
                     child_path = f"{full_path}.{child_name}"
                     self._features_cache.append([child_path, f"{child_path}.None"])
         
@@ -141,8 +144,8 @@ class WflParserTextX:
                         if self._get_class_name(child) == 'Feature':
                             self._traverse_feature(child, parent_path)
     
-    def _get_direct_children(self, feature) -> List[str]:
-        #Get names of direct children features
+    def _get_direct_children(self, feature, include_groups: bool = False) -> List[str]:
+        # Get names of direct children features; a child that is an xor/or group is an option only if include_groups
         children = []
         if feature.nested:
             for nested in feature.nested:
@@ -150,7 +153,7 @@ class WflParserTextX:
                     for child in nested.child:
                         if self._get_class_name(child) == 'Feature':
                             # Skip nested xor/or groups, they are groups, not options
-                            if child.gcard not in ['xor', 'or']:
+                            if include_groups or child.gcard not in ['xor', 'or']:
                                 children.append(child.name)
         return children
     
@@ -231,18 +234,53 @@ class WflParserTextX:
             return self._enums_cache
         
         result = {}
-        enum_pattern = r'\[(\w+)\s+in\s+\{([^}]+)\}\]'
-
-        for match in re.finditer(enum_pattern, self.raw_content):
+        for match in re.finditer(ENUM_PATTERN, self.raw_content):
             attr_name = match.group(1)
             values_str = match.group(2)
             values = re.findall(r'"([^"]+)"', values_str)
             if values:
+                if result.get(attr_name, values) != values:
+                    raise ValueError(f"Enum attribute {attr_name} is declared with different values: "
+                                     f"{result[attr_name]} and {values}")
                 result[attr_name] = values
         
         self._enums_cache = result
         return result
     
+    def parse_enum_places(self) -> List[Tuple[str, str]]:
+        """
+        The places of the enum attributes: one (feature path, attribute) pair for every declaration.
+
+        An attribute declared in several features (TimeUnit) has a place in each; the path is the one of the feature
+        that holds the declaration, abstract features not counted.
+        """
+        places = []
+        for element in self.model.elements:
+            if self._get_class_name(element) == 'Feature':
+                self._collect_enum_places(element, [], places)
+        return places
+
+    def _collect_enum_places(self, feature, parent_path: List[str], places: List[Tuple[str, str]]):
+        path = parent_path if feature.abstract else parent_path + [feature.name]
+        for nested in feature.nested or []:
+            for child in nested.child or []:
+                kind = self._get_class_name(child)
+                if kind == 'Feature':
+                    self._collect_enum_places(child, path, places)
+                elif kind == 'Constraint':
+                    declaration = ENUM_PATTERN.fullmatch(self.raw_content[child._tx_position:child._tx_position_end].strip())
+                    if declaration:
+                        places.append((".".join(path), declaration.group(1)))
+
+    def parse_enum_dimensions(self) -> List[List[str]]:
+        """
+        One pairwise dimension per enum attribute (an attribute declared several times is one dimension).
+
+        Returns:
+            List of dimensions; the options are "enum.<attribute>=<value>".
+        """
+        return [[f"enum.{name}={value}" for value in values] for name, values in self.parse_enums().items()]
+
     def get_all_parsed_data(self) -> Dict[str, Any]:
         return {
             "features": self.parse_features(),

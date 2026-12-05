@@ -1,4 +1,3 @@
-import bson
 import os
 from tools.mongo_dao import MongoDB
 from tools.restore_db import RestoreDB

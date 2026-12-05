@@ -4,10 +4,11 @@ from typing import Dict, Tuple
 
 
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
+from core_entities.objectives import Objectives
 
 
 class SklearnWrapper(Surrogate):
-    def __init__(self, surrogate_description: Dict, region: Tuple, objectives: Dict):
+    def __init__(self, surrogate_description: Dict, region: Tuple, objectives: Objectives):
         super().__init__(surrogate_description, region, objectives)
 
         self.multi_objective = surrogate_description['Instance'][self.feature_name]['MultiObjective']
@@ -42,12 +43,21 @@ class SklearnWrapper(Surrogate):
             transformed_configuration = configuration
 
         predicted = self.surrogate_instance.predict(transformed_configuration)
-        if not self.scalarized:
-            result = pd.DataFrame(predicted, columns=list(self.objectives.keys()))
-        else:
-            result = pd.DataFrame(predicted, columns=["Y"])
 
-        return result
+        return pd.DataFrame(predicted, columns=[criterion.name for criterion in self.output_criteria()])
+
+    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+        # a single call to the underlying sklearn model's predict() over all rows, instead of one call per row
+        configurations = configurations.reset_index(drop=True)
+
+        if transform:
+            transformed_configurations = self._transform_configuration(configurations)
+        else:
+            transformed_configurations = configurations
+
+        predicted = self.surrogate_instance.predict(transformed_configurations)
+
+        return pd.DataFrame(predicted, columns=[criterion.name for criterion in self.output_criteria()])
 
     def _transform_values(self, labels: pd.DataFrame) -> pd.DataFrame:
         # flatten labels to be 1d-array

@@ -1,13 +1,15 @@
-name: brise-261
+name: brise-270
 channels:
   - defaults
   - conda-forge
 dependencies:
-  - python=3.12
-  - setuptools
-  - pika
-  - pymongo
-  - openml
-  - conda-forge::pygmo
+  - python=3.12.16
+  - setuptools=84.2.1
+  - pika=1.5.1
+  - pymongo=4.20.2
+  - numpy=2.5.5
+  - openml=0.15.1
+  - conda-forge::pygmo=2.20.0
+  - debugpy=1.8.22
   - pip:
       - git+https://github.com/dpukhkaiev/jMetalPy.git@diploma_aggregate

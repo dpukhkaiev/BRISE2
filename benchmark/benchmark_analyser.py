@@ -23,8 +23,6 @@ from plots.table import table
 from shared_tools import chown_files_in_dir, get_resource_as_string
 from sortedcontainers import SortedDict
 
-# from shared_tools import export_plot
-
 
 class BRISEBenchmarkAnalyser:
     COLORS = [
@@ -415,10 +413,6 @@ class BRISEBenchmarkAnalyser:
         suffix = ''.join(random.choice(ascii_lowercase) for _ in range(10))
         with open("{}report_{}.html".format(self.output_folder, suffix), "w", encoding='utf-8') as outf:
             outf.write(html)
-
-        # # Export plots
-        # for plt in [table(exp_list), improvements(exp_list), box_statistic(exp_list)]:
-        #     export_plot(plot=plt, wight=1200, height=600)
 
         # Using a host machine User ID to change the owner for the files(initially, the owner was a root).
         chown_files_in_dir(self.output_folder)

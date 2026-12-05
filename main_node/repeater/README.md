@@ -67,7 +67,7 @@ In its current implementation two strategies are available:
  ## Acceptable-error-based repetition management
  This strategy is inspired by the notion of an acceptable measurement error, which can be specified by the user 
  with `BaseAcceptableError`  field. This parameter denotes a maximal relative fluctuation of a result a configuration 
- is allowed to have. Repetitions continue to be performed unless the mean of Task results is less than `BaseAcceptableError`
+ is allowed to have. Repetitions continue to be performed until the relative error of the mean of Task results is at most `BaseAcceptableError` for every objective,
  or `MaxTasksPerConfiguration` threshold is reached.
  
  * `MinTasksPerConfiguration` is a minimal number of evaluations performed for each configuration, in case of the current 

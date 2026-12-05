@@ -14,7 +14,7 @@ from configuration_selection.configuration_selection import ConfigurationSelecti
 from default_config_handler.default_configuration_handler_orchestrator import DefaultConfigHandlerOrchestrator
 from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
-from core_entities.search_space import Hyperparameter, get_search_space_record
+from core_entities.search_space import Hyperparameter, get_search_space_record, SearchSpace
 
 from logger.default_logger import BRISELogConfigurator
 from repeater.repeater_selector import RepeaterOrchestration
@@ -87,16 +87,13 @@ class MainThread(threading.Thread):
                 self.sub.send('log', 'warning', message=log_msg)
             experiment_description, search_space = load_experiment_setup(exp_desc_file_path)
         else:
-            experiment_description = self.experiment_setup["metric_description"]
-            search_space = self.experiment_setup["search_space"]
+            experiment_description = self.experiment_setup
+            search_space = SearchSpace(self.experiment_setup["Context"]["SearchSpace"])
 
         os.makedirs("./Results/", exist_ok=True)
 
         # Initializing instance of Experiment - main data holder.
         self.experiment = Experiment(experiment_description, search_space)
-        # self.experiment_id = self.experiment.unique_id
-        # search_space.experiment_id = self.experiment_id
-        Configuration.set_task_config(self.experiment.description["Context"]["TaskConfiguration"])
 
         # initialize connection to rabbitmq service
         self.connection = pika.BlockingConnection(
@@ -137,16 +134,15 @@ class MainThread(threading.Thread):
         self.experiment.send_state_to_db()
 
         self.sub.send('experiment', 'description',
-                      global_config={},
-                      experiment_description=self.experiment.description,
-                      searchspace_description=self.experiment.search_space.serialize()
+                      experiment_description=self.experiment.get_description_without_search_space(),
+                      regions=self.experiment.search_space.describe_regions()
                       )
-        self.logger.debug("Experiment description and global configuration sent to the API.")
+        self.logger.debug("Experiment description and search space regions sent to the API.")
 
         # Create and launch Stop Condition services in separate threads.
         launch_stop_condition_threads(self.experiment.unique_id)
 
-        # Instantiate client for Worker Service, establish connection.
+        # Instantiate main-node's client for the task and result exchanges with the workers, establish connection.
         self.wsc_client = WSClient(self.experiment.unique_id)
 
         # Initialize Repetition Manager - a mechanism for handling nondeterminism.
@@ -199,11 +195,12 @@ class MainThread(threading.Thread):
             temp_msg = f"Evaluated Default Configuration: {default_configuration}"
             self.logger.info(temp_msg)
             self.sub.send('log', 'info', message=temp_msg)
+            evaluation_time = {"evaluation_time": default_configuration.get_evaluation_time()}
 
             # starting main work: building model and choosing configuration for measuring
             self.consume_channel.basic_publish(exchange='get_worker_capacity_exchange',
                                                routing_key=self.experiment.unique_id,
-                                               body='')
+                                               body=f"{json.dumps(evaluation_time)}")
 
     def get_configurations_results(self, ch, method, properties, body):
         """
@@ -221,13 +218,13 @@ class MainThread(threading.Thread):
                 temp_msg = "-- New Configuration was evaluated. Building Target System model."
                 self.logger.info(temp_msg)
                 self.sub.send('log', 'info', message=temp_msg)
+                evaluation_time = {"evaluation_time": configuration.get_evaluation_time()}
                 self.consume_channel.basic_publish(exchange='get_worker_capacity_exchange',
                                                    routing_key=self.experiment.unique_id,
-                                                   body='')
+                                                   body=f"{json.dumps(evaluation_time)}")
 
     def experiment_api(self, ch=None, method=None, properties=None, body=None):
-        dictionary_dump = json.loads(body.decode())
-        getattr(self.experiment, dictionary_dump)()
+        getattr(self.experiment, body.decode())()
 
     def logging_api(self, ch=None, method=None, properties=None, body=None):
         dictionary_dump = json.loads(body.decode())

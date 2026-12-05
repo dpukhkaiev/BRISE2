@@ -1,7 +1,6 @@
 from typing import Dict, Tuple
 from copy import deepcopy
 
-from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from core_entities.search_space import SearchSpace
 from configuration_selection.configuration_selection import ConfigurationSelection
@@ -276,5 +275,6 @@ class TestMTL:
             modified_description.update(deepcopy(skeleton))
 
         experiment = Experiment(modified_description, search_space)
-        Configuration.set_task_config(experiment.description["Context"]["TaskConfiguration"])
+        # main-node stores the description when it starts; TED reads the objectives of the target from it
+        experiment.database.write_one_record("Experiment_description", experiment.get_experiment_description_record())
         return experiment, search_space

@@ -5,6 +5,7 @@ import pickle
 from transfer_learning.model_recommendation.model_recommendation_abs import ModelRecommendation
 from transfer_learning.model_recommendation.metrics.metric_orchestrator import MetricOrchestrator
 from configuration_selection.model.model import Model
+from core_entities.objectives import Objectives
 from core_entities.search_space import Hyperparameter
 from core_entities.search_space import SearchSpace
 
@@ -24,13 +25,12 @@ class DynamicModelRecommendation(ModelRecommendation):
         [self.feature_name]["TimeUnit"])
         # metric orchestration
         metric_orchestrator = MetricOrchestrator()
-        self.objective_name = list(experiment_description["Context"]["TaskConfiguration"]["Objectives"].keys())[0]  # SO only
-        is_minimization = experiment_description["Context"]["TaskConfiguration"]["Objectives"][self.objective_name][
-            "Minimization"]
+        # single objective only, required by the feature model
+        self.objective = next(iter(Objectives.from_description(experiment_description["Context"]["TaskConfiguration"]["Objectives"])))
         self.performance_metric = (metric_orchestrator.get_metric(self.experiment_description[
                                                                       "TransferLearning"]["ModelRecommendation"][
                                                                       self.feature_name]["PerformanceMetric"],
-                                                                  is_minimization))
+                                                                  self.objective.minimization))
 
         self.was_model_recommended = False
 
@@ -57,7 +57,7 @@ class DynamicModelRecommendation(ModelRecommendation):
             for experiment in similar_experiments:
                 prediction_infos = [sample["prediction_info"] for sample in experiment["Samples"]]
                 improvement_curve = experiment["Current_best_curve"]  # a list of dicts
-                improvement_curve = [i[self.objective_name] for i in improvement_curve]
+                improvement_curve = [i[self.objective.name] for i in improvement_curve]
                 if self.recommendation_granularity_value == 1:
                     improvement_start_index = current_iteration-1
                     improvement_end_index = current_iteration
@@ -135,25 +135,38 @@ class DynamicModelRecommendation(ModelRecommendation):
                                 ({filtered_experiments_by_time[i]['metric']['average_relative_improvement']}), but violates the time threshold \
                                     {self.time_to_build_model_threshold} seconds")
                         i += 1
+            if resulting_best_combination is None and self.threshold_type == "Soft" and len(filtered_experiments_by_time) > 0:
+                # every source with a good improvement builds its models too slowly: rather take the most performant one
+                resulting_best_combination = filtered_experiments_by_time[0]["metric"]["Model_combination"]
             if resulting_best_combination is None:
                 return None
             else:
-                mapping_region_model = {}
                 search_space: SearchSpace = pickle.loads(self.database.get_last_record_by_experiment_id
                                                          ("Search_space", self.experiment_id)["SearchspaceObject"])
+                return self._build_mapping_region_model(resulting_best_combination, search_space)
 
-                models_types = []
-                for i in self.experiment_description["ConfigurationSelection"]["Predictor"].items():
-                    if "Model" in i[0]:
-                        models_types.append(i)
-                for r_index_str, model_description in resulting_best_combination.items():
-                    r_index = int(r_index_str)
-                    mapping_region_model[search_space.regions[r_index]] = Model(models_types[r_index],
-                                                                                search_space.regions[r_index],
-                                                                                self.experiment_description["Context"]
-                                                                                ["TaskConfiguration"]["Objectives"])
-                    mapping_region_model[search_space.regions[r_index]].update_surrogates_and_optimizers(model_description["Model"])
-                return mapping_region_model
+    def _build_mapping_region_model(self, model_combination: Dict,
+                                    search_space: SearchSpace) -> Dict[Tuple[Hyperparameter], Model]:
+        """
+        Rebuilds the recommended models for the current experiment.
+        :param model_combination: dict. Description of the recommended models' combination, keyed by region index
+        :param search_space: search space of the current experiment
+        :return: a mapping of region to model to be used by predictor
+        """
+        models_types = []
+        for description in self.experiment_description["ConfigurationSelection"]["Predictor"].items():
+            if "Model" in description[0]:
+                models_types.append(description)
+
+        mapping_region_model = {}
+        for region_index, model_description in model_combination.items():
+            region = search_space.regions[int(region_index)]
+            # a single model description is shared by all regions on the same level
+            model = Model(models_types[region[0].level], region,
+                          Objectives.from_description(self.experiment_description["Context"]["TaskConfiguration"]["Objectives"]))
+            model.update_surrogates_and_optimizers(model_description["Model"])
+            mapping_region_model[region] = model
+        return mapping_region_model
 
     @staticmethod
     def __get_average_time_to_build_models(model_combination: dict, prediction_infos: list,

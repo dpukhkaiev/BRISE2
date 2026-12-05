@@ -31,7 +31,7 @@
 import pandas as pd
 import numpy as np
 import statsmodels.api as sm
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 from core_entities.search_space import (
     Hyperparameter,
@@ -39,19 +39,24 @@ from core_entities.search_space import (
     NumericHyperparameter,
     OrdinalHyperparameter
 )
+from core_entities.objectives import Criterion, Objectives
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
 
 
 class TreeParzenEstimator(Surrogate):
-    def __init__(self, surrogate_description: Dict, region: Tuple, objectives: Dict):
+    def __init__(self, surrogate_description: Dict, region: Tuple, objectives: Objectives):
         super().__init__(surrogate_description, region, objectives)
-        self.objective = self.objectives[list(self.objectives.keys())[0]]  # TPE is always single-objective
+        self.objective = next(iter(self.objectives))  # TPE is always single-objective
         self.min_bandwidth = surrogate_description["Instance"][self.feature_name]["Parameters"]["min_bandwidth"]
         self.random_fraction = surrogate_description["Instance"][self.feature_name]["Parameters"]["random_fraction"]
         self.top_n_percent = surrogate_description["Instance"][self.feature_name]["Parameters"]["top_n_percent"]
         self.kde_vartypes = ""
         self.varsizes = []
         self.model = {}
+
+    def output_criteria(self) -> Optional[Tuple[Criterion, ...]]:
+        # the densities of the good and the bad group have no direction: an acquisition function must turn them into a score
+        return None
 
     def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         is_built = False
@@ -68,10 +73,11 @@ class TreeParzenEstimator(Surrogate):
             return is_built
 
         transformed_features = self._transform_configuration(features)
-        transformed_labels = self._transform_values(labels)
+        transformed_labels = self._transform_values_to_maximize(labels)
         transformed_labels.reset_index(inplace=True, drop=True)  # reindex, since transformation changes indices
 
-        sorted_labels = labels.sort_values(by=transformed_labels.keys()[0], ascending=self.objective["Minimization"])
+        # the good observations are those with the highest labels, once oriented by their declared direction
+        sorted_labels = transformed_labels.sort_values(by=transformed_labels.keys()[0], ascending=False)
 
         t_features_good = transformed_features.iloc[sorted_labels[:n_good].index]
         t_features_bad = transformed_features.iloc[sorted_labels[n_good:].index]
@@ -147,7 +153,34 @@ class TreeParzenEstimator(Surrogate):
         predicted_probability_good = max(1e-32, good_pdf(transformed_configuration))
         predicted_probability_bad = max(1e-32, bad_pdf(transformed_configuration))
 
-        result = pd.DataFrame({self.objective["Name"] + "_probability_good": predicted_probability_good,
-                               self.objective["Name"] + "_probability_bad": predicted_probability_bad}, index=[0])
+        result = pd.DataFrame({self.objective.name + "_probability_good": predicted_probability_good,
+                               self.objective.name + "_probability_bad": predicted_probability_bad}, index=[0])
+
+        return result
+
+    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+        # KDEMultivariate.pdf() natively accepts a multi-row data_predict and returns one density per row
+        # in a single call, so - like SklearnWrapper - this is a real vectorized call, not a loop over predict()
+        if self.model == {}:
+            return pd.DataFrame()
+
+        configurations = configurations.reset_index(drop=True)
+
+        if transform:
+            transformed_configurations = self._transform_configuration(configurations)
+        else:
+            transformed_configurations = configurations
+
+        good_pdf = self.model['good'].pdf
+        bad_pdf = self.model['bad'].pdf
+
+        # a single row gives a scalar, not an array of one density
+        predicted_probability_good = np.maximum(np.atleast_1d(good_pdf(transformed_configurations)), 1e-32)
+        predicted_probability_bad = np.maximum(np.atleast_1d(bad_pdf(transformed_configurations)), 1e-32)
+
+        result = pd.DataFrame({
+            self.objective.name + "_probability_good": predicted_probability_good,
+            self.objective.name + "_probability_bad": predicted_probability_bad
+        })
 
         return result

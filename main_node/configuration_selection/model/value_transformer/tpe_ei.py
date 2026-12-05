@@ -30,16 +30,18 @@
 
 import pandas as pd
 import numpy as np
-from typing import Dict
+from typing import Dict, Optional, Sequence, Tuple
 
 from configuration_selection.model.value_transformer.acquisition_function_abs import AcquisitionFunction
+from core_entities.objectives import Criterion, Objectives
 
 
 class TpeEi(AcquisitionFunction):
-    def __init__(self, value_transformer_description: Dict, objectives: Dict):
+    def __init__(self, value_transformer_description: Dict, objectives: Objectives):
         super().__init__(value_transformer_description, objectives)
-        self.objective = self.objectives[list(objectives.keys())[0]]
-        self.is_minimization = self.objective["Minimization"]
+
+    def transform_criteria(self, criteria: Optional[Sequence[Criterion]]) -> Tuple[Criterion, ...]:
+        return (Criterion.derived("ratio", self.objectives, minimization=False),)
 
     def transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
         names = objective_function_values.columns.tolist()
@@ -47,26 +49,21 @@ class TpeEi(AcquisitionFunction):
         bad = None
         for name in names:
             if "probability_good" in name:
-                good = objective_function_values[name][0]  # value of pd.Series
+                good = objective_function_values[name].to_numpy(dtype=float)  # one value per configuration
                 continue
             if "probability_bad" in name:
-                bad = objective_function_values[name][0]
+                bad = objective_function_values[name].to_numpy(dtype=float)
         if good is None or bad is None:
             raise ValueError("Check Tree Parzen Estimator implementation for output columns!")
 
-        if self.is_minimization:
-            ratio = bad / good
-        else:
-            ratio = good / bad
+        ratio = good / bad  # the higher, the better, whatever the direction of the objective
 
         # Applies if prediction is infinity.
-        if not np.isfinite(ratio):
-            # right now, this happens because a KDE does not contain all values for a categorical parameter
-            # this cannot be fixed with the statsmodels KDE, so for now, we are just going to evaluate this one
-            # if the good_kde has a finite value, i.e. there is no config with that value in the bad kde, so it shouldn't be terrible.
-            if np.isfinite(good):
-                ratio = good
+        # right now, this happens because a KDE does not contain all values for a categorical parameter
+        # this cannot be fixed with the statsmodels KDE, so for now, we are just going to evaluate this one
+        # if the good_kde has a finite value, i.e. there is no config with that value in the bad kde, so it shouldn't be terrible.
+        ratio = np.where(~np.isfinite(ratio) & np.isfinite(good), good, ratio)
 
-        result = pd.DataFrame([ratio], columns=["ratio"])
+        result = pd.DataFrame({self.transform_criteria(None)[0].name: ratio})
 
         return result

@@ -1,25 +1,28 @@
-name: brise-261
+name: brise-270
 
 channels:
   - conda-forge
   - defaults
 
 dependencies:
-  - python=3.12
-  - pytest-cov
-  - setuptools
-  - scikit-learn[alldeps]=1.6.1
-  - PyYAML
-  - statsmodels
-  - scipy
-  - pytest
-  - pika
-  - pymongo
-  - numexpr
-  - pandas
-  - pygmo
-  - flake8
-  - allpairspy
-  - textx
-  - selenium
-  - webdriver-manager
+  - python=3.12.16
+  - pytest-cov=7.1.0
+  - setuptools=84.2.1
+  - scikit-learn[alldeps]=1.9.1
+  - PyYAML=6.0.3
+  - statsmodels=0.15.0
+  - scipy=1.18.1
+  - numpy=2.5.5
+  - pytest=9.2.0
+  - pika=1.5.1
+  - pymongo=4.20.2
+  - numexpr=2.14.2
+  - pandas=3.1.2
+  - pygmo=2.20.0
+  - flake8=7.5.0
+  - optuna=5.1.0
+  - allpairspy=2.5.1
+  - textx=4.4.0
+  - selenium=4.54.0
+  - webdriver-manager=4.1.2
+  - debugpy=1.8.22

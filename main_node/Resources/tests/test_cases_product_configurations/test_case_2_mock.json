@@ -53,16 +53,6 @@
                         "Type": "FloatHyperparameter",
                         "Level": 1
                     },
-                    "I1": {
-                        "Lower": 10,
-                        "Upper": 1000,
-                        "Default": 100,
-                        "Type": "IntegerHyperparameter",
-                        "Level": 1
-                    },
-                    "Type": "Category"
-                },
-                "N02": {
                     "N1": {
                         "N11": {
                             "Type": "Category"
@@ -71,11 +61,21 @@
                             "Type": "Category"
                         },
                         "Categories": [
-                            "Context.SearchSpace.N0.N02.N1.N11",
-                            "Context.SearchSpace.N0.N02.N1.N12"
+                            "Context.SearchSpace.N0.N01.N1.N11",
+                            "Context.SearchSpace.N0.N01.N1.N12"
                         ],
-                        "Default": "Context.SearchSpace.N0.N02.N1.N11",
+                        "Default": "Context.SearchSpace.N0.N01.N1.N11",
                         "Type": "NominalHyperparameter",
+                        "Level": 1
+                    },
+                    "Type": "Category"
+                },
+                "N02": {
+                    "I1": {
+                        "Lower": 10,
+                        "Upper": 1000,
+                        "Default": 100,
+                        "Type": "IntegerHyperparameter",
                         "Level": 1
                     },
                     "O1": {
@@ -135,26 +135,21 @@
                     "Instance": {
                         "RandomSearch": {
                             "SamplingSize": 10,
+                            "MultiObjective": true,
                             "Type": "random_search"
                         }
                     }
                 },
                 "Validator": {
                     "ExternalValidator": {
-                        "QualityValidator": {
-                            "Split": {
-                                "HoldOut": {
-                                    "TrainingSet": 0.7
-                                }
-                            },
-                            "QualityThreshold": 0.0,
-                            "Type": "quality_validator"
+                        "MockValidator": {
+                            "Type": "mock_validator"
                         }
                     }
                 },
                 "CandidateSelector": {
                     "RandomMultiPointProposal": {
-                        "NumberOfPoints": 5,
+                        "NumberOfPoints": 1,
                         "Type": "random_multi_point"
                     }
                 }
@@ -177,26 +172,21 @@
                     "Instance": {
                         "RandomSearch": {
                             "SamplingSize": 10,
+                            "MultiObjective": true,
                             "Type": "random_search"
                         }
                     }
                 },
                 "Validator": {
                     "ExternalValidator": {
-                        "QualityValidator": {
-                            "Split": {
-                                "HoldOut": {
-                                    "TrainingSet": 0.65
-                                }
-                            },
-                            "QualityThreshold": 0.3,
-                            "Type": "quality_validator"
+                        "MockValidator": {
+                            "Type": "mock_validator"
                         }
                     }
                 },
                 "CandidateSelector": {
                     "RandomMultiPointProposal": {
-                        "NumberOfPoints": 5,
+                        "NumberOfPoints": 1,
                         "Type": "random_multi_point"
                     }
                 }
@@ -228,6 +218,11 @@
                 "RepetitionPeriod": 1,
                 "TimeUnit": "seconds"
             }
+        }
+    },
+    "DistributionMode": {
+        "AsynchronousDistribution": {
+            "Type": "asynchronous_distribution"
         }
     },
     "DefaultConfigurationHandler": {
