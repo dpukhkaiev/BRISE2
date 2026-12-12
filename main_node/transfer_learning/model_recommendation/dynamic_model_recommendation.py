@@ -159,8 +159,7 @@ class DynamicModelRecommendation(ModelRecommendation):
             if model_name in new_descriptions:
                 continue
 
-            new_descriptions[model_name] = {"Surrogate": model_description["Model"][0]["Surrogate"],
-                                            "Optimizer": model_description["Model"][0]["Optimizer"]}
+            new_descriptions[model_name] = self._surrogate_and_optimizer(model_description["Model"])
         return new_descriptions
 
     @staticmethod

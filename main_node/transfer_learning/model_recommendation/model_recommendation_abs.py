@@ -31,3 +31,12 @@ class ModelRecommendation(ABC):
        or None if there is no recommendation
        """
         pass
+
+    @staticmethod
+    def _surrogate_and_optimizer(record: List[Dict]) -> Dict:
+        """
+        Read the recommendation of a model from the record that the model made of its last prediction.
+        :param record: the descriptions of the surrogates that the model built in that prediction, each with its optimizer
+        :return: {"Surrogate": ..., "Optimizer": ...}
+        """
+        return {"Surrogate": record[0]["Surrogate"], "Optimizer": record[0]["Optimizer"]}

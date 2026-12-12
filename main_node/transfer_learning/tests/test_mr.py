@@ -6,8 +6,12 @@ import numpy as np
 from core_entities.experiment import Experiment
 from core_entities.search_space import SearchSpace, get_search_space_record
 from configuration_selection.configuration_selection import ConfigurationSelection
+from configuration_selection.model.predictor import Predictor
+from reconfiguration.effector import Effector
+from reconfiguration.reconfiguration_module import ReconfigurationModule
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 from transfer_learning.model_recommendation.dynamic_model_recommendation import DynamicModelRecommendation
+from transfer_learning.model_recommendation.few_shot import FewShotRecommendation
 from sklearn.gaussian_process import GaussianProcessRegressor
 from tools.initial_config import load_experiment_setup
 from tools.restore_db import RestoreDB
@@ -257,6 +261,101 @@ class TestModelOfTheLevel:
             expected = _model(n_restarts_optimizer=level + 1)
             assert mapping[model_name]["Surrogate"] == expected["Surrogate"]
             assert mapping[model_name]["Optimizer"] == expected["Optimizer"]
+
+
+class TestFewShotRecommendation:
+
+    def test_recommends_the_surrogate_and_optimizer_that_each_model_of_the_source_used(self):
+        """
+        The last dump of the source holds one model per level of its search space, and the recommendation holds the
+        surrogate and the optimizer that each of them used.
+        """
+        source = _FewShotSource()
+        source.predict_until_dumped()
+
+        mapping = source.recommendation().recommend_best_model([source.record()])
+
+        used = source.experiment.description["ConfigurationSelection"]["Predictor"]
+        assert set(mapping) == {"Model_0", "Model_1"}
+        for model_name in mapping:
+            assert mapping[model_name]["Surrogate"] == used[model_name]["Surrogate"]
+            assert mapping[model_name]["Optimizer"] == used[model_name]["Optimizer"]
+
+    def test_recommends_the_surrogate_that_the_source_was_reconfigured_to(self):
+        """
+        A model of the source that was reconfigured after its first dump is recommended as it was when the last dump was
+        made.
+        """
+        source = _FewShotSource()
+        source.predict_until_dumped()
+        surrogate = deepcopy(source.experiment.description["ConfigurationSelection"]["Predictor"]["Model_1"]["Surrogate"])
+        surrogate["Instance"]["TreeParzenEstimator"]["Parameters"]["top_n_percent"] = 25
+        reconfiguration_module = ReconfigurationModule.get_or_create(source.experiment)
+        reconfiguration_module.change_variant("Surrogate", surrogate, ["Model_1"])
+        reconfiguration_module.check_for_reconfiguration()
+        source.predict_until_dumped()
+
+        mapping = source.recommendation().recommend_best_model([source.record()])
+
+        assert mapping["Model_1"]["Surrogate"] == surrogate
+
+    def test_transfers_the_models_of_the_source_once(self):
+        source = _FewShotSource()
+        source.predict_until_dumped()
+        recommendation = source.recommendation()
+
+        assert recommendation.recommend_best_model([source.record()]) is not None
+        assert recommendation.recommend_best_model([source.record()]) is None
+
+    def test_recommends_nothing_when_the_source_has_no_dumped_models(self):
+        description, _ = load_experiment_setup(test_cases_folder + "test_case_12.json")
+        recommendation = FewShotRecommendation(description, "target")
+
+        assert recommendation.recommend_best_model([{"Exp_unique_ID": "source", "Models_dumps": []}]) is None
+
+
+class _FewShotSource:
+    """A source experiment of test case 12 ('Model_0' and 'Model_1', one per level of its hierarchical space), run by a
+    predictor, with its measured configurations, the first of them sampled. The optimizers' generations (7 and 11)
+    mark the models."""
+
+    MAX_PREDICTIONS_UNTIL_DUMPED = 10  # After this many predictions without a dump, the test fails.
+
+    def __init__(self):
+        Effector.clear_all()
+        description, search_space = load_experiment_setup(test_cases_folder + "test_case_12.json")
+        description = deepcopy(description)
+        predictor_block = description["ConfigurationSelection"]["Predictor"]
+        predictor_block["Model_0"]["Optimizer"]["Instance"]["MOEA"]["Generations"] = 7
+        predictor_block["Model_1"]["Optimizer"]["Instance"]["MOEA"]["Generations"] = 11
+        self.experiment = Experiment(description, search_space)
+        self.predictor = Predictor(self.experiment.unique_id, self.experiment.description, search_space)
+        self.measured = []
+        self.rng = np.random.default_rng(0)
+        for _ in range(30):
+            self._measure(self.predictor.predict(self.measured, sample=True)[0])
+
+    def predict_until_dumped(self):
+        """Predict until the predictor dumps one more combination of models (one that built in the call)."""
+        dumps = len(self.predictor.hierarchical_models_dumps)
+        for _ in range(self.MAX_PREDICTIONS_UNTIL_DUMPED):
+            self._measure(self.predictor.predict(self.measured)[0])
+            if len(self.predictor.hierarchical_models_dumps) > dumps:
+                return
+        raise AssertionError("the predictor dumped no models")
+
+    def record(self) -> dict:
+        """The record of the source experiment as the target reads it, with the models dumped by the predictor."""
+        return {"Exp_unique_ID": "source", "Models_dumps": self.predictor.hierarchical_models_dumps}
+
+    def recommendation(self) -> FewShotRecommendation:
+        """A few-shot recommendation of a target with the description of the source."""
+        return FewShotRecommendation(self.experiment.description, "target")
+
+    def _measure(self, configuration):
+        configuration.results = {"Y1": float(self.rng.uniform())}
+        configuration.status["measured"] = True
+        self.measured.append(configuration)
 
 
 def _model(n_restarts_optimizer: int) -> dict:
