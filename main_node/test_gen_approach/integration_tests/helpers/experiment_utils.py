@@ -14,6 +14,7 @@ from core_entities.search_space import SearchSpace
 from core_entities.experiment import Experiment
 
 from configuration_selection.configuration_selection import ConfigurationSelection
+from reconfiguration.reconfiguration_module import ReconfigurationModule
 
 PHASE1_OUTPUT_DIR = Path(__file__).resolve().parent.parent.parent / "test_generation" / "output_configs"
 
@@ -108,7 +109,7 @@ def get_configuration_fixture_name(parameter_types: str):
 
 def create_configuration_selection(experiment: Experiment):
     try:
-        return ConfigurationSelection(experiment)
+        return ConfigurationSelection(experiment, ReconfigurationModule(experiment))
     except Exception as e:
         print(f"Failed to create ConfigurationSelection: {e}")
         print_stack()

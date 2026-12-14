@@ -4,6 +4,7 @@ os.environ["TEST_MODE"] = "UNIT_TEST"
 
 import pytest
 
+from reconfiguration.effector import EffectorRegistry
 from stop_condition.stop_condition_selector import launch_stop_condition_threads
 from stop_condition.improvement_based import ImprovementBasedType
 from stop_condition.quantity_based import QuantityBasedType
@@ -102,7 +103,7 @@ class TestStopConditionIntegration:
         )
         experiment.send_state_to_db()
 
-        activated_scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        activated_scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
         assert len(activated_scs) >= 1, (
             f"No SCs were activated for test case {test_case_number}"
         )
@@ -145,7 +146,7 @@ class TestStopConditionIntegration:
         cs = create_configuration_selection(experiment)
         _run_cs_iterations(experiment, cs, config_fixture, get_workers, objective_count)
 
-        activated_scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        activated_scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
         assert len(activated_scs) >= 1
 
         for sc in activated_scs:
@@ -271,7 +272,7 @@ class TestStopConditionPhase1:
         )
         experiment.send_state_to_db()
 
-        activated_scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        activated_scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
 
         expression = exp_desc["StopCondition"]["StopConditionTriggerLogic"]["Expression"]
         assert len(activated_scs) == len(exp_desc["StopCondition"]["Instance"]), (
@@ -306,7 +307,7 @@ class TestStopConditionPhase1:
         cs = create_configuration_selection(experiment)
         _run_cs_iterations(experiment, cs, get_configurations_2_float, get_workers, objective_count)
 
-        scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
         assert len(scs) >= 1, f"No SCs were activated for {config_file}"
 
         for sc in scs:

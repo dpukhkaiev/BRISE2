@@ -271,8 +271,7 @@ class TestReconfigurationModuleRequests:
     def test_request_reaches_a_full_description_component_only_when_it_is_applied(self, reconf_module:ReconfigurationModule):
         """Test that a request that is not applied yet does not change the description the repeater holds"""
         experiment = reconf_module.experiment
-        rep_manager = RepeaterOrchestration(experiment_id=experiment.unique_id, experiment=experiment)
-        reconf_module.executor.update_effectors(do_cleanup=False)
+        rep_manager = RepeaterOrchestration(experiment_id=experiment.unique_id, effector_registry=reconf_module.executor.registry, experiment=experiment)
 
         def repetition_manager(max_tasks: int):
             return {"MaxFailedTasksPerConfiguration": 1,

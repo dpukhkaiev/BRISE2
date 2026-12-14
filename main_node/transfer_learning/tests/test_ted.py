@@ -7,6 +7,7 @@ from core_entities.search_space import SearchSpace
 from tools.initial_config import load_experiment_setup
 from tools.restore_db import RestoreDB
 from configuration_selection.configuration_selection import ConfigurationSelection
+from reconfiguration.reconfiguration_module import ReconfigurationModule
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 from transfer_learning.transfer_expediency_determination.rgpe_comparator import RgpeComparator
 
@@ -26,7 +27,7 @@ class TestTED:
         rdb.restore()
         experiment_description_file = "./Resources/tests/test_cases_product_configurations/EnergyExperimentWithTL.json"
         experiment, search_space = self.initialize_exeriment(experiment_description_file)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         predicted, measured = cs.send_new_configurations_to_measure("","","", get_workers)
         results = get_energy_configurations[0]['Result']
         predicted[0].results = results
@@ -52,7 +53,7 @@ class TestTED:
     def test_2(self, get_workers, get_configurations_2_float):
         """similar experiment found"""
         experiment, search_space = self.initialize_exeriment(experiment_description_file)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
         results = get_configurations_2_float[0]['Result']
         del results["Y3"]
@@ -107,7 +108,7 @@ class TestTED:
             }
         }
         experiment, search_space = self.initialize_exeriment(experiment_description_file, rgpe_skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id,
                                           experiment_description=experiment.description)
         assert isinstance(tl.ted_module.comparator, RgpeComparator)
@@ -168,7 +169,7 @@ class TestTED:
             }
         }
         experiment, search_space = self.initialize_exeriment(experiment_description_file, clustering_skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
         results = get_configurations_2_float[0]['Result']
         del results["Y3"]
@@ -228,7 +229,7 @@ class TestTED:
             }
         }
         experiment, search_space = self.initialize_exeriment(experiment_description_file, clustering_skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
         results = get_configurations_2_float[0]['Result']
         del results["Y3"]
@@ -267,7 +268,7 @@ class TestTED:
         rdb.cleanup()
         rdb.restore()
         experiment, search_space = self.initialize_exeriment(experiment_description_file)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
         results = get_configurations_2_float[0]['Result']
         del results["Y3"]

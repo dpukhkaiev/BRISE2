@@ -22,6 +22,7 @@ class StopCondition(ABC):
         self.experiment_id = experiment_id
         self.stop_condition_type = stop_condition_parameters["Name"]
         self.decision = False
+        self.active = True
         self.logger = logging.getLogger(stop_condition_parameters["Name"])
         self.repetition_interval = datetime.timedelta(**{
             description["StopConditionTriggerLogic"]["InspectionParameters"]["TimeUnit"]:

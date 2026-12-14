@@ -19,9 +19,15 @@ class ConfigurationSelection:
     Orchestration class for Configuration Selection module.
     """
 
-    def __init__(self, experiment: Experiment):
+    def __init__(self, experiment: Experiment, reconfiguration_module: ReconfigurationModule):
+        """
+        :param experiment: the experiment to optimize
+        :param reconfiguration_module: the module of the experiment, whose registry holds the effectors of this and of nested components
+        """
         self.sub = API()
         self.experiment = experiment
+        self.reconfiguration_module = reconfiguration_module
+        self.effector_registry = reconfiguration_module.executor.registry
 
         self._init_predictor(self.experiment.description)
         self._init_transfer_learning(self.experiment.description)
@@ -36,7 +42,8 @@ class ConfigurationSelection:
         self.predictor: Predictor = Predictor(
             self.experiment.unique_id,
             experiment_description,
-            self.experiment.search_space
+            self.experiment.search_space,
+            self.effector_registry
         )
 
     @Effector.effector("TransferLearning", full_description=True)
@@ -98,13 +105,12 @@ class ConfigurationSelection:
                                                   transfer_submodules["Model_transfer"].
                                                   recommend_best_model(similar_experiments))
                     if transferred_mapping_models is not None:
-                        reconf = ReconfigurationModule.get_or_create(self.experiment)
-                        with reconf.batch():
+                        with self.reconfiguration_module.batch():
                             for model_name, descriptions in transferred_mapping_models.items():
                                 for vp in ["Surrogate", "Optimizer"]:
-                                    reconf.change_variant(vp, descriptions[vp], [model_name])
+                                    self.reconfiguration_module.change_variant(vp, descriptions[vp], [model_name])
 
-                        reconf.check_for_reconfiguration()
+                        self.reconfiguration_module.check_for_reconfiguration()
 
                         self.logger.info(f"New combination of surrogate models is recommended for this iteration: \
                                                                  {transferred_mapping_models.values()}")

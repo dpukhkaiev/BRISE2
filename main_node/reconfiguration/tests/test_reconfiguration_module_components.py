@@ -268,12 +268,10 @@ class TestReconfigurationModuleComponents:
         """Test that stop condition are changed"""
         experiment = reconf_module.experiment
 
-        sc_selector = StopConditionSelector()
+        sc_selector = StopConditionSelector(reconf_module.executor.registry)
         old_scs = sc_selector.launch_stop_condition_threads(experiment.unique_id, experiment)
         old_sc_validator = sc_selector.stop_condition_validator
 
-        # Add StopCondition point
-        reconf_module.executor.update_effectors(do_cleanup=False) # Set to False to prevent to cleanup "StopCondition" VP
 
         assert len(old_scs) == 1
         assert isinstance(old_scs[0], BadConfigurationBasedType)
@@ -322,10 +320,7 @@ class TestReconfigurationModuleComponents:
     def test_change_repetition_manager(self, reconf_module:ReconfigurationModule):
         experiment = reconf_module.experiment
 
-        rep_manager = RepeaterOrchestration(experiment_id=experiment.unique_id, experiment=experiment)
-
-        # Add varibility point
-        reconf_module.executor.update_effectors(do_cleanup=False)
+        rep_manager = RepeaterOrchestration(experiment_id=experiment.unique_id, effector_registry=reconf_module.executor.registry, experiment=experiment)
 
         # Assert config was loaded correctly
         repeater = rep_manager.get_repeater(False)

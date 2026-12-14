@@ -11,6 +11,7 @@ from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from core_entities.search_space import get_search_space_record
 from configuration_selection.configuration_selection import ConfigurationSelection
+from reconfiguration.reconfiguration_module import ReconfigurationModule
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 from transfer_learning.model_recommendation.few_shot import FewShotRecommendation
 from transfer_learning.transfer_expediency_determination.rgpe_comparator import RgpeComparator
@@ -314,7 +315,7 @@ class TestTransferLearningUnit:
         reset_database()
         experiment, search_space = self._load_experiment()
         self._write_search_space_to_db(experiment, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
             experiment_description=experiment.description,
@@ -349,7 +350,7 @@ class TestTransferLearningUnit:
         }
         experiment, search_space = self._load_experiment(skeleton)
         self._write_search_space_to_db(experiment, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
             experiment_description=experiment.description,
@@ -368,7 +369,7 @@ class TestTransferLearningUnit:
             }
         }
         experiment, _ = self._load_experiment(skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
             experiment_description=experiment.description,
@@ -400,7 +401,7 @@ class TestTransferLearningUnit:
             }
         }
         experiment, _ = self._load_experiment(skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
             experiment_description=experiment.description,
@@ -436,7 +437,7 @@ class TestTransferLearningUnit:
             }
         }
         experiment, _ = self._load_experiment(skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
             experiment_description=experiment.description,
@@ -473,7 +474,7 @@ class TestTransferLearningUnit:
             }
         }
         experiment, _ = self._load_experiment(skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
             experiment_description=experiment.description,
@@ -493,7 +494,7 @@ class TestTransferLearningUnit:
             }
         }
         experiment, _ = self._load_experiment(skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(
             experiment_id=experiment.unique_id,
             experiment_description=experiment.description,

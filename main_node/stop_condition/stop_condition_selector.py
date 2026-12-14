@@ -5,14 +5,17 @@ from core_entities.experiment import Experiment
 from tools.mongo_dao import MongoDB
 from tools.reflective_class_import import reflective_class_import
 
-from reconfiguration.effector import Effector
+from reconfiguration.effector import Effector, EffectorRegistry
 
 class StopConditionSelector:
+    """Launches and replaces the stop conditions of one experiment.
 
-    stop_conditions = []
-    stop_condition_validator = None
+    :param effector_registry: the registry of the experiment's effectors"""
 
-    def __init__(self):
+    def __init__(self, effector_registry: EffectorRegistry):
+        self.effector_registry = effector_registry
+        self.stop_conditions = []
+        self.stop_condition_validator = None
         self.logger = logging.getLogger(__name__)
 
     def launch_stop_condition_threads(self, experiment_id: str, experiment: Experiment = None):
@@ -46,15 +49,15 @@ class StopConditionSelector:
     @Effector.effector("StopCondition")
     def _init_stop_conditions(self, description):
         # Stop old threads
-        if StopConditionSelector.stop_condition_validator is not None:
-            StopConditionSelector.stop_condition_validator.stop_threads()
+        if self.stop_condition_validator is not None:
+            self.stop_condition_validator.stop_threads()
 
-        for sc in StopConditionSelector.stop_conditions:
+        for sc in self.stop_conditions:
             sc.stop_threads()
         
         # Create stop condition validator
         stop_condition_validator_class = reflective_class_import(class_name="StopConditionValidator", folder_path="stop_condition")
-        StopConditionSelector.stop_condition_validator = stop_condition_validator_class(self.experiment_id, description)
+        self.stop_condition_validator = stop_condition_validator_class(self.experiment_id, description)
         self.logger.debug("Assigned Stop Condition validator.")
 
         activated_scs = []
@@ -69,15 +72,16 @@ class StopConditionSelector:
             else:
                 self.logger.warning(f"{sc_name} is not used in StopConditionTriggerLogic definition and will be ignored!")
 
-        StopConditionSelector.stop_conditions = activated_scs
+        self.stop_conditions = activated_scs
         return activated_scs
     
 
-def launch_stop_condition_threads(experiment_id: str, experiment: Experiment = None):
+def launch_stop_condition_threads(experiment_id: str, effector_registry: EffectorRegistry, experiment: Experiment = None):
     """
     Wrapper for creating a class instance and calling the launch_stop_condition_threads method
     :param experiment_id: the unique ID of the Experiment
+    :param effector_registry: the registry of the experiment's effectors
     :param experiment: Experiment class instance, (!)used only in tests
     :return: activated stop condition entities
     """
-    return StopConditionSelector().launch_stop_condition_threads(experiment_id, experiment)
+    return StopConditionSelector(effector_registry).launch_stop_condition_threads(experiment_id, experiment)

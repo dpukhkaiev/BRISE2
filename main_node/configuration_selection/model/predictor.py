@@ -13,7 +13,7 @@ from core_entities.search_space import SearchSpace
 from tools.mongo_dao import MongoDB
 from configuration_selection.model.model import Model
 
-from reconfiguration.effector import Effector
+from reconfiguration.effector import Effector, EffectorRegistry
 REGION_COLUMN_SUFFIX = "__region"
 
 
@@ -31,8 +31,10 @@ class Predictor:
     def __init__(self,
                  experiment_id: str,
                  experiment_description: Mapping,
-                 search_space: SearchSpace):
+                 search_space: SearchSpace,
+                 effector_registry: EffectorRegistry):
         self.experiment_id = experiment_id
+        self.effector_registry = effector_registry
         self.predictor_config = experiment_description["ConfigurationSelection"]["Predictor"]
         self.objectives = Objectives.from_description(experiment_description["Context"]["TaskConfiguration"]["Objectives"])
         self.search_space = search_space
@@ -51,7 +53,8 @@ class Predictor:
         for r in self.search_space.regions:
             level = r[0].level
             type = models_types[level]
-            model = Model(model_name=type[0], model_description=type[1], region=r, objectives=self.objectives)
+            model = Model(model_name=type[0], model_description=type[1], region=r, objectives=self.objectives,
+                          effector_registry=self.effector_registry)
             self.mapping_region_model[r] = model
 
         self._init_mapping_region_sampling_strategy(experiment_description["ConfigurationSelection"]["SamplingStrategy"])

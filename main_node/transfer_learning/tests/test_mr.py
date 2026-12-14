@@ -7,7 +7,6 @@ from core_entities.experiment import Experiment
 from core_entities.search_space import SearchSpace, get_search_space_record
 from configuration_selection.configuration_selection import ConfigurationSelection
 from configuration_selection.model.predictor import Predictor
-from reconfiguration.effector import Effector
 from reconfiguration.reconfiguration_module import ReconfigurationModule
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 from transfer_learning.model_recommendation.dynamic_model_recommendation import DynamicModelRecommendation
@@ -40,7 +39,7 @@ class TestMR:
             "Search_space", get_search_space_record(search_space, experiment.unique_id)
         )
 
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id,
                                           experiment_description=experiment.description)
         predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -123,7 +122,7 @@ class TestMR:
             "Search_space", get_search_space_record(search_space, experiment.unique_id)
         )
 
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id,
                                           experiment_description=experiment.description)
         predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -185,7 +184,7 @@ class TestMR:
             }
         }
         experiment, search_space = self.initialize_experiment(few_shot_skeleton)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         tl = TransferLearningOrchestrator(experiment_id=experiment.unique_id,
                                           experiment_description=experiment.description)
         predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -290,9 +289,8 @@ class TestFewShotRecommendation:
         source.predict_until_dumped()
         surrogate = deepcopy(source.experiment.description["ConfigurationSelection"]["Predictor"]["Model_1"]["Surrogate"])
         surrogate["Instance"]["TreeParzenEstimator"]["Parameters"]["top_n_percent"] = 25
-        reconfiguration_module = ReconfigurationModule.get_or_create(source.experiment)
-        reconfiguration_module.change_variant("Surrogate", surrogate, ["Model_1"])
-        reconfiguration_module.check_for_reconfiguration()
+        source.reconfiguration_module.change_variant("Surrogate", surrogate, ["Model_1"])
+        source.reconfiguration_module.check_for_reconfiguration()
         source.predict_until_dumped()
 
         mapping = source.recommendation().recommend_best_model([source.record()])
@@ -322,14 +320,15 @@ class _FewShotSource:
     MAX_PREDICTIONS_UNTIL_DUMPED = 10  # After this many predictions without a dump, the test fails.
 
     def __init__(self):
-        Effector.clear_all()
         description, search_space = load_experiment_setup(test_cases_folder + "test_case_12.json")
         description = deepcopy(description)
         predictor_block = description["ConfigurationSelection"]["Predictor"]
         predictor_block["Model_0"]["Optimizer"]["Instance"]["MOEA"]["Generations"] = 7
         predictor_block["Model_1"]["Optimizer"]["Instance"]["MOEA"]["Generations"] = 11
         self.experiment = Experiment(description, search_space)
-        self.predictor = Predictor(self.experiment.unique_id, self.experiment.description, search_space)
+        self.reconfiguration_module = ReconfigurationModule(self.experiment)
+        self.predictor = Predictor(self.experiment.unique_id, self.experiment.description, search_space,
+                                   self.reconfiguration_module.executor.registry)
         self.measured = []
         self.rng = np.random.default_rng(0)
         for _ in range(30):

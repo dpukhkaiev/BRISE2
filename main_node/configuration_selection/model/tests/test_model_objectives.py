@@ -6,6 +6,7 @@ import pytest
 from configuration_selection.model.model import Model
 from core_entities.configuration import Configuration
 from core_entities.objectives import Objectives
+from reconfiguration.effector import EffectorRegistry
 
 # test case and key of its model, by how the model handles several objectives
 CASES = {
@@ -34,7 +35,7 @@ def _model(description: dict, search_space, key: str) -> Model:
             else:
                 part["Instance"]["RandomSearch"]["SamplingSize"] = 100
     objectives = Objectives.from_description(description["Context"]["TaskConfiguration"]["Objectives"])
-    return Model(key, model_description, search_space.regions[0], objectives)
+    return Model(key, model_description, search_space.regions[0], objectives, EffectorRegistry())
 
 
 def _measured_configurations(region, objectives_description: dict) -> list:

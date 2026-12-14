@@ -10,7 +10,7 @@ from tools.mongo_dao import MongoDB
 from tools.rabbitmq_common_tools import RabbitMQConnection, publish
 from tools.reflective_class_import import reflective_class_import
 
-from reconfiguration.effector import Effector
+from reconfiguration.effector import Effector, EffectorRegistry
 
 logging.getLogger("pika").propagate = False
 
@@ -21,13 +21,15 @@ class RepeaterOrchestration:
     and configuration status management.
     """
 
-    def __init__(self, experiment_id: str, experiment=None):
+    def __init__(self, experiment_id: str, effector_registry: EffectorRegistry, experiment=None):
         """
         :param experiment_id: ID of experiment, required to get experiment description from DB
+        :param effector_registry: the registry of the experiment's effectors
         :param experiment: Experiment class instance, (!)used only in tests
         """
         self.logger = logging.getLogger(__name__)
         self.experiment_id = experiment_id
+        self.effector_registry = effector_registry
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             self.database = MongoDB(os.getenv("BRISE_DATABASE_HOST"),
                                     os.getenv("BRISE_DATABASE_PORT"),

@@ -3,6 +3,7 @@ import json
 from core_entities.configuration import Configuration
 from core_entities.experiment import Experiment
 from core_entities.search_space import SearchSpace
+from reconfiguration.effector import EffectorRegistry
 from repeater.repeater_selector import RepeaterOrchestration
 from tools.restore_db import RestoreDB
 
@@ -156,7 +157,7 @@ def test_each_objective_is_checked_against_its_own_expected_range(get_experiment
     objectives["Y1"].update({"MinExpectedValue": 0, "MaxExpectedValue": 10})
     objectives["Y2"].update({"MinExpectedValue": 100, "MaxExpectedValue": 200})
     experiment = Experiment(experiment_description, search_space)
-    orchestrator = RepeaterOrchestration(experiment.unique_id, experiment)
+    orchestrator = RepeaterOrchestration(experiment.unique_id, EffectorRegistry(), experiment)
     tasks = [{"result": {"Y1": 5, "Y2": 150}},  # inside both ranges
              {"result": {"Y1": 5, "Y2": 50}},  # Y2 below its range
              {"result": {"Y1": 50, "Y2": 150}}]  # Y1 above its range
@@ -195,7 +196,7 @@ def measure_task(configurations_sample: list, tasks_sample: list, experiment_des
     configuration.number_of_failed_tasks = number_of_failed_tasks
     for i in range(0, measured_tasks):
         configuration.add_task(tasks_sample[i], experiment.objectives)
-    orchestrator = RepeaterOrchestration(experiment.unique_id, experiment)
+    orchestrator = RepeaterOrchestration(experiment.unique_id, EffectorRegistry(), experiment)
     if config_type == Configuration.Type.DEFAULT:
         orchestrator._type = orchestrator.get_repeater(True)
     else:

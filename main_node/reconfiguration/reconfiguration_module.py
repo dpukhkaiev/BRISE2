@@ -1,5 +1,4 @@
 import logging
-import os
 import json
 
 from reconfiguration.reconfiguration_executor import ReconfigurationExecutor
@@ -19,10 +18,9 @@ class ReconfigurationModule():
     `check_for_reconfiguration()` applies it, once. Requests are made in batches: a batch is one `with batch():` block, or
     one message of the queue, and it is accepted or rejected as a whole. A request outside a block is a batch of one."""
 
-    instance = None
-
     def __init__(self, experiment: Experiment):
-        """Init the module if arguments are not None. Otherwise return the current instance/singleton"""
+        """Set up the module of the experiment: the feature selection (a copy of the experiment's description), no pending
+        request, and the executor, which owns the registry of the experiment's effectors."""
         self.logger = logging.getLogger(__name__)
 
         self.experiment = experiment
@@ -40,11 +38,11 @@ class ReconfigurationModule():
 
         self.executor = ReconfigurationExecutor()
 
-        ReconfigurationModule.instance = self
-
-        if os.environ.get('TEST_MODE') != 'UNIT_TEST':
-            self.connection_thread = self._EventServiceConnection(self)
-            self.connection_thread.start()
+    def start_listening(self):
+        """Start the thread that receives the reconfiguration requests of the experiment from the queue.
+        Called once the components have registered their effectors."""
+        self.connection_thread = self._EventServiceConnection(self)
+        self.connection_thread.start()
 
     @contextmanager
     def batch(self):
@@ -230,13 +228,6 @@ class ReconfigurationModule():
 
         for key, value in new_attributes.items():
             parent[variability_point][key] = deepcopy(value)
-
-    @staticmethod
-    def get_or_create(experiment: Experiment):
-        if os.environ.get('TEST_MODE') == 'UNIT_TEST':
-            return ReconfigurationModule(experiment)
-
-        return ReconfigurationModule.instance if ReconfigurationModule.instance is not None else ReconfigurationModule(experiment)
 
     class _EventServiceConnection(RabbitMQConnection):
         """

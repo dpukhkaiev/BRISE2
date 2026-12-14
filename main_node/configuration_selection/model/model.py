@@ -16,17 +16,25 @@ from configuration_selection.model.candidate_selector.candidate_selector_orchest
 from configuration_selection.model.surrogate.composite_surrogate import CompositeSurrogate
 from core_entities.objectives import Criterion, Objectives
 
-from reconfiguration.effector import Effector
+from reconfiguration.effector import Effector, EffectorRegistry
 
 class Model:
-    def __init__(self, model_name:str, model_description: dict, region: Tuple, objectives: Objectives):
+    def __init__(self, model_name:str, model_description: Mapping, region: Tuple, objectives: Objectives,
+                 effector_registry: EffectorRegistry):
         self.model_name = model_name
+        self.effector_registry = effector_registry
         self.region = region
         self.objectives = objectives
 
         self.surrogate_orchestrator = SurrogateOrchestrator()
 
         self._init_model(model_description, vpoint=model_name)
+
+    def __getstate__(self):
+        """A pickled model, the dump of transfer learning, is a copy that registers no effectors"""
+        state = self.__dict__.copy()
+        state["effector_registry"] = None
+        return state
 
     @Effector.effector("Model") # VP Name definied by vpoint arg!
     def _init_model(self, model_description, vpoint=None, **kwargs):

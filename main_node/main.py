@@ -140,21 +140,25 @@ class MainThread(threading.Thread):
                       )
         self.logger.debug("Experiment description and search space regions sent to the API.")
 
+        # Create the reconfiguration module: its registry holds the effectors of the components built next.
+        self.reconfiguration_module = ReconfigurationModule(self.experiment)
+        effector_registry = self.reconfiguration_module.executor.registry
+
         # Create and launch Stop Condition services in separate threads.
-        self.sc_selector = StopConditionSelector() # Create and save instance to avoid that the effector is cleaned up!
-        self.sc_selector.launch_stop_condition_threads(self.experiment.unique_id)
-        
+        self.stop_condition_selector = StopConditionSelector(effector_registry)
+        self.stop_condition_selector.launch_stop_condition_threads(self.experiment.unique_id)
+
         # Instantiate main-node's client for the task and result exchanges with the workers, establish connection.
         self.wsc_client = WSClient(self.experiment.unique_id)
 
         # Initialize Repetition Manager - a mechanism for handling nondeterminism.
-        RepeaterOrchestration(experiment_id=self.experiment.unique_id, experiment=self.experiment)
+        RepeaterOrchestration(experiment_id=self.experiment.unique_id, effector_registry=effector_registry, experiment=self.experiment)
 
-        self.configuration_selection = ConfigurationSelection(self.experiment)
+        self.configuration_selection = ConfigurationSelection(self.experiment, self.reconfiguration_module)
+        self.behaviour_mock = ReconfigurationBehaviourMock(self.reconfiguration_module, self.configuration_selection, self.stop_condition_selector)
 
-        # Create reconfiguration module
-        self.reconf = ReconfigurationModule(self.experiment)
-        self.behaviour_mock = ReconfigurationBehaviourMock(self.reconf, self.configuration_selection)
+        # Receive reconfiguration requests once all the components have registered their effectors.
+        self.reconfiguration_module.start_listening()
 
         dch_o = DefaultConfigHandlerOrchestrator()
         default_config_handler = dch_o.get_default_configuration_handler(experiment=self.experiment)
@@ -230,7 +234,7 @@ class MainThread(threading.Thread):
                 self.behaviour_mock.new_configuration_measured(configuration)
 
                 # Reconfiguration
-                self.reconf.check_for_reconfiguration()
+                self.reconfiguration_module.check_for_reconfiguration()
 
                 self.consume_channel.basic_publish(exchange='get_worker_capacity_exchange',
                                                    routing_key=self.experiment.unique_id,
@@ -254,12 +258,12 @@ class MainThread(threading.Thread):
             self._is_interrupted = True
             optimal_configuration = self.experiment.get_final_report_and_result(
                 reconf_actions=self.behaviour_mock.reconfiguration_action_amount,
-                reconf_amount=self.reconf.performed_reconfigurations)
+                reconf_amount=self.reconfiguration_module.performed_reconfigurations)
             self._state = self.State.IDLE
 
             # Log reconfigurations
             self.logger.info("Performed reconfiguration actions: %s", self.behaviour_mock.reconfiguration_action_amount)
-            self.logger.info("Performed reconfigurations: %s", self.reconf.performed_reconfigurations)
+            self.logger.info("Performed reconfigurations: %s", self.reconfiguration_module.performed_reconfigurations)
 
             self.consume_channel.basic_publish(exchange='experiment_termination_exchange',
                                                routing_key=self.experiment.unique_id,

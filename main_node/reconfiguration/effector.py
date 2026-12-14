@@ -1,83 +1,103 @@
-from typing import Generic, TypeVar
-import gc
+from typing import Callable, List, Mapping, Optional, Tuple
 
-T = TypeVar("T")
 
-class Effector(Generic[T]):
-    """Store the effector method for the variablity point along with additional information.
+class Effector:
+    """Store the effector method for the variability point along with additional information.
     Allow to call the method with a new description and therefore configure the variability point."""
 
-    instances = []
-
-    def __init__(self, vp: str, instance, func, identifiers: list, args: dict, full_description: bool):
+    def __init__(self, vp: str, instance, func: Callable, identifiers: List, args: Mapping, full_description: bool):
         self.vp = vp
         self._instance = instance
         self._func = func
         self.identifiers = identifiers
         self.args = args
         self.full_description = full_description
-
-        # Make sure nothing gets added multiple times
-        if self not in self.instances:
-            Effector.instances.append(self)
-
-    def __del__(self):
-        # print("Deleted effector", self)
-        pass
+        # One effector per variability point of an instance, and per set of identifiers
+        self.key = (id(instance), func.__name__, vp, tuple(identifiers))
 
     def change(self, description):
-        """Calls the effector function with the given description"""
-        if self.args is not None:
-            self.args["initial"] = False  # Indicate that the change is a reconfiguration
-            self._func(self._instance, description, **self.args)
+        """Call the effector method of the instance with the given description, 
+        as a reconfiguration (`initial=False`). The stored arguments stay as registered."""
+        if len(self.args) > 0:
+            self._func(self._instance, description, **{**self.args, "initial": False})  # Indicate that the change is a reconfiguration
             return
 
         self._func(self._instance, description)
 
+    @staticmethod
     def effector(vp: str, identifiers: str = None, full_description: bool = False):
-        """Decorator to register a function as an effector.
+        """Decorator to register a method as an effector of a variability point.
 
-        :param identifiers: name of the variable of the class instance the decorator is used on"""
-        def effector(func):
-            def inner(self, *args, vp=vp, **kwargs):
+        A call of the method registers its effector in `self.effector_registry`, the registry of the instance's experiment,
+        and runs the method. If `self.effector_registry` is None, it registers nothing and runs the method.
 
-                # Use dynamic vp
-                if "vpoint" in kwargs is not None:
-                    vp = kwargs["vpoint"]
+        :param vp: name of the variability point of the effector
+        :param identifiers: name of the attribute of the instance that holds the identifier(s) of the effector
+        :param full_description: True: a change gives the method the full description of the experiment; False: the changed part of it"""
+        def decorator(func):
+            def inner(self, *args, **kwargs):
+                if self.effector_registry is None:
+                    return func(self, *args, **kwargs)
 
-                # Create the new effector instance
-                found_identifier = getattr(self, identifiers) if identifiers is not None else []
-                if not isinstance(found_identifier, list):
-                    found_identifier = [found_identifier]
+                found_identifiers = getattr(self, identifiers) if identifiers is not None else []
+                if not isinstance(found_identifiers, list):
+                    found_identifiers = [found_identifiers]
 
-                Effector(vp, self, func, found_identifier,
-                         args=kwargs if len(kwargs) > 0 else None,
-                         full_description=full_description)
-
-                return func(self, *args, **kwargs)
+                # The variability point is `vp`, or the `vpoint` argument of the call if it has one: a name that is only known
+                # when the method is called, for example "Surrogate_" + str(i)
+                effector = Effector(kwargs.get("vpoint", vp), self, func, list(found_identifiers),
+                                    args=kwargs, full_description=full_description)
+                return self.effector_registry.register(effector, lambda: func(self, *args, **kwargs))
             return inner
-        return effector
+        return decorator
 
-    def __eq__(self, value):
-        return self.vp == value.vp and self._func == value._func and self.identifiers == value.identifiers and self.args == value.args and self._instance == value._instance
 
-    @classmethod
-    def get_all(cls):
-        """Return all effector instances"""
-        return cls.instances
+class EffectorRegistry:
+    """The effectors of one experiment, one per variability point of an instance (and set of identifiers).
 
-    @classmethod
-    def cleanup(cls):
-        """Remove all effector instances that are not referenced anymore.
+    The effectors that are registered from within the method of an effector are removed when that method runs again."""
 
-        This needs to be done after a component is changed that itself uses effectors!"""
-        for e in list(cls.instances):
-            if len(gc.get_referrers(e._instance)) > 1:
-                continue
+    def __init__(self):
+        self._effectors = {}  # key -> effector, in the order of registration
+        self._registered_by = {}  # key -> keys of the effectors registered by its method
+        self._call_stack = []  # keys of the effectors whose methods have been called and not returned yet, the innermost last
 
-            cls.instances.remove(e)
+    def register(self, effector: Effector, call: Callable):
+        """Register the effector using its key, replacing the one with the same key, and run `call`, its method.
+        What the method registered the last time is removed first."""
+        key = effector.key
+        self._remove_registered_by(key)
 
-    @classmethod
-    def clear_all(cls):
-        """Clears all saved instances. Relevant for unit tests"""
-        cls.instances.clear()
+        self._effectors[key] = effector
+        self._registered_by[key] = []
+        if len(self._call_stack) > 0:
+            parent_registered = self._registered_by[self._call_stack[-1]]
+            if key not in parent_registered:
+                parent_registered.append(key)
+
+        self._call_stack.append(key)
+        try:
+            return call()
+        finally:
+            self._call_stack.pop()
+
+    def get_all(self) -> List[Effector]:
+        """Return all effectors"""
+        return list(self._effectors.values())
+
+    def matching(self, variability_point: str, identifiers: Optional[List]) -> List[Effector]:
+        """Return the effectors of the variability point whose identifiers match: all of them if no identifiers are given"""
+        return [e for e in self._effectors.values() if e.vp == variability_point and self._identifiers_match(e, identifiers)]
+
+    @staticmethod
+    def _identifiers_match(effector: Effector, identifiers: Optional[List]) -> bool:
+        if identifiers is None or len(identifiers) == 0:
+            return True
+
+        return len(effector.identifiers) != 0 and set(effector.identifiers) == set(identifiers)
+
+    def _remove_registered_by(self, key: Tuple):
+        """Remove the effectors that the method of the effector registered, including nested."""
+        for registered_key in self._registered_by.pop(key, []):
+            self._remove_registered_by(registered_key)
+            self._effectors.pop(registered_key, None)

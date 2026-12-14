@@ -20,8 +20,9 @@ class ReconfigurationBehaviourMock:
     - performAmount (int): How often the action will be performed
     """
 
-    def __init__(self, reconf_module: ReconfigurationModule, cs: ConfigurationSelection):
+    def __init__(self, reconf_module: ReconfigurationModule, cs: ConfigurationSelection, stop_condition_selector: StopConditionSelector):
         self.reconf_module = reconf_module
+        self._stop_condition_selector = stop_condition_selector
         self._experiment = reconf_module.experiment
         self._cs = cs
 
@@ -82,7 +83,7 @@ class ReconfigurationBehaviourMock:
             return False
 
         time_threshold = action["time"]
-        for sc in [c for c in StopConditionSelector.stop_conditions if isinstance(c, TimeBased)]:
+        for sc in [c for c in self._stop_condition_selector.stop_conditions if isinstance(c, TimeBased)]:
             seconds_elapsed = (datetime.datetime.now() - sc.time_started).total_seconds()
             if sc.interval - seconds_elapsed <= time_threshold:
                 return True
