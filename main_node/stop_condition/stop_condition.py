@@ -12,7 +12,13 @@ from tools.rabbitmq_common_tools import RabbitMQConnection, publish
 
 class StopCondition(ABC):
 
-    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str):
+    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str, start_time: datetime.datetime):
+        """
+        :param stop_condition_parameters: the condition's block of the description's `Instance`
+        :param description: the `StopCondition` block of the experiment description
+        :param experiment_id: the unique ID of the experiment
+        :param start_time: the start of the experiment's stop conditions, which a condition can count from
+        """
         self.database = MongoDB(os.getenv("BRISE_DATABASE_HOST"),
                                 os.getenv("BRISE_DATABASE_PORT"),
                                 os.getenv("BRISE_DATABASE_NAME"),
@@ -20,6 +26,7 @@ class StopCondition(ABC):
                                 os.getenv("BRISE_DATABASE_PASS"))
 
         self.experiment_id = experiment_id
+        self.start_time = start_time
         self.stop_condition_type = stop_condition_parameters["Name"]
         self.decision = False
         self.active = True

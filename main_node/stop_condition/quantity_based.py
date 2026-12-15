@@ -1,11 +1,12 @@
+import datetime
 import os
 from stop_condition.stop_condition import StopCondition
 
 
 class QuantityBasedType(StopCondition):
 
-    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str):
-        super().__init__(stop_condition_parameters, description, experiment_id)
+    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str, start_time: datetime.datetime):
+        super().__init__(stop_condition_parameters, description, experiment_id, start_time)
         self.max_configs = stop_condition_parameters["Parameters"]["MaxConfigs"]
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             self.start_threads()

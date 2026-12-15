@@ -1,3 +1,4 @@
+import datetime
 import os
 import pickle
 
@@ -6,8 +7,8 @@ from stop_condition.stop_condition import StopCondition
 
 class GuaranteedType(StopCondition):
 
-    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str):
-        super().__init__(stop_condition_parameters, description, experiment_id)
+    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str, start_time: datetime.datetime):
+        super().__init__(stop_condition_parameters, description, experiment_id, start_time)
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             self.start_threads()
 

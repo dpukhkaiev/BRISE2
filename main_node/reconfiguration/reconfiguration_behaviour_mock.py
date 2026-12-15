@@ -84,7 +84,7 @@ class ReconfigurationBehaviourMock:
 
         time_threshold = action["time"]
         for sc in [c for c in self._stop_condition_selector.stop_conditions if isinstance(c, TimeBased)]:
-            seconds_elapsed = (datetime.datetime.now() - sc.time_started).total_seconds()
+            seconds_elapsed = (datetime.datetime.now() - sc.start_time).total_seconds()
             if sc.interval - seconds_elapsed <= time_threshold:
                 return True
 

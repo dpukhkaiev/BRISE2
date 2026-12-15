@@ -1,3 +1,4 @@
+import datetime
 import logging
 import os
 
@@ -9,6 +10,9 @@ from reconfiguration.effector import Effector, EffectorRegistry
 
 class StopConditionSelector:
     """Launches and replaces the stop conditions of one experiment.
+
+    A launch records the start of the experiment, and every stop condition the selector builds, also on a replacement,
+    gets it as its `start_time`.
 
     :param effector_registry: the registry of the experiment's effectors"""
 
@@ -26,7 +30,8 @@ class StopConditionSelector:
         """
 
         self.experiment_id = experiment_id
-        
+        self.start_time = datetime.datetime.now()
+
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             database = MongoDB(os.getenv("BRISE_DATABASE_HOST"),
                             os.getenv("BRISE_DATABASE_PORT"),
@@ -66,7 +71,7 @@ class StopConditionSelector:
             sc_type = description["Instance"][sc]["Type"]
             if sc_name in description["StopConditionTriggerLogic"]["Expression"]:
                 stop_condition_class = reflective_class_import(class_name=sc_type, folder_path="stop_condition")
-                temp = stop_condition_class(description["Instance"][sc], description, self.experiment_id)
+                temp = stop_condition_class(description["Instance"][sc], description, self.experiment_id, self.start_time)
                 activated_scs.append(temp)
                 self.logger.debug(f"Assigned {sc_name} Stop Condition of type {sc_type}.")
             else:
