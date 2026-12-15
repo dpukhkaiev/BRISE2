@@ -190,7 +190,7 @@ class TestStopConditionTypes:
             "Type": "quantity_based",
             "Parameters": {"MaxConfigs": 1000},
         }
-        sc = QuantityBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now())
+        sc = QuantityBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert isinstance(sc.decision, bool)
         assert sc.decision is False
@@ -202,7 +202,7 @@ class TestStopConditionTypes:
             "Type": "quantity_based",
             "Parameters": {"MaxConfigs": 1},
         }
-        sc = QuantityBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now())
+        sc = QuantityBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert sc.decision is True
 
@@ -213,13 +213,13 @@ class TestStopConditionTypes:
             "Type": "improvement_based",
             "Parameters": {"MaxConfigsWithoutImprovement": 100},
         }
-        sc = ImprovementBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now())
+        sc = ImprovementBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert isinstance(sc.decision, bool)
 
     def test_validation_based(self):
         sc_params = {"Name": "sc", "Type": "validation_based"}
-        sc = ValidationBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now())
+        sc = ValidationBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert isinstance(sc.decision, bool)
 
@@ -230,7 +230,7 @@ class TestStopConditionTypes:
             "Type": "time_based",
             "Parameters": {"MaxRunTime": 3600, "TimeUnit": "seconds"},
         }
-        sc = TimeBased(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now())
+        sc = TimeBased(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert sc.decision is False
 
@@ -241,7 +241,7 @@ class TestStopConditionTypes:
             "Type": "time_based",
             "Parameters": {"MaxRunTime": 0, "TimeUnit": "seconds"},
         }
-        sc = TimeBased(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now())
+        sc = TimeBased(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert sc.decision is True
 

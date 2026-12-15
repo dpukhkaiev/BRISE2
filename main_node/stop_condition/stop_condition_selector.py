@@ -12,7 +12,9 @@ class StopConditionSelector:
     """Launches and replaces the stop conditions of one experiment.
 
     A launch records the start of the experiment, and every stop condition the selector builds, also on a replacement,
-    gets it as its `start_time`.
+    gets it as its `start_time`. Each run of `_init_stop_conditions` is a generation, counted from 0: the validator and
+    the stop conditions it builds carry its number, so the validator takes their decisions only. A replacement builds the
+    new validator once the old one's connection has ended, so one validator consumes the decisions at a time.
 
     :param effector_registry: the registry of the experiment's effectors"""
 
@@ -20,6 +22,7 @@ class StopConditionSelector:
         self.effector_registry = effector_registry
         self.stop_conditions = []
         self.stop_condition_validator = None
+        self.generation = -1  # no launch yet
         self.logger = logging.getLogger(__name__)
 
     def launch_stop_condition_threads(self, experiment_id: str, experiment: Experiment = None):
@@ -56,13 +59,18 @@ class StopConditionSelector:
         # Stop old threads
         if self.stop_condition_validator is not None:
             self.stop_condition_validator.stop_threads()
+            if os.environ.get('TEST_MODE') != 'UNIT_TEST':
+                # The new validator consumes the decisions once the old one's connection has ended
+                self.stop_condition_validator.connection_thread.join()
 
         for sc in self.stop_conditions:
             sc.stop_threads()
         
+        self.generation += 1
+
         # Create stop condition validator
         stop_condition_validator_class = reflective_class_import(class_name="StopConditionValidator", folder_path="stop_condition")
-        self.stop_condition_validator = stop_condition_validator_class(self.experiment_id, description)
+        self.stop_condition_validator = stop_condition_validator_class(self.experiment_id, description, self.generation)
         self.logger.debug("Assigned Stop Condition validator.")
 
         activated_scs = []
@@ -71,7 +79,7 @@ class StopConditionSelector:
             sc_type = description["Instance"][sc]["Type"]
             if sc_name in description["StopConditionTriggerLogic"]["Expression"]:
                 stop_condition_class = reflective_class_import(class_name=sc_type, folder_path="stop_condition")
-                temp = stop_condition_class(description["Instance"][sc], description, self.experiment_id, self.start_time)
+                temp = stop_condition_class(description["Instance"][sc], description, self.experiment_id, self.start_time, self.generation)
                 activated_scs.append(temp)
                 self.logger.debug(f"Assigned {sc_name} Stop Condition of type {sc_type}.")
             else:

@@ -17,7 +17,12 @@ class StopConditionValidator:
     using user-defined pattern (StopConditionLogic in experiment description)
     and then execute it with numexpr (math-only functions analogue of eval)
     """
-    def __init__(self, experiment_id: str, description: dict):
+    def __init__(self, experiment_id: str, description: dict, generation: int):
+        """
+        :param experiment_id: the unique ID of the experiment
+        :param description: the `StopCondition` block of the experiment description
+        :param generation: the number of the launch that built the validator; it takes the decisions of that launch only
+        """
         self.database = MongoDB(os.getenv("BRISE_DATABASE_HOST"),
                                 os.getenv("BRISE_DATABASE_PORT"),
                                 os.getenv("BRISE_DATABASE_NAME"),
@@ -25,6 +30,7 @@ class StopConditionValidator:
                                 os.getenv("BRISE_DATABASE_PASS"))
 
         self.experiment_id = experiment_id
+        self.generation = generation
         self.logger = logging.getLogger(__name__)
         self.active = True
         self.expression = description["StopConditionTriggerLogic"]["Expression"]
@@ -81,10 +87,14 @@ class StopConditionValidator:
         :param ch: pika.Channel
         :param method:  pika.spec.Basic.GetOk
         :param properties: pika.spec.BasicProperties
-        :param body: json pair of stop_condition_id: stop_condition_decision
+        :param body: json with the experiment id, the generation, the stop condition and its decision; a decision of another generation is ignored
         :return: result of SC validation according to user-defined pattern.
         """
         dictionary_dump = json.loads(body.decode())
+        if dictionary_dump["generation"] != self.generation:
+            self.logger.debug(f"Ignored the decision of {dictionary_dump['stop_condition_type']}, "
+                              f"launched as generation {dictionary_dump['generation']}.")
+            return
         if dictionary_dump["experiment_id"] == self.experiment_id:
             self.stop_condition_states[dictionary_dump["stop_condition_type"]] = dictionary_dump["decision"]
             result = ne.evaluate(self.expression, local_dict=self.stop_condition_states)
