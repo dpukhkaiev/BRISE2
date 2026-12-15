@@ -39,9 +39,9 @@ const mockRegions: SearchSpaceRegion[] = [
     }
 ]
 
-const descriptionMessage = (regions: SearchSpaceRegion[] | undefined, description: object = { Context: { TaskConfiguration: {} } }) => ({
+const descriptionMessage = (regions: SearchSpaceRegion[] | undefined, description: object = { Context: { TaskConfiguration: {} } }, experimentId = 'experiment-1') => ({
     headers: { message_subtype: 'description' },
-    body: JSON.stringify({ experiment_description: description, regions })
+    body: JSON.stringify({ experiment_id: experimentId, experiment_description: description, regions })
 })
 
 const mockWatch = vi.fn();
@@ -126,18 +126,20 @@ describe('useMainEventStore', () => {
             TaskName: 'TestTask',
             Context: { TaskConfiguration: { TaskName: 'TestTask' } }
         }
-        mockWatch.mockReturnValue(of(descriptionMessage(mockRegions, mockDescription)))
+        mockWatch.mockReturnValue(of(descriptionMessage(mockRegions, mockDescription, 'experiment-1')))
 
         const store = useMainEventStore()
         store.initEvent()
 
+        expect(store.experiment_id).toBe('experiment-1')
         expect(store.experiment_description).toEqual(mockDescription)
         expect(store.regions).toEqual(mockRegions)
         expect(store.searchspaceReady).toBe(true)
     })
 
-    it('should have no parameters before the description message', () => {
+    it('should have no parameters and no experiment id before the description message', () => {
         const store = useMainEventStore()
+        expect(store.experiment_id).toBeNull()
         expect(store.regions).toEqual([])
         expect(store.specsByName).toEqual({})
     })
@@ -164,8 +166,9 @@ describe('useMainEventStore', () => {
         const store = useMainEventStore()
         store.initEvent()
         messages.next(descriptionMessage(mockRegions))
-        messages.next(descriptionMessage(mockRegions.slice(0, 1), secondDescription))
+        messages.next(descriptionMessage(mockRegions.slice(0, 1), secondDescription, 'experiment-2'))
 
+        expect(store.experiment_id).toBe('experiment-2')
         expect(store.experiment_description).toEqual(secondDescription)
         expect(store.regions).toEqual(mockRegions.slice(0, 1))
         expect(Object.keys(store.specsByName)).toEqual(['Context.SearchSpace.Algorithm'])

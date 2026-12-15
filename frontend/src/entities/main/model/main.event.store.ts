@@ -15,6 +15,8 @@ stompClient.connectionState$.subscribe(state => {
 })
 
 export const useMainEventStore = defineStore('mainEvent', () => {
+   // the id of the running experiment, written only by the description event: a client addresses the experiment's queues with it
+   const experiment_id = ref<string | null>(null)
    // the description of the running experiment, written only by the description event
    const experiment_description = ref<ExperimentDescription | null>(null)
    // the uploaded product configuration, written only by the upload and read only by Start: the description event
@@ -104,8 +106,9 @@ export const useMainEventStore = defineStore('mainEvent', () => {
          console.log('EXPERIMENT message received:', message.headers['message_subtype'])
          if (message.headers['message_subtype'] === 'description') {
             console.log(message.body)
-            const body = message.body as { experiment_description: ExperimentDescription, regions?: SearchSpaceRegion[] }
+            const body = message.body as { experiment_id: string, experiment_description: ExperimentDescription, regions?: SearchSpaceRegion[] }
             console.log('after the setting', experiment_description.value?.Context?.TaskConfiguration?.TaskName)
+            experiment_id.value = body.experiment_id
             experiment_description.value = body.experiment_description
             // regions are always an array, and the search space is ready only once they have arrived
             if (Array.isArray(body.regions)) {
@@ -130,5 +133,5 @@ export const useMainEventStore = defineStore('mainEvent', () => {
 
 
 
-   return { regions, specsByName, searchspaceReady, experiment_description, raw_product_configuration, experimentFinished, isConnected, onEvent, initEvent, loadPlotly, plotlyInstance }
+   return { regions, specsByName, searchspaceReady, experiment_id, experiment_description, raw_product_configuration, experimentFinished, isConnected, onEvent, initEvent, loadPlotly, plotlyInstance }
 })

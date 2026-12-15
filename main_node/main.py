@@ -135,6 +135,7 @@ class MainThread(threading.Thread):
         self.experiment.send_state_to_db()
 
         self.sub.send('experiment', 'description',
+                      experiment_id=self.experiment.unique_id,
                       experiment_description=self.experiment.get_description_without_search_space(),
                       regions=self.experiment.search_space.describe_regions()
                       )
@@ -232,9 +233,6 @@ class MainThread(threading.Thread):
 
                 # Behaviour mock for benchmarking
                 self.behaviour_mock.new_configuration_measured(configuration)
-
-                # Reconfiguration
-                self.reconfiguration_module.check_for_reconfiguration()
 
                 self.consume_channel.basic_publish(exchange='get_worker_capacity_exchange',
                                                    routing_key=self.experiment.unique_id,

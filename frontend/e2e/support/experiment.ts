@@ -18,7 +18,7 @@ export interface MeasuredConfiguration {
 export interface Fixture {
     // the product configuration the events come from, relative to main_node/
     source: string
-    description_event: { experiment_description: ExperimentDescription, regions: SearchSpaceRegion[] }
+    description_event: { experiment_id: string, experiment_description: ExperimentDescription, regions: SearchSpaceRegion[] }
     // the `new` events: each a list of measured configurations (main-node may send several in one; the fixtures' events hold one each)
     new_events: MeasuredConfiguration[][]
 }

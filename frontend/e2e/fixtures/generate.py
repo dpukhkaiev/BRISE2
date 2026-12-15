@@ -1,7 +1,8 @@
 """
 Generates the events of one scenario for the browser tests (e2e/): what main-node sends the dashboard.
-  - the description event, as main.py sends it: the experiment description without Context.SearchSpace, and the
-    regions of the search space (SearchSpace.describe_regions());
+  - the description event, as main.py sends it: the experiment's id (a seeded random uuid, as the experiment's
+    unique_id is a random uuid), the experiment description without Context.SearchSpace, and the regions of the
+    search space (SearchSpace.describe_regions());
   - N "new" events, as Experiment.add_configuration sends them: a list of one {"parameters", "results"}, the
     configuration sampled by main-node's own SearchSpace and kept in measured form (its active parameters only). Each
     configuration is sent once, as main-node sends it once it is measured: a sample sent already is drawn again.
@@ -15,6 +16,7 @@ brise-270 environment:
 import json
 import random
 import sys
+import uuid
 
 import pandas as pd
 
@@ -44,12 +46,13 @@ while len(new_events) < n:
     results = {name: random.uniform(0, 100) for name in objectives}
     new_events.append([{"parameters": parameters, "results": results}])
 
+experiment_id = str(uuid.UUID(int=random.getrandbits(128), version=4))  # drawn last, so the events above do not change
 experiment_description = json.loads(json.dumps(description))
 del experiment_description["Context"]["SearchSpace"]
 regions = search_space.describe_regions()
 with open(out, "w") as f:
     json.dump({"source": path,
-               "description_event": {"experiment_description": experiment_description, "regions": regions},
+               "description_event": {"experiment_id": experiment_id, "experiment_description": experiment_description, "regions": regions},
                "new_events": new_events}, f, indent=1)
 
 # a region is drawn from the configurations that have a parameter of it (a hierarchical region's parameters are active

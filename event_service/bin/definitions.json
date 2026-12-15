@@ -87,6 +87,15 @@
       }
     },
     {
+      "name": "front_reconfiguration_queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 1000
+      }
+    },
+    {
       "name": "benchmark_final_queue",
       "vhost": "/",
       "durable": true,
@@ -318,6 +327,15 @@
       "arguments": {}
     },
     {
+      "name": "event_reconfiguration_sender",
+      "vhost": "/",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
       "name": "reconfiguration_exchange",
       "vhost": "/",
       "type": "direct",
@@ -388,6 +406,14 @@
       "source": "event_experiment_sender",
       "vhost": "/",
       "destination": "front_experiment_queue",
+      "destination_type": "queue",
+      "routing_key": "*",
+      "arguments": {}
+    },
+    {
+      "source": "event_reconfiguration_sender",
+      "vhost": "/",
+      "destination": "front_reconfiguration_queue",
       "destination_type": "queue",
       "routing_key": "*",
       "arguments": {}

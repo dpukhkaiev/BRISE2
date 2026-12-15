@@ -1,6 +1,7 @@
 {
  "source": "Resources/HyperHeuristic/hh_experiment.json",
  "description_event": {
+  "experiment_id": "65b184f7-6ed3-430b-a746-ebebcd7e80a2",
   "experiment_description": {
    "Context": {
     "TaskConfiguration": {

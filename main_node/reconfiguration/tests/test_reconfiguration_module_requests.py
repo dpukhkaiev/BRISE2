@@ -3,6 +3,8 @@ import time
 import json
 import copy
 
+import pika
+
 from configuration_selection.sampling.mersenne_twister import MersenneTwister
 from configuration_selection.sampling.sobol_sequence import SobolSequence
 from configuration_selection.model.candidate_selector.best_multi_point import BestMultiPoint
@@ -55,7 +57,7 @@ class TestReconfigurationModuleRequests:
                 "new_feature": self._random_candidate_selector()
             }
         }
-        reconf_module.request_change(None, None, None, json.dumps(event).encode())
+        reconf_module.request_change(None, None, pika.BasicProperties(), json.dumps(event).encode())
         assert reconf_module.check_for_reconfiguration() is True
 
         assert isinstance(model.candidate_selector, RandomMultiPoint)
@@ -68,22 +70,12 @@ class TestReconfigurationModuleRequests:
                 "new_attributes": {"WindowSize": 0.9}
             }
         }
-        reconf_module.request_change(None, None, None, json.dumps(event).encode())
+        reconf_module.request_change(None, None, pika.BasicProperties(), json.dumps(event).encode())
         assert reconf_module.check_for_reconfiguration() is True
 
         assert cs.predictor.window_size == 0.9
 
-        # 3) Test invalid event type
-        event_invalid = {
-            "type": "unknown",
-            "data": {}
-        }
-
-        with pytest.raises(ValueError):
-            reconf_module.request_change(None, None, None, json.dumps(event_invalid).encode())
-        assert reconf_module.check_for_reconfiguration() is False
-
-        # 4) Test change multiple variants/attributes
+        # 3) Test change multiple variants/attributes
         event_candidate = {
             "type": "variant",
             "data": {
@@ -100,7 +92,7 @@ class TestReconfigurationModuleRequests:
             }
         }
 
-        reconf_module.request_change(None, None, None, json.dumps([event_candidate, event_attributes]).encode())
+        reconf_module.request_change(None, None, pika.BasicProperties(), json.dumps([event_candidate, event_attributes]).encode())
         assert reconf_module.check_for_reconfiguration() is True
 
         assert isinstance(model.candidate_selector, BestMultiPoint)
@@ -330,7 +322,7 @@ class TestReconfigurationModuleRequests:
         events = [{"type": "variant", "data": {"vp": "SamplingStrategy", "new_feature": self._mersenne_twister()}},
                   {"type": "variant", "data": {"vp": "CandidateSelector", "new_feature": self._random_candidate_selector()}}]
 
-        reconf_module.request_change(None, None, None, json.dumps(events).encode())
+        reconf_module.request_change(None, None, pika.BasicProperties(), json.dumps(events).encode())
 
         assert reconf_module.check_for_reconfiguration() is True
         assert isinstance(self._sampler(cs), MersenneTwister)

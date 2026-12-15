@@ -1,5 +1,8 @@
 import logging
 import json
+import threading
+
+import pika
 
 from reconfiguration.reconfiguration_executor import ReconfigurationExecutor
 
@@ -16,7 +19,11 @@ class ReconfigurationModule():
 
     A request (`change_variant`, `change_attributes`, and the wrappers) is checked when it is made and then pending until
     `check_for_reconfiguration()` applies it, once. Requests are made in batches: a batch is one `with batch():` block, or
-    one message of the queue, and it is accepted or rejected as a whole. A request outside a block is a batch of one."""
+    one message of the queue, and it is accepted or rejected as a whole. A request outside a block is a batch of one.
+
+    The module is used by several threads: the listener of the queue, `ConfigurationSelection` and the main thread.
+    One lock holds a batch while it is made and an apply while it runs.
+    Every apply reports its outcome to the dashboard as a `reconfiguration` event, naming the batches it took."""
 
     def __init__(self, experiment: Experiment):
         """Set up the module of the experiment: the feature selection (a copy of the experiment's description), no pending
@@ -36,6 +43,13 @@ class ReconfigurationModule():
         # The number of open `with batch():` blocks
         self._open_batches = 0
 
+        # Held by a batch while it is made, and by an apply while it runs
+        self._lock = threading.RLock()
+
+        # The id of the batch being made (None: a batch made in the process), and the ids of the batches with a pending request
+        self._batch_id = None
+        self._pending_batch_ids = []
+
         self.executor = ReconfigurationExecutor()
 
     def start_listening(self):
@@ -45,22 +59,32 @@ class ReconfigurationModule():
         self.connection_thread.start()
 
     @contextmanager
-    def batch(self):
+    def batch(self, batch_id: Optional[str] = None):
         """Collect the requests made in the block as one batch: all of them are accepted, or none.
         If the block raises, the requests of the block are dropped, and the exception propagates.
-        A reconfiguration is not applied while a block is open."""
-        description_before = deepcopy(self._new_experiment_description)
-        requested_changes_before = dict(self._requested_changes)
+        A reconfiguration is not applied while a block is open, and another thread waits for the block to close.
 
-        self._open_batches += 1
-        try:
-            yield
-        except BaseException:
-            self._new_experiment_description = description_before
-            self._requested_changes = requested_changes_before
-            raise
-        finally:
-            self._open_batches -= 1
+        :param batch_id: the id that the event of the apply names the batch by; a block inside this one keeps it.
+            A batch without an id is reported without one."""
+        with self._lock:
+            description_before = deepcopy(self._new_experiment_description)
+            requested_changes_before = dict(self._requested_changes)
+            pending_batch_ids_before = list(self._pending_batch_ids)
+            batch_id_before = self._batch_id
+
+            if batch_id is not None:
+                self._batch_id = batch_id
+            self._open_batches += 1
+            try:
+                yield
+            except BaseException:
+                self._new_experiment_description = description_before
+                self._requested_changes = requested_changes_before
+                self._pending_batch_ids = pending_batch_ids_before
+                raise
+            finally:
+                self._open_batches -= 1
+                self._batch_id = batch_id_before
 
     def change_variant(self, variability_point: str, new_feature: Union[List[Dict], Dict], parent_nodes: Optional[List] = None):
         """Request to change the given variability point to a new variant"""
@@ -128,15 +152,38 @@ class ReconfigurationModule():
         key = (variability_point, frozenset(identifiers or []))
         self._requested_changes.pop(key, None)
         self._requested_changes[key] = {"vp": variability_point, "description": description, "identifiers": identifiers}
+        if self._batch_id is not None and self._batch_id not in self._pending_batch_ids:
+            self._pending_batch_ids.append(self._batch_id)
 
     def request_change(self, ch, method, properties, body):
-        """Determine the requested change from the queue. One message is one batch: a single event or a list of events"""
-        event = json.loads(body.decode())
-        events = event if isinstance(event, list) else [event]
+        """Determine the requested change from the queue. One message is one batch: a single event or a list of events,
+        named by the `correlation_id` of the message.
+        A message that is rejected is logged and changes nothing. If the message has a `reply_to`, it is answered under
+        its `correlation_id`: `{"status": "accepted"}`, or `{"status": "rejected", "msg": <the reason>}`."""
+        try:
+            event = json.loads(body.decode())
+            events = event if isinstance(event, list) else [event]
 
-        with self.batch():
-            for e in events:
-                self.__handle_change_request_event(e)
+            with self.batch(properties.correlation_id):
+                for e in events:
+                    self.__handle_change_request_event(e)
+        except Exception as error:
+            self.logger.error("Rejected the reconfiguration request %s: %s", body, error)
+            self._reply(ch, properties, {"status": "rejected", "msg": str(error)})
+            return
+
+        self._reply(ch, properties, {"status": "accepted"})
+
+    @staticmethod
+    def _reply(ch, properties, message: dict):
+        """Answer the message of a request under its `correlation_id`, on its `reply_to`. A message without one gets no reply"""
+        if properties.reply_to is None:
+            return
+
+        ch.basic_publish(exchange="",
+                         routing_key=properties.reply_to,
+                         properties=pika.BasicProperties(correlation_id=properties.correlation_id),
+                         body=json.dumps(message))
 
     def __handle_change_request_event(self, event: dict):
         """Request the change of the event"""
@@ -167,25 +214,38 @@ class ReconfigurationModule():
 
     def check_for_reconfiguration(self) -> bool:
         """Apply the pending requests. Return True if a reconfiguration was performed, and False if no request is
-        pending or a batch is open (its requests are applied by the next call after it). A failure raises."""
-        if self._open_batches > 0 or len(self._requested_changes) == 0:
-            return False
+        pending or a batch of this thread is open (its requests are applied by the next call after it). A batch that
+        another thread has open is waited for. A failure raises."""
+        with self._lock:
+            if self._open_batches > 0 or len(self._requested_changes) == 0:
+                return False
 
-        self.logger.info("Performing reconfiguration...")
-        self._reconfigure()
+            self.logger.info("Performing reconfiguration...")
+            self._reconfigure()
 
-        return True
+            return True
 
     def _reconfigure(self):
-        """Performs the reconfiguration: every pending request once, in the order requested. The requests are cleared
-        afterwards, also when a change fails, so the failed request is not applied again; the exception propagates."""
+        """Performs the reconfiguration: every pending request once, in the order requested, and reports its outcome:
+        `applied`, or `failed` with the error, which then propagates. The requests are cleared afterwards, also when a
+        change fails, so the failed request is not applied again."""
+        batch_ids = list(self._pending_batch_ids)
+        changes = [{"vp": request["vp"], "identifiers": request["identifiers"]} for request in self._requested_changes.values()]
         try:
-            for changes in self._requested_changes.values():
-                self.executor.change(changes["vp"], changes["description"], deepcopy(self._new_experiment_description), changes["identifiers"])
-
+            for request in self._requested_changes.values():
+                self.executor.change(request["vp"], request["description"], deepcopy(self._new_experiment_description), request["identifiers"])
+        except Exception as error:
+            reason = f"{type(error).__name__}: {error}"
+            self.logger.error("Reconfiguration failed (batches %s, changes %s): %s", batch_ids, changes, reason)
+            self.experiment.api.send("reconfiguration", "failed", batch_ids=batch_ids, changes=changes, error=reason)
+            raise
+        else:
             self.performed_reconfigurations += 1
+            self.logger.info("Reconfiguration applied (batches %s, changes %s)", batch_ids, changes)
+            self.experiment.api.send("reconfiguration", "applied", batch_ids=batch_ids, changes=changes)
         finally:
             self._requested_changes.clear()
+            self._pending_batch_ids.clear()
 
     def _get_variability_point_keys(self, vp: str, required_parent_nodes: Optional[List] = None) -> List[List[str]]:
         """Returns a list of lists with parent keys for the variability point. All vps must have the given parent nodes. Otherwise they will be ignored"""

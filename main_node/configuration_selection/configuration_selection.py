@@ -62,7 +62,7 @@ class ConfigurationSelection:
             List[Configuration], List[Configuration]]:
         """
         This callback function will be triggered upon arrival of EACH measured Configuration.
-        When there is new measured Configuration, the following steps are done:
+        It first applies the pending reconfigurations. When there is new measured Configuration, the following steps are done:
 
             1.   the surrogates are updated and validated
             2.   configuration(s) selection either by the surrogate, or by the sampling strategy:
@@ -76,6 +76,9 @@ class ConfigurationSelection:
                                 * configs_to_be_evaluated: the configurations added to the evaluated ones
                                 * configs_sent: copies of them, the way a configuration is being sent to the worker
         """
+        # Pending reconfigurations are applied here, on the thread that predicts, before the models are read
+        self.reconfiguration_module.check_for_reconfiguration()
+
         needed_configs = json.loads(body.decode()).get("worker_capacity", 1)
 
         number_of_predicted_configs = (

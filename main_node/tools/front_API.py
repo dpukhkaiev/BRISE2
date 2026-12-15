@@ -15,7 +15,8 @@ class API(metaclass=Singleton):
         "NEW": ["CONFIGURATION", "TASK"],
         "PREDICTIONS": ["CONFIGURATIONS"],
         "FINAL": ["CONFIGURATION"],
-        "EXPERIMENT": ["DESCRIPTION"]
+        "EXPERIMENT": ["DESCRIPTION"],
+        "RECONFIGURATION": ["APPLIED", "FAILED"]
     }
 
     def __init__(self, api_object=None):
@@ -107,6 +108,7 @@ class APIMessageBuilder:
         NEW, DEFAULT, PREDICTIONS, FINAL - payload is a list of dictionaries with mandatory fields "
             parameters" and "results" and additional fields (for the extension).
         EXPERIMENT - payload is a dictionary.
+        RECONFIGURATION - payload is a dictionary.
 
     Usage (used only in the API class):
     APIMessageBuilder.LOG(msg="log message")
@@ -128,7 +130,8 @@ class APIMessageBuilder:
             "PREDICTIONS": APIMessageBuilder._build_task_message,
             "DEFAULT": APIMessageBuilder._build_task_message,
             "FINAL": APIMessageBuilder._build_task_message,
-            "EXPERIMENT": APIMessageBuilder._build_experiment_message
+            "EXPERIMENT": APIMessageBuilder._build_experiment_message,
+            "RECONFIGURATION": APIMessageBuilder._build_reconfiguration_message
         }[message_type.upper()](**kwargs)
 
     @staticmethod
@@ -185,16 +188,17 @@ class APIMessageBuilder:
     def _build_experiment_message(**kwargs) -> dict:
         """
             Takes all key-value parameters
-            and checks if "experiment_description" and "regions" are presents.
+            and checks if "experiment_id", "experiment_description" and "regions" are presents.
             Currently, it just provides validation of input (needed fields are present).
 
-        :param kwargs: "experiment_description" (without Context.SearchSpace) and "regions"
-            (SearchSpace.describe_regions(): the regions of the search space with their parameters)
-            as mandatory fields.
+        :param kwargs: "experiment_id" (the unique id of the experiment), "experiment_description" (without
+            Context.SearchSpace) and "regions" (SearchSpace.describe_regions(): the regions of the search space with
+            their parameters) as mandatory fields.
         :return: Dictionary.
         """
         # Validation
         try:
+            assert "experiment_id" in kwargs.keys(), "The experiment id is not provided!"
             assert "experiment_description" in kwargs.keys(), "The experiment description is not provided!"
             assert "regions" in kwargs.keys(), "The search space regions are not provided!"
         except AssertionError as error:
@@ -202,6 +206,32 @@ class APIMessageBuilder:
             raise KeyError("Invalid parameters passed to send message via API: %s" % error)
 
         return {
+            "experiment_id": kwargs["experiment_id"],
             "experiment_description": kwargs["experiment_description"],
             "regions": kwargs["regions"]
         }
+
+    @staticmethod
+    def _build_reconfiguration_message(**kwargs) -> dict:
+        """
+            Takes all key-value parameters
+            and checks if "batch_ids" and "changes" are presents.
+            Currently, it just provides validation of input (needed fields are present).
+
+        :param kwargs: "batch_ids" (the ids of the request batches that the reconfiguration took) and "changes"
+            (the changes it made, each with its variability point and identifiers) as mandatory fields, and "error"
+            (the reason of a failure) for a reconfiguration that failed.
+        :return: Dictionary.
+        """
+        # Validation
+        try:
+            assert "batch_ids" in kwargs.keys(), "The ids of the request batches are not provided!"
+            assert "changes" in kwargs.keys(), "The changes of the reconfiguration are not provided!"
+        except AssertionError as error:
+            getLogger(__name__).error(error)
+            raise KeyError("Invalid parameters passed to send message via API: %s" % error)
+
+        message = {"batch_ids": kwargs["batch_ids"], "changes": kwargs["changes"]}
+        if "error" in kwargs:
+            message["error"] = kwargs["error"]
+        return message
