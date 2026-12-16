@@ -1,7 +1,6 @@
 import itertools
 import time
 import pandas as pd
-import logging
 
 from typing import List, Mapping, Tuple, Dict
 from core_entities.search_space import Hyperparameter

@@ -8,7 +8,7 @@ from reconfiguration.reconfiguration_executor import ReconfigurationExecutor
 
 from core_entities.experiment import Experiment
 
-from tools.rabbitmq_common_tools import RabbitMQConnection, publish
+from tools.rabbitmq_common_tools import RabbitMQConnection
 
 from contextlib import contextmanager
 from copy import deepcopy

@@ -11,7 +11,6 @@ from reconfiguration.reconfiguration_module import ReconfigurationModule
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 from transfer_learning.model_recommendation.dynamic_model_recommendation import DynamicModelRecommendation
 from transfer_learning.model_recommendation.few_shot import FewShotRecommendation
-from sklearn.gaussian_process import GaussianProcessRegressor
 from tools.initial_config import load_experiment_setup
 from tools.restore_db import RestoreDB
 
@@ -71,11 +70,6 @@ class TestMR:
 
         mapping_region_model = tl.transfer_submodules["Model_transfer"].recommend_best_model(similar_experiments)
         assert "GaussianProcessRegressor" in mapping_region_model["Model"]["Surrogate"]["Instance"]
-
-        """region = list(mapping_region_model.keys())[0]
-        isinstance(region, Tuple)
-        surrogate = list(mapping_region_model[region].mapping_surrogate_objective.keys())[0]
-        assert isinstance(surrogate.surrogate_instance, GaussianProcessRegressor)"""
 
     def test_soft_threshold_recommends_a_model_that_builds_too_slowly(self, get_workers, get_configurations_2_float):
         rdb.restore()
@@ -216,11 +210,6 @@ class TestMR:
 
         mapping_region_model = tl.transfer_submodules["Model_transfer"].recommend_best_model(similar_experiments)
         assert "GaussianProcessRegressor" in mapping_region_model["Model"]["Surrogate"]["Instance"]
-        
-        """region = list(mapping_region_model.keys())[0]
-        isinstance(region, Tuple)
-        surrogate = list(mapping_region_model[region].mapping_surrogate_objective.keys())[0]
-        assert isinstance(surrogate.surrogate_instance, GaussianProcessRegressor)"""
 
     def initialize_experiment(self, skeleton: Dict = None) -> Tuple[Experiment, SearchSpace]:
         experiment_description, search_space = load_experiment_setup(experiment_description_file)

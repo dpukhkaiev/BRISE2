@@ -3,7 +3,6 @@ from typing import Dict, List, Optional
 
 from transfer_learning.model_recommendation.model_recommendation_abs import ModelRecommendation
 from configuration_selection.model.model import Model
-from core_entities.search_space import Hyperparameter
 
 
 class FewShotRecommendation(ModelRecommendation):

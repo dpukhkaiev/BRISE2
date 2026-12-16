@@ -3,8 +3,6 @@ import logging
 from abc import ABC, abstractmethod
 from typing import Dict, List, Optional
 
-from core_entities.search_space import Hyperparameter
-from configuration_selection.model.model import Model
 from tools.mongo_dao import MongoDB
 
 
