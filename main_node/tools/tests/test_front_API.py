@@ -85,22 +85,23 @@ class TestFrontApi:
 
     def test_8_build_experiment_message(self):
         # Test #8. Build experiment message according to the API message format
-        # Expected result: the message holds the experiment description and the regions of the search space
+        # Expected result: the message holds the id of the experiment, its description and the regions of the search space
         from tools.initial_config import load_experiment_setup
         experiment_description, search_space = \
             load_experiment_setup("./Resources/EnergyExperiment/EnergyExperiment.json")
         regions = search_space.describe_regions()
-        actual_result = APIMessageBuilder.build('EXPERIMENT', experiment_description=experiment_description,
-                                                regions=regions)
-        assert set(actual_result.keys()) == {"experiment_description", "regions"}
+        actual_result = APIMessageBuilder.build('EXPERIMENT', experiment_id="exp-1",
+                                                experiment_description=experiment_description, regions=regions)
+        assert set(actual_result.keys()) == {"experiment_id", "experiment_description", "regions"}
+        assert actual_result["experiment_id"] == "exp-1"
         assert actual_result["experiment_description"] == experiment_description
         assert actual_result["regions"] == regions
 
-    @pytest.mark.parametrize("missing", ["experiment_description", "regions"])
+    @pytest.mark.parametrize("missing", ["experiment_id", "experiment_description", "regions"])
     def test_9_build_incomplete_experiment_message(self, missing):
         # Test #9. Build experiment message with one of the mandatory fields missing
         # Expected result: error is raised
-        fields = {"experiment_description": {}, "regions": []}
+        fields = {"experiment_id": "exp-1", "experiment_description": {}, "regions": []}
         del fields[missing]
         with pytest.raises(KeyError) as excinfo:
             APIMessageBuilder.build('EXPERIMENT', **fields)
@@ -111,7 +112,7 @@ class TestFrontApi:
         # Expected result: error is raised
         expected_result = "Invalid parameters passed to send message via API: The search space regions are not provided!"
         with pytest.raises(KeyError) as excinfo:
-            APIMessageBuilder.build('EXPERIMENT', experiment_description={})
+            APIMessageBuilder.build('EXPERIMENT', experiment_id="exp-1", experiment_description={})
         assert expected_result in str(excinfo.value)
 
     def test_10_send_valid_message(self):
@@ -129,6 +130,28 @@ class TestFrontApi:
                 assert actual_result[0][0] == expected_type
                 assert actual_result[0][1] == expected_subtype
                 assert actual_result[0][2] == expected_payload
+
+    def test_10_1_send_reconfiguration_events(self):
+        # Test #10.1. Send the outcome of a reconfiguration, applied and failed, via the dummy API
+        # Expected result: the payload holds the batch ids and the changes, and the error of a failed one
+        changes = [{"vp": "Predictor_Attributes", "identifiers": None}]
+        applied = TestFrontApi.api.send("RECONFIGURATION", "APPLIED", batch_ids=["request-1"], changes=changes)
+        assert applied[0][:2] == ("reconfiguration", "applied")
+        assert applied[0][2] == {"batch_ids": ["request-1"], "changes": changes}
+
+        failed = TestFrontApi.api.send("RECONFIGURATION", "FAILED", batch_ids=[], changes=changes, error="no way")
+        assert failed[0][:2] == ("reconfiguration", "failed")
+        assert failed[0][2] == {"batch_ids": [], "changes": changes, "error": "no way"}
+
+    @pytest.mark.parametrize("missing", ["batch_ids", "changes"])
+    def test_10_2_build_incomplete_reconfiguration_message(self, missing):
+        # Test #10.2. Build reconfiguration message with one of the mandatory fields missing
+        # Expected result: error is raised
+        fields = {"batch_ids": [], "changes": []}
+        del fields[missing]
+        with pytest.raises(KeyError) as excinfo:
+            APIMessageBuilder.build('RECONFIGURATION', **fields)
+        assert "Invalid parameters passed to send message via API" in str(excinfo.value)
 
     def test_11_send_unknown_type_of_msg(self, caplog):
         # Test #11. Try to send unknown (unsupported) type of message

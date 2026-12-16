@@ -7,6 +7,7 @@ from configuration_selection.model.model import Model
 from configuration_selection.model.predictor import Predictor
 from core_entities.configuration import Configuration
 from core_entities.objectives import Criterion
+from reconfiguration.effector import EffectorRegistry
 from tools.restore_db import RestoreDB
 
 rdb = RestoreDB()
@@ -128,7 +129,7 @@ class TestPredictedConfigurationsHoldOnlyActiveParameters:
     @staticmethod
     def _predictor(get_experiment, test_case):
         description, search_space = get_experiment(test_case)
-        return Predictor("experiment_id", description, search_space)
+        return Predictor("experiment_id", description, search_space, EffectorRegistry())
 
     @pytest.mark.parametrize("test_case", [13, 11])
     def test_sampled_configurations_hold_the_parameters_of_their_branch(self, get_experiment, test_case):
@@ -183,7 +184,7 @@ class TestPredictionInfoNamesTheModelsThatPredictedTheConfiguration:
     @classmethod
     def _predictor_with_models_built_earlier(cls, get_experiment, test_case):
         description, search_space = get_experiment(test_case)
-        predictor = Predictor("experiment_id", description, search_space)
+        predictor = Predictor("experiment_id", description, search_space, EffectorRegistry())
         for model in predictor.mapping_region_model.values():
             descriptions = list(cls.EARLIER_CALL["Model"])
             model.created_surrogates_descriptions_and_objectives_and_optimizer_descriptions = descriptions
@@ -316,7 +317,7 @@ class TestPredictedResultNamesEachValueWithItsDirection:
     @staticmethod
     def _predictor(get_experiment, test_case):
         description, search_space = get_experiment(test_case)
-        return Predictor("experiment_id", description, search_space)
+        return Predictor("experiment_id", description, search_space, EffectorRegistry())
 
     def _flat_proposal(self, **ranked_values):
         n0 = self.N0

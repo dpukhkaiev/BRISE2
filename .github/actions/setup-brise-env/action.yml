@@ -1,7 +1,12 @@
 name: Set up the BRISE environment
 description: >
   Exports the CI deployment settings into the job's environment and provides the activated brise-270 conda
-  environment, built from main_node/environment.yml.
+  environment, built from the given environment file (main_node/environment.yml by default).
+
+inputs:
+  environment-file:
+    description: The conda environment file that brise-270 is built from.
+    default: ./main_node/environment.yml
 
 runs:
   using: composite
@@ -15,13 +20,13 @@ runs:
       with:
         python-version: 3.12
 
-    # builds brise-270 from main_node/environment.yml, anew in every job
+    # builds brise-270 from the environment file, anew in every job, by one pinned Miniconda release
     - name: Set up Miniconda
       uses: conda-incubator/setup-miniconda@v4
       with:
         activate-environment: brise-270
-        environment-file: ./main_node/environment.yml
+        environment-file: ${{ inputs.environment-file }}
         python-version: 3.12
-        miniconda-version: "latest"
-        auto-update-conda: true
+        miniconda-version: "py314_26.9.4-1"
+        auto-update-conda: false
         auto-activate-base: false

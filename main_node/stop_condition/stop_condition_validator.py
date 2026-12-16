@@ -17,7 +17,12 @@ class StopConditionValidator:
     using user-defined pattern (StopConditionLogic in experiment description)
     and then execute it with numexpr (math-only functions analogue of eval)
     """
-    def __init__(self, experiment_id: str, experiment_description: dict):
+    def __init__(self, experiment_id: str, description: dict, generation: int):
+        """
+        :param experiment_id: the unique ID of the experiment
+        :param description: the `StopCondition` block of the experiment description
+        :param generation: the number of the launch that built the validator; it takes the decisions of that launch only
+        """
         self.database = MongoDB(os.getenv("BRISE_DATABASE_HOST"),
                                 os.getenv("BRISE_DATABASE_PORT"),
                                 os.getenv("BRISE_DATABASE_NAME"),
@@ -25,19 +30,20 @@ class StopConditionValidator:
                                 os.getenv("BRISE_DATABASE_PASS"))
 
         self.experiment_id = experiment_id
+        self.generation = generation
         self.logger = logging.getLogger(__name__)
         self.active = True
-        self.expression = experiment_description["StopCondition"]["StopConditionTriggerLogic"]["Expression"]
+        self.expression = description["StopConditionTriggerLogic"]["Expression"]
         self.stop_condition_states = {}
 
-        for sc_key in experiment_description["StopCondition"]["Instance"]:
-            if re.search(experiment_description["StopCondition"]["Instance"][sc_key]["Name"], self.expression):
-                self.stop_condition_states[experiment_description["StopCondition"]["Instance"][sc_key]["Name"]] = False
+        for sc_key in description["Instance"]:
+            if re.search(description["Instance"][sc_key]["Name"], self.expression):
+                self.stop_condition_states[description["Instance"][sc_key]["Name"]] = False
 
         self.expression = self.expression.replace("or", "|").replace("and", "&")
         self.repetition_interval = datetime.timedelta(**{
-            experiment_description["StopCondition"]["StopConditionTriggerLogic"]["InspectionParameters"]["TimeUnit"]:
-            experiment_description["StopCondition"]["StopConditionTriggerLogic"]["InspectionParameters"]["RepetitionPeriod"]}).total_seconds()
+            description["StopConditionTriggerLogic"]["InspectionParameters"]["TimeUnit"]:
+            description["StopConditionTriggerLogic"]["InspectionParameters"]["RepetitionPeriod"]}).total_seconds()
 
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             self.connection_thread = EventServiceConnection(self)
@@ -81,10 +87,14 @@ class StopConditionValidator:
         :param ch: pika.Channel
         :param method:  pika.spec.Basic.GetOk
         :param properties: pika.spec.BasicProperties
-        :param body: json pair of stop_condition_id: stop_condition_decision
+        :param body: json with the experiment id, the generation, the stop condition and its decision; a decision of another generation is ignored
         :return: result of SC validation according to user-defined pattern.
         """
         dictionary_dump = json.loads(body.decode())
+        if dictionary_dump["generation"] != self.generation:
+            self.logger.debug(f"Ignored the decision of {dictionary_dump['stop_condition_type']}, "
+                              f"launched as generation {dictionary_dump['generation']}.")
+            return
         if dictionary_dump["experiment_id"] == self.experiment_id:
             self.stop_condition_states[dictionary_dump["stop_condition_type"]] = dictionary_dump["decision"]
             result = ne.evaluate(self.expression, local_dict=self.stop_condition_states)
@@ -98,15 +108,11 @@ class StopConditionValidator:
                         routing_key=self.experiment_id,
                         body=msg)
 
-    def stop_thread(self, ch, method, properties, body):
-        """
-        This function stops Stop Condition microservice.
-        :param ch: pika.Channel
-        :param method:  pika.spec.Basic.GetOk
-        :param properties: pika.spec.BasicProperties
-        :param body: empty
-        """
-        self.connection_thread.stop()
+    def stop_threads(self):
+        """Stops the connection thread and ends the evaluation loop."""
+        if os.environ.get('TEST_MODE') != 'UNIT_TEST':
+            self.connection_thread.stop()
+        
         self.active = False
 
 
@@ -137,4 +143,14 @@ class EventServiceConnection(RabbitMQConnection):
                                    auto_ack=True,
                                    on_message_callback=self.stop_condition_validator.validate_conditions)
         self.channel.basic_consume(queue=self.termination_queue_name, auto_ack=True,
-                                   on_message_callback=self.stop_condition_validator.stop_thread)
+                                   on_message_callback=self._on_termination)
+
+    def _on_termination(self, ch, method, properties, body):
+        """
+        Callback of the termination queue: stops the Stop Condition Validator.
+        :param ch: pika.Channel
+        :param method:  pika.spec.Basic.GetOk
+        :param properties: pika.spec.BasicProperties
+        :param body: empty
+        """
+        self.stop_condition_validator.stop_threads()

@@ -1,3 +1,4 @@
+import datetime
 import os
 import math
 
@@ -6,8 +7,8 @@ from stop_condition.stop_condition import StopCondition
 
 class AdaptiveType(StopCondition):
 
-    def __init__(self, stop_condition_parameters: dict, experiment_description: dict, experiment_id: str):
-        super().__init__(stop_condition_parameters, experiment_description, experiment_id)
+    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str, start_time: datetime.datetime, generation: int):
+        super().__init__(stop_condition_parameters, description, experiment_id, start_time, generation)
         search_space_size = \
             self.database.get_last_record_by_experiment_id("Search_space", self.experiment_id)["Search_space_size"]
         if math.isfinite(search_space_size):

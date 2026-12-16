@@ -1,13 +1,10 @@
-from typing import Dict, List, Union, Tuple
+from typing import Dict, List, Optional
 import numpy as np
-import pickle
 
 from transfer_learning.model_recommendation.model_recommendation_abs import ModelRecommendation
 from transfer_learning.model_recommendation.metrics.metric_orchestrator import MetricOrchestrator
-from configuration_selection.model.model import Model
 from core_entities.objectives import Objectives
-from core_entities.search_space import Hyperparameter
-from core_entities.search_space import SearchSpace
+from core_entities.search_space import SearchSpace, load_search_space
 
 
 class DynamicModelRecommendation(ModelRecommendation):
@@ -34,10 +31,10 @@ class DynamicModelRecommendation(ModelRecommendation):
 
         self.was_model_recommended = False
 
-    def recommend_best_model(self, similar_experiments: List) -> Union[Dict[Tuple[Hyperparameter], Model], None]:
+    def recommend_best_model(self, similar_experiments: List) -> Optional[Dict]:
         """
         Recommends the best of the available source models' combinations by time and quality criteria
-        :return: a mapping of region to model to be used by predictor
+        :return: the descriptions of the recommended models, {model name: {"Surrogate": ..., "Optimizer": ...}}, or None
         """
         if not self.was_model_recommended:
             current_iteration = (self.database.get_last_record_by_experiment_id("Experiment_state", self.experiment_id)[
@@ -141,32 +138,29 @@ class DynamicModelRecommendation(ModelRecommendation):
             if resulting_best_combination is None:
                 return None
             else:
-                search_space: SearchSpace = pickle.loads(self.database.get_last_record_by_experiment_id
-                                                         ("Search_space", self.experiment_id)["SearchspaceObject"])
-                return self._build_mapping_region_model(resulting_best_combination, search_space)
+                search_space = load_search_space(self.database, self.experiment_id)
+                return self._build_model_descriptions(resulting_best_combination, search_space)
 
-    def _build_mapping_region_model(self, model_combination: Dict,
-                                    search_space: SearchSpace) -> Dict[Tuple[Hyperparameter], Model]:
+    def _build_model_descriptions(self, model_combination: Dict, search_space: SearchSpace) -> Dict[str, Dict]:
         """
-        Rebuilds the recommended models for the current experiment.
+        Takes the description of every model of the current experiment from the recommended models' combination.
+        The regions of one level share their model, so the description of the first region of a level is taken.
         :param model_combination: dict. Description of the recommended models' combination, keyed by region index
         :param search_space: search space of the current experiment
-        :return: a mapping of region to model to be used by predictor
+        :return: the descriptions to be used by the predictor, {model name: {"Surrogate": ..., "Optimizer": ...}}
         """
-        models_types = []
-        for description in self.experiment_description["ConfigurationSelection"]["Predictor"].items():
-            if "Model" in description[0]:
-                models_types.append(description)
+        predictor_block = self.experiment_description["ConfigurationSelection"]["Predictor"]
+        model_names = [name for name in predictor_block if "Model" in name]
 
-        mapping_region_model = {}
+        new_descriptions = {}
         for region_index, model_description in model_combination.items():
             region = search_space.regions[int(region_index)]
-            # a single model description is shared by all regions on the same level
-            model = Model(models_types[region[0].level], region,
-                          Objectives.from_description(self.experiment_description["Context"]["TaskConfiguration"]["Objectives"]))
-            model.update_surrogates_and_optimizers(model_description["Model"])
-            mapping_region_model[region] = model
-        return mapping_region_model
+            model_name = model_names[region[0].level]
+            if model_name in new_descriptions:
+                continue
+
+            new_descriptions[model_name] = self._surrogate_and_optimizer(model_description["Model"])
+        return new_descriptions
 
     @staticmethod
     def __get_average_time_to_build_models(model_combination: dict, prediction_infos: list,

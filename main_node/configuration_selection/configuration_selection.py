@@ -11,39 +11,58 @@ from tools.front_API import API
 from tools.rabbitmq_common_tools import RabbitMQConnection, publish
 from transfer_learning.transfer_learning_module import TransferLearningOrchestrator
 
+from reconfiguration.effector import Effector
+from reconfiguration.reconfiguration_module import ReconfigurationModule
 
 class ConfigurationSelection:
     """
     Orchestration class for Configuration Selection module.
     """
 
-    def __init__(self, experiment: Experiment):
+    def __init__(self, experiment: Experiment, reconfiguration_module: ReconfigurationModule):
+        """
+        :param experiment: the experiment to optimize
+        :param reconfiguration_module: the module of the experiment, whose registry holds the effectors of this and of nested components
+        """
         self.sub = API()
         self.experiment = experiment
+        self.reconfiguration_module = reconfiguration_module
+        self.effector_registry = reconfiguration_module.executor.registry
 
-        self.predictor: Predictor = Predictor(
-            self.experiment.unique_id,
-            self.experiment.description,
-            self.experiment.search_space
-        )
-        # check if TL is available
-        if "TransferLearning" in self.experiment.description.keys():
-            self.transfer_is_enabled = True
-            self.transfer_learning_orchestrator = TransferLearningOrchestrator(self.experiment.description,
-                                                                               self.experiment.unique_id)
-        else:
-            self.transfer_is_enabled = False
+        self._init_predictor(self.experiment.description)
+        self._init_transfer_learning(self.experiment.description)
 
         self.logger = logging.getLogger(__name__)
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             self.connection_thread = self._EventServiceConnection(self)
             self.connection_thread.start()
 
+    @Effector.effector("Predictor", full_description=True)
+    def _init_predictor(self, experiment_description):
+        self.predictor: Predictor = Predictor(
+            self.experiment.unique_id,
+            experiment_description,
+            self.experiment.search_space,
+            self.effector_registry
+        )
+
+    @Effector.effector("TransferLearning", full_description=True)
+    def _init_transfer_learning(self, experiment_description):
+        # check if TL is available
+        if "TransferLearning" in experiment_description.keys() and\
+            len(experiment_description["TransferLearning"]) != 0:
+            self.transfer_is_enabled = True
+            self.transfer_learning_orchestrator = TransferLearningOrchestrator(experiment_description,
+                                                                               self.experiment.unique_id)
+        else:
+            self.transfer_is_enabled = False
+            self.transfer_learning_orchestrator = None
+
     def send_new_configurations_to_measure(self, ch, method, properties, body) -> Tuple[
             List[Configuration], List[Configuration]]:
         """
         This callback function will be triggered upon arrival of EACH measured Configuration.
-        When there is new measured Configuration, the following steps are done:
+        It first applies the pending reconfigurations. When there is new measured Configuration, the following steps are done:
 
             1.   the surrogates are updated and validated
             2.   configuration(s) selection either by the surrogate, or by the sampling strategy:
@@ -57,6 +76,9 @@ class ConfigurationSelection:
                                 * configs_to_be_evaluated: the configurations added to the evaluated ones
                                 * configs_sent: copies of them, the way a configuration is being sent to the worker
         """
+        # Pending reconfigurations are applied here, on the thread that predicts, before the models are read
+        self.reconfiguration_module.check_for_reconfiguration()
+
         needed_configs = json.loads(body.decode()).get("worker_capacity", 1)
 
         number_of_predicted_configs = (
@@ -82,13 +104,19 @@ class ConfigurationSelection:
                 # Model transfer
                 model_transfer_module = self.transfer_learning_orchestrator.transfer_submodules["Model_transfer"]
                 if model_transfer_module is not None:
-                    transferred_mapping_region_model = (self.transfer_learning_orchestrator.
-                                                        transfer_submodules["Model_transfer"].
-                                                        recommend_best_model(similar_experiments))
-                    if transferred_mapping_region_model is not None:
-                        self.predictor.update_mapping_region_model(transferred_mapping_region_model)
+                    transferred_mapping_models = (self.transfer_learning_orchestrator.
+                                                  transfer_submodules["Model_transfer"].
+                                                  recommend_best_model(similar_experiments))
+                    if transferred_mapping_models is not None:
+                        with self.reconfiguration_module.batch():
+                            for model_name, descriptions in transferred_mapping_models.items():
+                                for vp in ["Surrogate", "Optimizer"]:
+                                    self.reconfiguration_module.change_variant(vp, descriptions[vp], [model_name])
+
+                        self.reconfiguration_module.check_for_reconfiguration()
+
                         self.logger.info(f"New combination of surrogate models is recommended for this iteration: \
-                                                                 {transferred_mapping_region_model.values()}")
+                                                                 {transferred_mapping_models.values()}")
                 # Configuration transfer
                 configuration_transfer_module = self.transfer_learning_orchestrator.transfer_submodules[
                     "Configuration_transfer"]

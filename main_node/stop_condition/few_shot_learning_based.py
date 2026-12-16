@@ -1,3 +1,4 @@
+import datetime
 import os
 from stop_condition.stop_condition import StopCondition
 from core_entities.configuration import Configuration
@@ -5,8 +6,8 @@ from core_entities.configuration import Configuration
 
 class FewShotLearningBased(StopCondition):
 
-    def __init__(self, stop_condition_parameters: dict, experiment_description: dict, experiment_id: str):
-        super().__init__(stop_condition_parameters, experiment_description, experiment_id)
+    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str, start_time: datetime.datetime, generation: int):
+        super().__init__(stop_condition_parameters, description, experiment_id, start_time, generation)
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             self.start_threads()
 

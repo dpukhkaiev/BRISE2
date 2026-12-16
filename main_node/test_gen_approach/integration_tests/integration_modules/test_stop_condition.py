@@ -1,9 +1,11 @@
+import datetime
 import os
 
 os.environ["TEST_MODE"] = "UNIT_TEST"
 
 import pytest
 
+from reconfiguration.effector import EffectorRegistry
 from stop_condition.stop_condition_selector import launch_stop_condition_threads
 from stop_condition.improvement_based import ImprovementBasedType
 from stop_condition.quantity_based import QuantityBasedType
@@ -102,7 +104,7 @@ class TestStopConditionIntegration:
         )
         experiment.send_state_to_db()
 
-        activated_scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        activated_scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
         assert len(activated_scs) >= 1, (
             f"No SCs were activated for test case {test_case_number}"
         )
@@ -145,7 +147,7 @@ class TestStopConditionIntegration:
         cs = create_configuration_selection(experiment)
         _run_cs_iterations(experiment, cs, config_fixture, get_workers, objective_count)
 
-        activated_scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        activated_scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
         assert len(activated_scs) >= 1
 
         for sc in activated_scs:
@@ -188,7 +190,7 @@ class TestStopConditionTypes:
             "Type": "quantity_based",
             "Parameters": {"MaxConfigs": 1000},
         }
-        sc = QuantityBasedType(sc_params, _SC_BASE_DESC, self.experiment.unique_id)
+        sc = QuantityBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert isinstance(sc.decision, bool)
         assert sc.decision is False
@@ -200,7 +202,7 @@ class TestStopConditionTypes:
             "Type": "quantity_based",
             "Parameters": {"MaxConfigs": 1},
         }
-        sc = QuantityBasedType(sc_params, _SC_BASE_DESC, self.experiment.unique_id)
+        sc = QuantityBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert sc.decision is True
 
@@ -211,13 +213,13 @@ class TestStopConditionTypes:
             "Type": "improvement_based",
             "Parameters": {"MaxConfigsWithoutImprovement": 100},
         }
-        sc = ImprovementBasedType(sc_params, _SC_BASE_DESC, self.experiment.unique_id)
+        sc = ImprovementBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert isinstance(sc.decision, bool)
 
     def test_validation_based(self):
         sc_params = {"Name": "sc", "Type": "validation_based"}
-        sc = ValidationBasedType(sc_params, _SC_BASE_DESC, self.experiment.unique_id)
+        sc = ValidationBasedType(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert isinstance(sc.decision, bool)
 
@@ -228,7 +230,7 @@ class TestStopConditionTypes:
             "Type": "time_based",
             "Parameters": {"MaxRunTime": 3600, "TimeUnit": "seconds"},
         }
-        sc = TimeBased(sc_params, _SC_BASE_DESC, self.experiment.unique_id)
+        sc = TimeBased(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert sc.decision is False
 
@@ -239,7 +241,7 @@ class TestStopConditionTypes:
             "Type": "time_based",
             "Parameters": {"MaxRunTime": 0, "TimeUnit": "seconds"},
         }
-        sc = TimeBased(sc_params, _SC_BASE_DESC, self.experiment.unique_id)
+        sc = TimeBased(sc_params, _SC_BASE_DESC["StopCondition"], self.experiment.unique_id, datetime.datetime.now(), 0)
         sc.is_finish()
         assert sc.decision is True
 
@@ -271,7 +273,7 @@ class TestStopConditionPhase1:
         )
         experiment.send_state_to_db()
 
-        activated_scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        activated_scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
 
         expression = exp_desc["StopCondition"]["StopConditionTriggerLogic"]["Expression"]
         assert len(activated_scs) == len(exp_desc["StopCondition"]["Instance"]), (
@@ -306,7 +308,7 @@ class TestStopConditionPhase1:
         cs = create_configuration_selection(experiment)
         _run_cs_iterations(experiment, cs, get_configurations_2_float, get_workers, objective_count)
 
-        scs = launch_stop_condition_threads(experiment.unique_id, experiment)
+        scs = launch_stop_condition_threads(experiment.unique_id, EffectorRegistry(), experiment)
         assert len(scs) >= 1, f"No SCs were activated for {config_file}"
 
         for sc in scs:

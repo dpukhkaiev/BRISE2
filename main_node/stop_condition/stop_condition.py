@@ -12,7 +12,14 @@ from tools.rabbitmq_common_tools import RabbitMQConnection, publish
 
 class StopCondition(ABC):
 
-    def __init__(self, stop_condition_parameters: dict, experiment_description: dict, experiment_id: str):
+    def __init__(self, stop_condition_parameters: dict, description: dict, experiment_id: str, start_time: datetime.datetime, generation: int):
+        """
+        :param stop_condition_parameters: the condition's block of the description's `Instance`
+        :param description: the `StopCondition` block of the experiment description
+        :param experiment_id: the unique ID of the experiment
+        :param start_time: the start of the experiment's stop conditions, which a condition can count from
+        :param generation: the number of the launch that built the condition; its decisions carry it
+        """
         self.database = MongoDB(os.getenv("BRISE_DATABASE_HOST"),
                                 os.getenv("BRISE_DATABASE_PORT"),
                                 os.getenv("BRISE_DATABASE_NAME"),
@@ -20,12 +27,15 @@ class StopCondition(ABC):
                                 os.getenv("BRISE_DATABASE_PASS"))
 
         self.experiment_id = experiment_id
+        self.start_time = start_time
+        self.generation = generation
         self.stop_condition_type = stop_condition_parameters["Name"]
         self.decision = False
+        self.active = True
         self.logger = logging.getLogger(stop_condition_parameters["Name"])
         self.repetition_interval = datetime.timedelta(**{
-            experiment_description["StopCondition"]["StopConditionTriggerLogic"]["InspectionParameters"]["TimeUnit"]:
-            experiment_description["StopCondition"]["StopConditionTriggerLogic"]["InspectionParameters"]["RepetitionPeriod"]}).total_seconds()
+            description["StopConditionTriggerLogic"]["InspectionParameters"]["TimeUnit"]:
+            description["StopConditionTriggerLogic"]["InspectionParameters"]["RepetitionPeriod"]}).total_seconds()
 
     def start_threads(self):
         """
@@ -40,15 +50,11 @@ class StopCondition(ABC):
         self.processing_thread = threading.Thread(target=self.self_evaluation, args=())
         self.processing_thread.start()
 
-    def stop_threads(self, ch, method, properties, body):
-        """
-        This function stops Stop Condition microservice.
-        :param ch: pika.Channel
-        :param method:  pika.spec.Basic.GetOk
-        :param properties: pika.spec.BasicProperties
-        :param body: empty
-        """
-        self.connection_thread.stop()
+    def stop_threads(self):
+        """Stops the connection thread and ends the evaluation loop."""
+        if os.environ.get('TEST_MODE') != 'UNIT_TEST':
+            self.connection_thread.stop()
+            
         self.active = False
 
     @abstractmethod
@@ -70,6 +76,7 @@ class StopCondition(ABC):
         :param decision: Stop Condition decision (boolean)
         """
         dictionary_dump = {"experiment_id": self.experiment_id,
+                           "generation": self.generation,
                            "stop_condition_type": stop_condition_type,
                            "decision": decision
                            }
@@ -142,4 +149,14 @@ class StopCondition(ABC):
                                     queue=self.termination_queue_name,
                                     routing_key=self.stop_condition.experiment_id)
             self.channel.basic_consume(queue=self.termination_queue_name, auto_ack=True,
-                                       on_message_callback=self.stop_condition.stop_threads)
+                                       on_message_callback=self._on_termination)
+
+        def _on_termination(self, ch, method, properties, body):
+            """
+            Callback of the termination queue: stops the Stop Condition.
+            :param ch: pika.Channel
+            :param method:  pika.spec.Basic.GetOk
+            :param properties: pika.spec.BasicProperties
+            :param body: empty
+            """
+            self.stop_condition.stop_threads()

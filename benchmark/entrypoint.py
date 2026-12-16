@@ -17,7 +17,7 @@ def run_benchmark():
         runner = BRISEBenchmarkRunner(host_event_service, port_event_service, results_storage)
         try:
             # ---    Add User defined benchmark scenarios execution below  ---#
-            # --- Possible variants: benchmark_test, fill_db, benchmark_distribution_modes ---#
+            # --- Possible variants: benchmark_test, benchmark_distribution_modes, fill_db, dynamic_reconf_stresstest, dynamic_reconf_scaling_benchmark ---#
             runner.fill_db()
 
             # --- Helper method to move outdated experiments from `./results` folder ---#

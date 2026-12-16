@@ -1,9 +1,12 @@
 import random
+from copy import deepcopy
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pygmo as pg
 from configuration_selection.configuration_selection import ConfigurationSelection
+from reconfiguration.reconfiguration_module import ReconfigurationModule
 from configuration_selection.model.surrogate.tree_parzen_estimator import TreeParzenEstimator
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.ensemble import GradientBoostingRegressor
@@ -43,7 +46,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         assert isinstance(list(list(cs.predictor.mapping_region_model.values())[0].mapping_surrogate_objective.keys())[
                               0], TreeParzenEstimator)
         configs = []
@@ -74,7 +77,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(1)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(20):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -104,7 +107,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(2)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         configs_sent = []
         for i in range(20):
@@ -134,7 +137,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(3)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         configs_sent = []
         for i in range(20):
@@ -177,7 +180,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(0, 9):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -221,7 +224,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(5)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         dch_o = DefaultConfigHandlerOrchestrator()
         default_config_handler = dch_o.get_default_configuration_handler(experiment=experiment)
         default_configuration = default_config_handler.get_default_configuration()
@@ -263,7 +266,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(6)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(20):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -288,7 +291,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(7)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         dch_o = DefaultConfigHandlerOrchestrator()
         default_config_handler = dch_o.get_default_configuration_handler(experiment=experiment)
         default_configuration = default_config_handler.get_default_configuration()
@@ -324,7 +327,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(8)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
 
         temp_region = list(cs.predictor.mapping_region_model.keys())[0]
         assert len(cs.predictor.mapping_region_model[temp_region].mapping_surrogate_objective) == 1  # Scalar
@@ -368,7 +371,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(12):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -411,7 +414,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         assert isinstance(list(list(cs.predictor.mapping_region_model.values())[0].mapping_surrogate_objective.keys())[
                               0].surrogate_instance, GradientBoostingRegressor)
         configs = []
@@ -468,7 +471,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(0, 9):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -524,7 +527,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(0, 9):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -581,7 +584,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(0, 9):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -635,7 +638,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        return experiment, ConfigurationSelection(experiment)
+        return experiment, ConfigurationSelection(experiment, ReconfigurationModule(experiment))
 
     BRANCH_PARAMETERS = {
         "Context.SearchSpace.N0.N01": {"Context.SearchSpace.N0", "Context.SearchSpace.N0.N01.F1",
@@ -718,7 +721,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         assert isinstance(list(list(cs.predictor.mapping_region_model.values())[0].mapping_surrogate_objective.keys())[
                               0].surrogate_instance, LinearRegression)
         configs = []
@@ -760,7 +763,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_experiment(15)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(10):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -780,7 +783,7 @@ class TestConfigurationSelection:
         """
         experiment_description, search_space = get_energy_experiment_and_search_space
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(30):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -808,7 +811,7 @@ class TestConfigurationSelection:
         pg.set_global_rng_seed(0)
         experiment_description, search_space = get_experiment(16)
         experiment = Experiment(experiment_description, search_space)
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         possible_key_sets = (
             {"Context.SearchSpace.N0", "Context.SearchSpace.N0.N02.F1"},
@@ -851,7 +854,7 @@ class TestConfigurationSelection:
         default_configuration.status['measured'] = True
         default_configuration.status['evaluated'] = True
         experiment.default_configuration = default_configuration
-        cs = ConfigurationSelection(experiment)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
         configs = []
         for i in range(12):
             predicted, measured = cs.send_new_configurations_to_measure("", "", "", get_workers)
@@ -873,3 +876,40 @@ class TestConfigurationSelection:
         temp_region = list(cs.predictor.mapping_region_model.keys())[0]
         assert len(cs.predictor.mapping_region_model[temp_region].mapping_surrogate_objective) == 1  # SO
         experiment.dump("Results")
+
+    def test_model_transfer_applies_the_recommended_surrogate_and_optimizer_to_every_model_of_the_target(
+            self, get_experiment, get_workers):
+        """
+        Every model of the target, 'Model_0' and 'Model_1' (which has two regions), gets the surrogate and the optimizer
+        that the model recommendation holds for it, each marked by a parameter of its own.
+        """
+        experiment_description, search_space = get_experiment(12)
+        experiment = Experiment(experiment_description, search_space)
+        cs = ConfigurationSelection(experiment, ReconfigurationModule(experiment))
+
+        # 'Model_0' changes from a multi-armed bandit to a tree-structured Parzen estimator (a bandit does not build in the
+        # numeric regions of 'Model_1'), the parameters of the estimators and the generations of the optimizers differ
+        predictor_block = experiment.description["ConfigurationSelection"]["Predictor"]
+        recommendation = {}
+        for model_name, top_n_percent, generations in [("Model_0", 20, 7), ("Model_1", 30, 11)]:
+            surrogate = deepcopy(predictor_block["Model_1"]["Surrogate"])
+            surrogate["Instance"]["TreeParzenEstimator"]["Parameters"]["top_n_percent"] = top_n_percent
+            optimizer = deepcopy(predictor_block[model_name]["Optimizer"])
+            optimizer["Instance"]["MOEA"]["Generations"] = generations
+            recommendation[model_name] = {"Surrogate": surrogate, "Optimizer": optimizer}
+        # a similar experiment is found, and the model recommendation of the stub is the only transfer
+        cs.transfer_learning_orchestrator = SimpleNamespace(
+            ted_module=SimpleNamespace(analyse_experiments_similarity=lambda: [{"Exp_unique_ID": "similar"}]),
+            transfer_submodules={"Model_transfer": SimpleNamespace(recommend_best_model=lambda _: recommendation),
+                                 "Configuration_transfer": None})
+
+        cs.send_new_configurations_to_measure("", "", "", get_workers)
+
+        models = list(cs.predictor.mapping_region_model.values())
+        assert sorted(model.model_name for model in models) == ["Model_0", "Model_1", "Model_1"]
+        expected = {"Model_0": (20, 7), "Model_1": (30, 11)}
+        for model in models:
+            (surrogate,) = model.mapping_surrogate_objective
+            (optimizer,) = model.mapping_optimizer_objective
+            assert isinstance(surrogate, TreeParzenEstimator)
+            assert (surrogate.top_n_percent, optimizer.generations) == expected[model.model_name]

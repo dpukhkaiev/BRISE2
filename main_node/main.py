@@ -18,14 +18,15 @@ from core_entities.search_space import Hyperparameter, get_search_space_record, 
 
 from logger.default_logger import BRISELogConfigurator
 from repeater.repeater_selector import RepeaterOrchestration
-from stop_condition.stop_condition_selector import (
-    launch_stop_condition_threads
-)
+from stop_condition.stop_condition_selector import StopConditionSelector
 from tools.front_API import API
 from tools.initial_config import load_experiment_setup
 
 from tools.mongo_dao import MongoDB
 from WorkerServiceClient.WSClient_events import WSClient
+
+from reconfiguration.reconfiguration_module import ReconfigurationModule
+from reconfiguration.reconfiguration_behaviour_mock import ReconfigurationBehaviourMock
 
 logging.getLogger("pika").setLevel(logging.WARNING)
 
@@ -134,21 +135,31 @@ class MainThread(threading.Thread):
         self.experiment.send_state_to_db()
 
         self.sub.send('experiment', 'description',
+                      experiment_id=self.experiment.unique_id,
                       experiment_description=self.experiment.get_description_without_search_space(),
                       regions=self.experiment.search_space.describe_regions()
                       )
         self.logger.debug("Experiment description and search space regions sent to the API.")
 
+        # Create the reconfiguration module: its registry holds the effectors of the components built next.
+        self.reconfiguration_module = ReconfigurationModule(self.experiment)
+        effector_registry = self.reconfiguration_module.executor.registry
+
         # Create and launch Stop Condition services in separate threads.
-        launch_stop_condition_threads(self.experiment.unique_id)
+        self.stop_condition_selector = StopConditionSelector(effector_registry)
+        self.stop_condition_selector.launch_stop_condition_threads(self.experiment.unique_id)
 
         # Instantiate main-node's client for the task and result exchanges with the workers, establish connection.
         self.wsc_client = WSClient(self.experiment.unique_id)
 
         # Initialize Repetition Manager - a mechanism for handling nondeterminism.
-        RepeaterOrchestration(experiment_id=self.experiment.unique_id, experiment=self.experiment)
+        RepeaterOrchestration(experiment_id=self.experiment.unique_id, effector_registry=effector_registry, experiment=self.experiment)
 
-        ConfigurationSelection(self.experiment)
+        self.configuration_selection = ConfigurationSelection(self.experiment, self.reconfiguration_module)
+        self.behaviour_mock = ReconfigurationBehaviourMock(self.reconfiguration_module, self.configuration_selection, self.stop_condition_selector)
+
+        # Receive reconfiguration requests once all the components have registered their effectors.
+        self.reconfiguration_module.start_listening()
 
         dch_o = DefaultConfigHandlerOrchestrator()
         default_config_handler = dch_o.get_default_configuration_handler(experiment=self.experiment)
@@ -219,6 +230,10 @@ class MainThread(threading.Thread):
                 self.logger.info(temp_msg)
                 self.sub.send('log', 'info', message=temp_msg)
                 evaluation_time = {"evaluation_time": configuration.get_evaluation_time()}
+
+                # Behaviour mock for benchmarking
+                self.behaviour_mock.new_configuration_measured(configuration)
+
                 self.consume_channel.basic_publish(exchange='get_worker_capacity_exchange',
                                                    routing_key=self.experiment.unique_id,
                                                    body=f"{json.dumps(evaluation_time)}")
@@ -239,8 +254,15 @@ class MainThread(threading.Thread):
             self.logger.info(f"Terminating experiment. Reason: {body}")
             self._state = self.State.SHUTTING_DOWN
             self._is_interrupted = True
-            optimal_configuration = self.experiment.get_final_report_and_result()
+            optimal_configuration = self.experiment.get_final_report_and_result(
+                reconf_actions=self.behaviour_mock.reconfiguration_action_amount,
+                reconf_amount=self.reconfiguration_module.performed_reconfigurations)
             self._state = self.State.IDLE
+
+            # Log reconfigurations
+            self.logger.info("Performed reconfiguration actions: %s", self.behaviour_mock.reconfiguration_action_amount)
+            self.logger.info("Performed reconfigurations: %s", self.reconfiguration_module.performed_reconfigurations)
+
             self.consume_channel.basic_publish(exchange='experiment_termination_exchange',
                                                routing_key=self.experiment.unique_id,
                                                body='')
@@ -257,7 +279,8 @@ class MainThread(threading.Thread):
                           'default_configuration_results_exchange', 'configurations_results_exchange',
                           'stop_experiment_exchange', 'check_stop_condition_expression_exchange', 'logging_exchange',
                           'get_worker_capacity_exchange', 'get_new_configuration_exchange',
-                          'measure_new_configuration_exchange', 'process_tasks_exchange', 'experiment_api_exchange']
+                          'measure_new_configuration_exchange', 'process_tasks_exchange', 'experiment_api_exchange',
+                          'reconfiguration_exchange']
         for exchange in self.exchanges:
             queue_name = exchange + self.experiment.unique_id
             result = self.consume_channel.queue_declare(queue=queue_name)

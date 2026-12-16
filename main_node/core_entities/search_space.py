@@ -693,6 +693,11 @@ def get_search_space_record(search_space: SearchSpace, experiment_id: str) -> Di
     }
     return record
 
+
+def load_search_space(database, experiment_id: str) -> SearchSpace:
+    """Return the search space of the experiment, from the last record that `get_search_space_record` made of it"""
+    return pickle.loads(database.get_last_record_by_experiment_id("Search_space", experiment_id)["SearchspaceObject"])
+
 def is_activated(parent_values: pd.Series, activation_category: _CATEGORY) -> pd.Series:
     """
     The rule of activation: a parent activates its child when it was chosen with exactly the activation category.
