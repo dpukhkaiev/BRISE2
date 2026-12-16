@@ -15,9 +15,9 @@ ARG host_gid
 ENV host_uid=$host_uid
 ENV host_gid=$host_gid
 
-# Comment this line for Apple devices
-#RUN groupadd -g $host_gid benchmark_user
-RUN useradd -rm -s /bin/bash benchmark_user
+# The user has the uid and gid of the host user, so it can write the mounted `results` folder (-o allows an id that the image already has)
+RUN groupadd -o -g $host_gid benchmark_user
+RUN useradd -rm -o -u $host_uid -g benchmark_user -s /bin/bash benchmark_user
 RUN usermod -aG sudo benchmark_user
 
 # Copying information for specific benchmarks, for example
