@@ -15,6 +15,7 @@ class ReconfigurationBehaviourMock:
     Triggers can have more keys to specify the condition further.
     An action must also have a `vp` (variability point) or an `attributes` key, and the `description` of the change.
     Duplicate trigger types can be marked with a suffix `_NUM` to differentiate between them.
+    A block with an unknown trigger, or an action with neither key is refused.
 
     Possible parameters for every action:
     - performAmount (int): How often the action will be performed
@@ -33,10 +34,16 @@ class ReconfigurationBehaviourMock:
         # Holds all action functions/triggers for the reconfigurations
         self._reconf_actions = {
             "AfterDefault": self._after_default_conf_trigger,
-            "NewConfiguration": lambda: True,  # Perform every time/on every new conf
+            "NewConfiguration": lambda action: True,  # Perform every time/on every new conf
             "AfterXConfigurations": self._after_x_confs_trigger,
             "TimeLeft": self._time_left_trigger,
         }
+
+        for trigger, action in (self._reconfigurations or {}).items():
+            if trigger.split("_")[0] not in self._reconf_actions:
+                raise ValueError(f"Unknown trigger '{trigger}' in the Reconfiguration block. Known triggers: {', '.join(self._reconf_actions)}")
+            if "vp" not in action and "attributes" not in action:
+                raise ValueError(f"The action of the trigger '{trigger}' has neither a \"vp\" nor an \"attributes\" key: {action}")
 
         # Data for triggers
         self.__configuration_count = 0
@@ -90,16 +97,12 @@ class ReconfigurationBehaviourMock:
 
     def __perform_action(self, action):
         """Perform the given action"""
-        # Test for keys or the program fail to show the missing key?
-
         desc = action["description"]
         identifiers = action.get("identifiers")
 
         if "vp" in action:
             self.reconf_module.change_variant(action["vp"], desc, identifiers)
-        elif "attributes" in action:
-            self.reconf_module.change_attributes(action["attributes", desc, identifiers])
         else:
-            self.logger.error("Action can not be performed neither \"vp\" nor \"attributes\" key was specified! Action: %s", action)
+            self.reconf_module.change_attributes(action["attributes"], desc)
 
         self.__performed_actions.append(action)
