@@ -7,11 +7,12 @@ import logging
 import os
 import pickle
 import shutil
+import time
 import uuid
 from copy import deepcopy
 from functools import wraps
 from threading import Lock, Thread
-from typing import Union
+from typing import Optional, Union
 
 import numpy as np
 import pika
@@ -1291,6 +1292,7 @@ class MainAPIClient:
             self.consume_channel.basic_consume(queue='benchmark_final_queue', auto_ack=False,
                                                on_message_callback=self.final_event)
             self._is_interrupted = False
+            self.failure: Optional[Exception] = None  # the exception that ended the thread
             self.main_client = main_client
 
         def final_event(self, ch: pika.spec.Channel, method: pika.spec.methods, properties: pika.spec.BasicProperties,
@@ -1317,6 +1319,9 @@ class MainAPIClient:
                         if self.connection.is_open:
                             self.connection.close()
                         break
+            except Exception as exception:
+                self.failure = exception
+                raise
             finally:
                 if self.connection.is_open:
                     self.connection.close()
@@ -1452,6 +1457,8 @@ class MainAPIClient:
 
         :return: (bool) False if unable to execute experiment or execution failed (because of the Timeout).
                         True if experiment was executed properly or in case of async execution - experiment was accepted.
+        :raises RuntimeError: if the consumer thread of the final events ends while the experiment is awaited (for example,
+                        when the dump cannot be stored); the exception that ended the thread is its cause.
         """
         self.update_status()
         if self.isBusy:
@@ -1472,10 +1479,13 @@ class MainAPIClient:
         starting_time = datetime.datetime.now()
 
         while self.isBusy:  # will be changed in a callback for "final" event - download_latest_dump.
+            if not self.customer_thread.is_alive():
+                raise RuntimeError("The consumer of the final events has stopped, the dump of the experiment is not "
+                                   "downloaded.") from self.customer_thread.failure
             if bool is not type(wait_for_results):
                 if (datetime.datetime.now() - starting_time).seconds > wait_for_results:
                     self.logger.error("Unable to finish Experiment in time. Terminating.")
                     self.stop_main()
                     return False
-            continue
+            time.sleep(0.1)
         return True

@@ -63,6 +63,25 @@ jobs:
           path: main_node/coverage-data/
           if-no-files-found: error
 
+  benchmark-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Set up the BRISE environment
+        uses: ./.github/actions/setup-brise-env
+        with:
+          environment-file: ./benchmark/environment.yml
+
+      - name: Benchmark tests
+        shell: bash -el {0}
+        run: |
+          cd benchmark
+          PYTHONPATH=../main_node python -m pytest tests -v
+
   # Phase 2, split into shards (main_node/tools/pytest_shards.py): every leg runs one with a database of its own
   main-node-integration:
     name: main-node-integration (shard ${{ matrix.shard }})
