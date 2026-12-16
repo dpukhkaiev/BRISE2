@@ -46,6 +46,14 @@
             "WindowSize": 1.0,
             "Model": {
                 "Surrogate": {
+                    "ConfigurationTransformers": {
+                        "FloatTransformer": {
+                            "SklearnFloatMinMaxScaler": {
+                                "Type": "sklearn_float_transformer",
+                                "Class": "sklearn.MinMaxScaler"
+                            }
+                        }
+                    },
                     "Instance": {
                         "GaussianProcessRegressor": {
                             "MultiObjective": true,
@@ -58,13 +66,39 @@
                     }
                 },
                 "Optimizer": {
+                    "ConfigurationTransformers": {
+                        "OrdinalTransformer": {
+                            "SklearnOrdinalEncoder": {
+                                "Type": "sklearn_ordinal_transformer",
+                                "Class": "sklearn.OrdinalEncoder"
+                            }
+                        },
+                        "NominalTransformer": {
+                            "BinaryEncoder": {
+                                "Type": "binary_transformer",
+                                "Class": "brise.BinaryEncoder"
+                            }
+                        },
+                        "IntegerTransformer": {
+                            "SklearnIntMinMaxScaler": {
+                                "Type": "sklearn_integer_transformer",
+                                "Class": "sklearn.MinMaxScaler"
+                            }
+                        },
+                        "FloatTransformer": {
+                            "SklearnFloatMinMaxScaler": {
+                                "Type": "sklearn_float_transformer",
+                                "Class": "sklearn.MinMaxScaler"
+                            }
+                        }
+                    },
                     "Instance": {
                         "MOEA": {
                             "Generations": 10,
                             "PopulationSize": 100,
                             "Algorithms": {
                                 "GACO": {
-                                    "MultiObjective": {}
+                                    "MultiObjective": false
                                 }
                             },
                             "Type": "moea"
@@ -119,6 +153,11 @@
                 "RepetitionPeriod": 1,
                 "TimeUnit": "seconds"
             }
+        }
+    },
+    "DistributionMode": {
+        "AsynchronousDistribution": {
+            "Type": "asynchronous_distribution"
         }
     }
 }
