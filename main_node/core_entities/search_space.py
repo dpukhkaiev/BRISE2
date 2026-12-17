@@ -108,13 +108,13 @@ class Hyperparameter(ABC):
         """
         pass
 
-    def new_are_siblings(self, other: Hyperparameter) -> bool:
+    def is_sibling_of(self, other: Hyperparameter) -> bool:
         """
             Check whether current Hyperparameter is within the same region as another Hyperparameter.
             :param other: Hyperparameter
             :return: boolean
         """
-        return self.parent.__eq__(other.parent) and self.activation_category.__eq__(other.activation_category)
+        return self.parent is other.parent and self.activation_category == other.activation_category
 
     #   --- Set of methods to operate the structure of the Search Space
     @abstractmethod
@@ -140,14 +140,22 @@ class Hyperparameter(ABC):
     def get_type(self) -> str:
         return self.type
 
-    def __eq__(self, other: Hyperparameter):
+    @abstractmethod
+    def _compared_fields(self) -> Tuple:
         """
-        Check if current Hyperparameter is the same as other.
-        For composite hyperparameters call should be forwarded to every child.
-        :param other: Hyperparameter
-        :return: bool
+        What equality compares beyond the class, the name and the level.
         """
-        return self.name == other.name
+        pass
+
+    def __eq__(self, other):
+        """
+        Hyperparameters are equal when they are of the same class and have the same name, level and compared fields.
+        Neither the parent nor the children are compared.
+        """
+        if not isinstance(other, Hyperparameter):
+            return NotImplemented
+        return (type(self) is type(other) and self.name == other.name and self.level == other.level
+                and self._compared_fields() == other._compared_fields())
 
     def __hash__(self):
         return hash(self.name)
@@ -241,12 +249,6 @@ class CategoricalHyperparameter(Hyperparameter, ABC):
         category_index = min(int(value * len(categories)), len(categories) - 1)
         return categories[category_index]
 
-    def __eq__(self, other):
-        return super.__eq__(self, other)
-
-    def __hash__(self):
-        return super.__hash__(self)
-
 
 class NumericHyperparameter(Hyperparameter, ABC):
     def __init__(self,
@@ -301,17 +303,8 @@ class NumericHyperparameter(Hyperparameter, ABC):
         represent += f"\n| Default value: {self._default_value}."
         return represent
 
-    def __eq__(self, other: NumericHyperparameter):
-        result = super().__eq__(other)
-        if not isinstance(other, NumericHyperparameter) \
-                or self._lower != other._lower \
-                or self._upper != other._upper \
-                or self._default_value != other._default_value:
-            result = False
-        return result
-
-    def __hash__(self):
-        return super().__hash__(self)
+    def _compared_fields(self) -> Tuple:
+        return self._lower, self._upper, self._default_value
 
 
 class IntegerHyperparameter(NumericHyperparameter):
@@ -336,12 +329,6 @@ class IntegerHyperparameter(NumericHyperparameter):
         # equal-width bins; value == 1 is clamped to the upper bound
         return min(self._lower + int(value*(self._upper - self._lower + 1)), self._upper)
 
-    def __eq__(self, other):
-        return super.__eq__(self, other)
-
-    def __hash__(self):
-        return super.__hash__(self)
-
 
 class FloatHyperparameter(NumericHyperparameter):
 
@@ -364,12 +351,6 @@ class FloatHyperparameter(NumericHyperparameter):
     def transform(self, value) -> float:
         return self._lower + value*(self._upper - self._lower)
 
-    def __eq__(self, other):
-        return super().__eq__(other)
-
-    def __hash__(self):
-        return super.__hash__(self)
-
 
 class OrdinalHyperparameter(CategoricalHyperparameter):
     def __init__(self,
@@ -383,21 +364,8 @@ class OrdinalHyperparameter(CategoricalHyperparameter):
         super().__init__(name, level, categories, default_value, parent, activation_category)
         self.type = "Ordinal"
 
-    def __eq__(self, other: OrdinalHyperparameter):
-        if type(other) is OrdinalHyperparameter:
-            result = super().__eq__(other)
-            if result is NotImplemented:
-                return NotImplemented
-            if result and not (isinstance(other, OrdinalHyperparameter)
-                               or self._default_value != other._default_value
-                               or self._categories != other._categories):
-                result = False
-            return result
-        else:
-            return False
-
-    def __hash__(self):
-        return super.__hash__(self)
+    def _compared_fields(self) -> Tuple:
+        return tuple(self._categories), self._default_value
 
 
 class NominalHyperparameter(CategoricalHyperparameter):
@@ -412,26 +380,8 @@ class NominalHyperparameter(CategoricalHyperparameter):
         super().__init__(name, level, categories, default_value, parent, activation_category)
         self.type = "Nominal"
 
-    def __eq__(self, other: NominalHyperparameter):
-        if type(other) is NominalHyperparameter:
-            result = super().__eq__(other)
-            if result is NotImplemented:
-                return NotImplemented
-            if result and not (isinstance(other, NominalHyperparameter)
-                               or self._default_value != other._default_value
-                               or self._categories.keys() != other._categories.keys()):
-                result = False
-            elif result:
-                for cat in self._categories.keys():
-                    if cat not in other._categories or self._categories[cat] != other._categories[cat]:
-                        result = False
-                        break
-            return result
-        else:
-            return False
-
-    def __hash__(self):
-        return super.__hash__(self)
+    def _compared_fields(self) -> Tuple:
+        return frozenset(self._categories), self._default_value
 
 
 class ActivationCondition(NamedTuple):
@@ -498,7 +448,7 @@ class SearchSpace:
         regions: Set[Tuple[Hyperparameter]] = set()
 
         for h in self.current_level:
-            region = tuple(filter(lambda x: h.new_are_siblings(x), self.current_level))  # list of relevant parameters
+            region = tuple(filter(lambda x: h.is_sibling_of(x), self.current_level))  # list of relevant parameters
             regions.add(region)
 
         return regions

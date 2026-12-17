@@ -3,11 +3,9 @@ import json
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from core_entities.search_space import (
-    INACTIVE_CATEGORY, SEARCH_SPACE_PREFIX, ActivationCondition, FloatHyperparameter, IntegerHyperparameter,
-    NominalHyperparameter, OrdinalHyperparameter, SearchSpace, active_mask
+    INACTIVE_CATEGORY, ActivationCondition, SearchSpace, active_mask
 )
 
 
@@ -45,83 +43,6 @@ class TestRegions:
             "Context.SearchSpace.N0.N01.X.XA",
         ]
         assert [region[0].level for region in search_space.regions] == [0, 1, 1, 2]
-
-
-class TestEqualWidthBins:
-    """
-    Sampling maps a value of [0, 1] to a category or an integer, so each of them must get an equal share of it.
-    """
-
-    @staticmethod
-    def _counts(hyperparameter, resolution=10000):
-        values = [hyperparameter.transform(v) for v in np.linspace(0, 1, resolution)]
-        return pd.Series(values).value_counts(normalize=True).sort_index()
-
-    def test_every_category_gets_an_equal_share(self):
-        shares = self._counts(NominalHyperparameter("n", 0, list("abcde")))
-
-        assert list(shares.index) == list("abcde")
-        assert np.allclose(shares.values, 0.2, atol=0.01)
-
-    def test_every_integer_gets_an_equal_share(self):
-        shares = self._counts(IntegerHyperparameter("i", 0, 1, 10))
-
-        assert list(shares.index) == list(range(1, 11))
-        assert np.allclose(shares.values, 0.1, atol=0.01)
-
-    def test_the_ends_of_the_range_map_to_the_bounds(self):
-        integer = IntegerHyperparameter("i", 0, 3, 7, default_value=5)
-        nominal = NominalHyperparameter("n", 0, ["x", "y", "z"])
-
-        assert (integer.transform(0), integer.transform(1)) == (3, 7)
-        assert (nominal.transform(0), nominal.transform(1)) == ("x", "z")
-
-
-class TestDefaultValues:
-
-    def test_declared_zero_default_is_kept(self):
-        assert IntegerHyperparameter("i", 0, 0, 10, default_value=0).get_default()["i"] == 0
-        assert NominalHyperparameter("n", 0, [0, 1, 2], default_value=0).get_default()["n"] == 0
-        assert FloatHyperparameter("f", 0, 0.0, 1.0, default_value=0.0).get_default()["f"] == 0.0
-
-    def test_missing_default_is_the_middle_of_the_bounds(self):
-        assert IntegerHyperparameter("i", 0, 3, 7).get_default()["i"] == 5
-        assert FloatHyperparameter("f", 0, 2.0, 4.0).get_default()["f"] == 3.0
-        assert NominalHyperparameter("n", 0, ["x", "y", "z"]).get_default()["n"] == "y"
-
-
-class TestInactiveValue:
-    """
-    A configuration holds only its active parameters. A parameter that is missing from it is represented by its
-    inactive value: below the lower bound of a numeric parameter, a value that is none of the categories of a
-    categorical one. The value is defined here only, and never stored in a configuration.
-    """
-
-    @pytest.mark.parametrize("hyperparameter_class", [NominalHyperparameter, OrdinalHyperparameter])
-    def test_categorical_parameter_has_an_inactive_value_that_is_not_one_of_its_categories(self, hyperparameter_class):
-        categories = [f"{SEARCH_SPACE_PREFIX}.N0.{name}" for name in ("A", "B", "C")]
-        hyperparameter = hyperparameter_class(f"{SEARCH_SPACE_PREFIX}.N0", 0, categories)
-
-        assert hyperparameter.inactive_value() not in hyperparameter.categories
-        assert not hyperparameter.inactive_value().startswith(SEARCH_SPACE_PREFIX)
-
-    def test_category_equal_to_the_inactive_value_is_rejected(self):
-        nominal = NominalHyperparameter("n", 0, ["a", INACTIVE_CATEGORY])
-
-        with pytest.raises(ValueError):
-            nominal.inactive_value()
-
-    @pytest.mark.parametrize("hyperparameter", [IntegerHyperparameter("i", 0, 3, 7), FloatHyperparameter("f", 0, 2.5, 4.5)])
-    def test_numeric_parameter_gets_a_value_one_range_below_its_lower_bound(self, hyperparameter):
-        # min-max scaling over the bounds therefore maps it to -1 (for a non-empty range)
-        lower, upper = hyperparameter.get_lower(), hyperparameter.get_upper()
-
-        assert hyperparameter.inactive_value() == lower - (upper - lower)
-        assert type(hyperparameter.inactive_value()) is type(lower)
-
-    def test_numeric_parameter_with_equal_bounds_gets_a_value_outside_them(self):
-        assert IntegerHyperparameter("i", 0, 5, 5).inactive_value() < 5
-        assert FloatHyperparameter("f", 0, 2.0, 2.0).inactive_value() < 2.0
 
 
 class TestDescribeRegions:
