@@ -108,13 +108,13 @@ class Hyperparameter(ABC):
         """
         pass
 
-    def new_are_siblings(self, other: Hyperparameter) -> bool:
+    def is_sibling_of(self, other: Hyperparameter) -> bool:
         """
             Check whether current Hyperparameter is within the same region as another Hyperparameter.
             :param other: Hyperparameter
             :return: boolean
         """
-        return self.parent.__eq__(other.parent) and self.activation_category.__eq__(other.activation_category)
+        return self.parent is other.parent and self.activation_category == other.activation_category
 
     #   --- Set of methods to operate the structure of the Search Space
     @abstractmethod
@@ -448,7 +448,7 @@ class SearchSpace:
         regions: Set[Tuple[Hyperparameter]] = set()
 
         for h in self.current_level:
-            region = tuple(filter(lambda x: h.new_are_siblings(x), self.current_level))  # list of relevant parameters
+            region = tuple(filter(lambda x: h.is_sibling_of(x), self.current_level))  # list of relevant parameters
             regions.add(region)
 
         return regions

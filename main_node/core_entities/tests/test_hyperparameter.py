@@ -30,6 +30,10 @@ def _categorical(hyperparameter_class, **changes):
     return hyperparameter_class(**arguments)
 
 
+def _child(name, parent, activation_category):
+    return IntegerHyperparameter(name, 2, 0, 10, 5, parent=parent, activation_category=activation_category)
+
+
 BUILDERS = {
     "integer": partial(_numeric, IntegerHyperparameter),
     "float": partial(_numeric, FloatHyperparameter),
@@ -216,3 +220,28 @@ class TestHyperparameterEquality:
 
         assert pickled_regions == search_space.regions
         assert [entries.get(region) for region in pickled_regions] == list(range(len(pickled_regions)))
+
+
+class TestSiblings:
+    """
+    Hyperparameters are siblings when they share one parent and one activation category; a region is made of them.
+    """
+
+    def test_children_of_one_parent_and_one_activation_category_are_siblings(self):
+        parent = BUILDERS["nominal"]()
+        first, second = _child("c1", parent, "a"), _child("c2", parent, "a")
+
+        assert first.is_sibling_of(second)
+        assert second.is_sibling_of(first)
+
+    def test_a_hyperparameter_is_its_own_sibling(self):
+        child = _child("c1", BUILDERS["nominal"](), "a")
+
+        assert child.is_sibling_of(child)
+
+    def test_children_of_one_parent_under_different_activation_categories_are_not_siblings(self):
+        parent = BUILDERS["nominal"]()
+        first, second = _child("c1", parent, "a"), _child("c2", parent, "b")
+
+        assert not first.is_sibling_of(second)
+        assert not second.is_sibling_of(first)
