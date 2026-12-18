@@ -15,6 +15,10 @@ Software requirements:
 ## Customized components
 There is a list of customized components that are described in `./bin/definitions.json`
 
+The queues of an experiment are not in `./bin/definitions.json`: the **main-node** declares one queue per exchange below
+(`<exchange><experiment id>`, bound with the experiment's id) when the experiment starts, and deletes them when it ends. `experiment_termination_exchange` is the exception: the main-node declares no queue for it, as each component binds a
+queue of its own to it, which is deleted with the component's connection.
+
 Queues:
 - `task_result_exchange`: the queue with task results; connected **workers** and **WS_Client** on the **main-node**.
  Main communication steps relevant to this queue:

@@ -57,8 +57,8 @@ During initialization step it also initializes Main node API client (using provi
 
 - `MainAPIClient`: Performs communication process with Main node. `BRISEBenchmarkRunner` class relies on main API client class
 `MainAPIClient` (benchmark_runner.py module), the `perform_experiment` method that encapsulates communication logic
-(starts BRISE with provided Experiment Description, waits for the `termination` event and downloads the Experiment dump
-file or terminates execution after timeout).
+(starts BRISE with provided Experiment Description, waits for the `final` event and downloads the Experiment dump
+file, or for the `crash` event and raises `RuntimeError` with the reason of the crash, or terminates execution after timeout).
 
 ###### ~~Analysis part~~ Is not available in 2.7.0
 - `./results/serialized` default folder for storing dump of experiments.

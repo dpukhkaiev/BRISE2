@@ -422,11 +422,3 @@ class TestStopRequest:
             thread.run()
 
         assert published == []
-
-    def test_experiment_does_not_consume_the_shared_stop_queue(self, get_experiment, connection, components, published):
-        thread = MainThread(experiment_setup=get_experiment(0)[0])
-        connection.deliver_stop()
-
-        thread.run()
-
-        assert "stop_experiment_queue" not in connection.consumers
