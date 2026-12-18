@@ -63,6 +63,25 @@ class TestRunAndReportCrash:
         assert any(record.exc_info and record.exc_info[1] is report_error for record in caplog.records)
 
 
+class TestDeleteQueues:
+    def test_every_named_queue_is_deleted_on_a_connection_of_its_own_which_is_closed(self, fake_event_service):
+        common.delete_queues(["queue-1", "queue-2"])
+
+        deleted = [call.kwargs["queue"] for call in fake_event_service.channel.return_value.queue_delete.call_args_list]
+        assert deleted == ["queue-1", "queue-2"]
+        fake_event_service.close.assert_called_once()
+
+    def test_failing_deletion_raises_after_the_connection_is_closed(self, fake_event_service):
+        deletion_error = ConnectionError("broker is down")
+        fake_event_service.channel.return_value.queue_delete.side_effect = deletion_error
+
+        with pytest.raises(ConnectionError) as raised:
+            common.delete_queues(["queue-1"])
+
+        assert raised.value is deletion_error
+        fake_event_service.close.assert_called_once()
+
+
 class TestRabbitMQConnection:
     def test_callback_that_raises_is_reported_and_ends_the_listener_with_its_exception(self, fake_event_service, crash_reports):
         listener = common.RabbitMQConnection("listener", EXPERIMENT_ID)

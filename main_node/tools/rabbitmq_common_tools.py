@@ -2,7 +2,7 @@ import logging
 import os
 import pika
 import threading
-from typing import Callable
+from typing import Callable, List
 
 
 class RabbitMQConnection(threading.Thread):
@@ -94,3 +94,19 @@ def publish(exchange: str, routing_key: str, body):
             logging.getLogger(exchange).warning("Attempt to send a message after closing the connection")
         else:
             raise err
+
+
+def delete_queues(queues: List[str]):
+    """
+    Delete queues of Event Service
+    :param queues: the names of the queues to delete
+    """
+    host = os.getenv("BRISE_EVENT_SERVICE_HOST")
+    port = int(os.getenv("BRISE_EVENT_SERVICE_AMQP_PORT"))
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host, port))
+    try:
+        channel = connection.channel()
+        for queue in queues:
+            channel.queue_delete(queue=queue)
+    finally:
+        connection.close()

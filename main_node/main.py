@@ -22,7 +22,7 @@ from repeater.repeater_selector import RepeaterOrchestration
 from stop_condition.stop_condition_selector import StopConditionSelector
 from tools.front_API import API
 from tools.initial_config import load_experiment_setup
-from tools.rabbitmq_common_tools import publish
+from tools.rabbitmq_common_tools import delete_queues, publish
 
 from tools.mongo_dao import MongoDB
 from WorkerServiceClient.WSClient_events import WSClient
@@ -47,6 +47,14 @@ class MainThread(threading.Thread):
         RUNNING = 0
         SHUTTING_DOWN = 1
         IDLE = 2
+
+    # the exchanges of an experiment's own queues, named `<exchange><experiment id>`
+    EXPERIMENT_EXCHANGES = ['task_result_exchange', 'measurement_results_exchange',
+                            'default_configuration_results_exchange', 'configurations_results_exchange',
+                            'stop_experiment_exchange', 'check_stop_condition_expression_exchange', 'logging_exchange',
+                            'get_worker_capacity_exchange', 'get_new_configuration_exchange',
+                            'measure_new_configuration_exchange', 'process_tasks_exchange', 'experiment_api_exchange',
+                            'reconfiguration_exchange', 'experiment_crash_exchange']
 
     def __init__(self, experiment_setup: [Experiment, Hyperparameter] = None):
         """
@@ -211,8 +219,8 @@ class MainThread(threading.Thread):
     def _end_experiment(self, crash_reason: Optional[str]):
         """
         Ends the experiment, whether it was stopped or crashed: publishes the termination event, which stops the
-        components of the experiment, closes the connection and sets the state to IDLE, and then sends the crash, if
-        there was one, to the clients.
+        components of the experiment, deletes the experiment's queues, closes the connection and sets the state to IDLE,
+        and then sends the crash, if there was one, to the clients.
         A failure of one step is logged and does not keep the next from running.
         :param crash_reason: why the experiment crashed, None if it was stopped
         """
@@ -222,6 +230,10 @@ class MainThread(threading.Thread):
                 publish(exchange='experiment_termination_exchange', routing_key=self.experiment.unique_id, body='')
             except Exception:
                 self.logger.exception("The termination event of the experiment was not published.")
+            try:
+                delete_queues(self.queue_names())
+            except Exception:
+                self.logger.exception("The queues of the experiment were not deleted.")
         if self.connection is not None and self.connection.is_open:
             try:
                 self.connection.close()
@@ -340,30 +352,21 @@ class MainThread(threading.Thread):
     def get_state(self):
         return self._state
 
+    def queue_names(self) -> list:
+        """
+        The names of the queues of this experiment
+        """
+        return [exchange + self.experiment.unique_id for exchange in self.EXPERIMENT_EXCHANGES]
+
     def create_and_bind_queues(self):
         """
         The method to create a set of queues to provide communication for this experiment
         """
-        self.exchanges = ['experiment_termination_exchange', 'task_result_exchange', 'measurement_results_exchange',
-                          'default_configuration_results_exchange', 'configurations_results_exchange',
-                          'stop_experiment_exchange', 'check_stop_condition_expression_exchange', 'logging_exchange',
-                          'get_worker_capacity_exchange', 'get_new_configuration_exchange',
-                          'measure_new_configuration_exchange', 'process_tasks_exchange', 'experiment_api_exchange',
-                          'reconfiguration_exchange', 'experiment_crash_exchange']
-        for exchange in self.exchanges:
+        for exchange in self.EXPERIMENT_EXCHANGES:
             queue_name = exchange + self.experiment.unique_id
             result = self.consume_channel.queue_declare(queue=queue_name)
             queue_name = result.method.queue
             self.consume_channel.queue_bind(queue=queue_name, exchange=exchange, routing_key=self.experiment.unique_id)
-
-    def unbind_and_delete_queues(self):
-        """
-        The method to remove all created queues after the experiment stop
-        """
-        for exchange in self.exchanges:
-            queue_name = exchange + self.experiment.unique_id
-            self.consume_channel.queue_unbind(queue=queue_name, exchange=exchange, routing_key=self.experiment.unique_id)
-            self.consume_channel.queue_delete(queue=queue_name)
 
 
 def run(experiment_setup=None):
