@@ -123,10 +123,7 @@ class ConsumerThread(Thread):
         :return: main_process_status()
         """
         if self.MAIN_THREAD.get_state() == MainThread.State.RUNNING:
-            msg = "Stop comand from API received."
-            self.channel.basic_publish(exchange='',
-                                       routing_key='stop_experiment_queue',
-                                       body=msg)
+            self.MAIN_THREAD.request_stop("Stop command from API received.")
 
         result = self.main_process_status()
         self.channel.basic_publish(exchange='',

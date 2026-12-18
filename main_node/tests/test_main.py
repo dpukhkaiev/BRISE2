@@ -235,3 +235,58 @@ class TestExperimentEnd:
             declared = {exchange["name"] for exchange in json.load(file)["exchanges"]}
 
         assert set(thread.exchanges) <= declared
+
+
+STOP_EXCHANGE = "stop_experiment_exchange"
+STOP_REASON = "asked by a client"
+
+
+def request_stop_while_running(thread: MainThread, connection: FakeConnection, monkeypatch):
+    connection.deliveries.append(lambda: thread.request_stop(STOP_REASON))
+
+
+def request_stop_while_built(thread: MainThread, connection: FakeConnection, monkeypatch):
+    def open_connection(*args, **kwargs):
+        thread.request_stop(STOP_REASON)
+        return connection.connection
+
+    monkeypatch.setattr(main.pika, "BlockingConnection", open_connection)
+
+
+class TestStopRequest:
+    @pytest.mark.parametrize("request_stop", [request_stop_while_running, request_stop_while_built],
+                             ids=["while the experiment runs", "while the experiment is built"])
+    def test_stop_is_published_once_to_the_experiment_when_it_can_receive_it(
+            self, request_stop, get_experiment, connection, components, monkeypatch):
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+        stops = []  # (message, whether the experiment's stop queue was consumed when it was published)
+        monkeypatch.setattr(main, "publish", lambda exchange, routing_key, body: exchange == STOP_EXCHANGE and stops.append(
+            ((exchange, routing_key, body), any(queue.startswith(STOP_EXCHANGE) for queue in connection.consumers))))
+        request_stop(thread, connection, monkeypatch)
+        connection.deliver_stop()
+
+        thread.run()
+
+        assert stops == [((STOP_EXCHANGE, thread.experiment.unique_id, STOP_REASON), True)]
+
+    def test_stop_requested_before_the_experiment_exists_publishes_nothing(self, get_experiment, published, monkeypatch):
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+
+        def crash_building_the_search_space(*args, **kwargs):
+            thread.request_stop(STOP_REASON)
+            raise Crash()
+
+        monkeypatch.setattr(main, "SearchSpace", crash_building_the_search_space)
+
+        with pytest.raises(Crash):
+            thread.run()
+
+        assert published == []
+
+    def test_experiment_does_not_consume_the_shared_stop_queue(self, get_experiment, connection, components, published):
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+        connection.deliver_stop()
+
+        thread.run()
+
+        assert "stop_experiment_queue" not in connection.consumers

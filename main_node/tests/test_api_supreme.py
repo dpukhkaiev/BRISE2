@@ -43,17 +43,22 @@ OTHER_QUEUES = ["main_start_queue", "main_status_queue", "main_stop_queue", "mai
 
 
 class MainThreadStub:
-    """MainThread that runs no experiment: it holds the setup it is given as its `experiment`."""
+    """MainThread that runs no experiment: it holds the setup it is given as its `experiment`, a state, and the stops it is asked for."""
     State = MainThread.State
 
     def __init__(self, experiment_setup=None):
         self.experiment = experiment_setup
+        self.state = self.State.IDLE
+        self.stops = []
 
     def start(self):
         pass
 
     def get_state(self):
-        return self.State.IDLE
+        return self.state
+
+    def request_stop(self, reason):
+        self.stops.append(reason)
 
 
 def named_arguments(method_name, args, kwargs):
@@ -275,3 +280,18 @@ class TestPlotRequestsHaveAConnectionOfTheirOwn:
         consumed = {queue: callback for connection in connections
                     for queue, callback in consumed_queues(connection.channel.return_value).items()}
         assert consumed == {PLOT_QUEUE: plot_consumer.plot_callback}
+
+
+class TestStopRequest:
+    @pytest.mark.parametrize("state, stops, status", [
+        (MainThread.State.RUNNING, 1, {"main process": True, "status": "running"}),
+        (MainThread.State.IDLE, 0, {"main process": False, "status": "none"}),
+    ], ids=["an experiment runs", "nothing runs"])
+    def test_stop_request_asks_an_experiment_to_stop_only_while_it_runs_and_replies_with_the_status(self, consumer, state, stops, status):
+        consumer.MAIN_THREAD.state = state
+        channel, method, properties, body = request({})
+
+        consumer.main_stop(channel, method, properties, body)
+
+        assert len(consumer.MAIN_THREAD.stops) == stops
+        assert_replied(consumer.channel, {"MAIN_PROCESS": status})

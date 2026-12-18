@@ -8,6 +8,7 @@ import pickle
 import threading
 from enum import Enum
 from sys import argv
+from typing import Optional
 
 import pika
 from configuration_selection.configuration_selection import ConfigurationSelection
@@ -55,6 +56,9 @@ class MainThread(threading.Thread):
         super(MainThread, self).__init__()
         self._is_interrupted = False
         self.conf_lock = threading.Lock()
+        self._stop_lock = threading.Lock()  # guards the two fields below
+        self._can_be_stopped = False  # True once the experiment's queues are bound, so that a Stop sent to the experiment reaches it
+        self._pending_stop: Optional[str] = None  # the reason of a Stop requested before the queues are bound
         self._state = self.State.IDLE
         self.experiment_setup = experiment_setup
 
@@ -132,8 +136,11 @@ class MainThread(threading.Thread):
                                            on_message_callback=self.experiment_api)
         self.consume_channel.basic_consume(queue="logging_exchange" + self.experiment.unique_id, auto_ack=True,
                                            on_message_callback=self.logging_api)
-        self.consume_channel.basic_consume(queue='stop_experiment_queue', auto_ack=True,
-                                           on_message_callback=self.stop)
+        with self._stop_lock:
+            self._can_be_stopped = True
+            if self._pending_stop is not None:
+                self._publish_stop(self._pending_stop)
+                self._pending_stop = None
 
         # initialize connection to the database
         self.database = MongoDB(
@@ -293,6 +300,21 @@ class MainThread(threading.Thread):
             self.logger.info("Performed reconfiguration actions: %s", self.behaviour_mock.reconfiguration_action_amount)
             self.logger.info("Performed reconfigurations: %s", self.reconfiguration_module.performed_reconfigurations)
             return optimal_configuration
+
+    def request_stop(self, reason: str):
+        """
+        Asks the experiment to stop, from another thread. A Stop requested before the experiment's queues are bound is
+        sent as soon as they are, and then stops the experiment as any Stop does.
+        :param reason: why the experiment is stopped
+        """
+        with self._stop_lock:
+            if self._can_be_stopped:
+                self._publish_stop(reason)
+            else:
+                self._pending_stop = reason
+
+    def _publish_stop(self, reason: str):
+        publish(exchange='stop_experiment_exchange', routing_key=self.experiment.unique_id, body=reason)
 
     def crash(self, ch=None, method=None, properties=None, body=None):
         """
