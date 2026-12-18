@@ -36,6 +36,8 @@ export const useMainEventStore = defineStore('mainEvent', () => {
    })
    const searchspaceReady = ref(false)
    const experimentFinished = ref(false)
+   // why the last experiment crashed, set by the crash event and cleared by the next Start or by closing the banner
+   const crashReason = ref<string | null>(null)
    const plotlyInstance = shallowRef<any>(null)
    // the messages of a queue with their bodies parsed, the only place that parses them. The raw Infinity/-Infinity/NaN
    // tokens of main-node, which are not valid JSON, become the real values. A body that does not parse is reported and
@@ -60,7 +62,8 @@ export const useMainEventStore = defineStore('mainEvent', () => {
       [MainEvent.DEFAULT]: parsedMessages('front_default_queue'),
       [MainEvent.NEW]: parsedMessages('front_new_queue'),
       [MainEvent.PREDICTIONS]: parsedMessages('front_predictions_queue'),
-      [MainEvent.LOG]: parsedMessages('front_log_queue')
+      [MainEvent.LOG]: parsedMessages('front_log_queue'),
+      [MainEvent.CRASH]: parsedMessages('front_crash_queue')
    }
 
    function onEvent(event: MainEvent): Observable<ParsedMessage> | undefined {
@@ -129,9 +132,15 @@ export const useMainEventStore = defineStore('mainEvent', () => {
             experimentFinished.value = true
          }
       })
+
+      onEvent(MainEvent.CRASH)?.subscribe((message) => {
+         if (message.headers['message_subtype'] === 'experiment') {
+            crashReason.value = message.body.reason
+         }
+      })
    }
 
 
 
-   return { regions, specsByName, searchspaceReady, experiment_id, experiment_description, raw_product_configuration, experimentFinished, isConnected, onEvent, initEvent, loadPlotly, plotlyInstance }
+   return { regions, specsByName, searchspaceReady, experiment_id, experiment_description, raw_product_configuration, experimentFinished, crashReason, isConnected, onEvent, initEvent, loadPlotly, plotlyInstance }
 })

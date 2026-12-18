@@ -183,6 +183,10 @@
    }
   ]
  },
+ "crash_event": {
+  "experiment_id": "83333218-bd91-41b7-b03e-dca7e2dcaa37",
+  "reason": "ComponentCrash: repeater: ValueError: no tasks"
+ },
  "new_events": [
   [
    {

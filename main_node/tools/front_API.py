@@ -16,6 +16,7 @@ class API(metaclass=Singleton):
         "PREDICTIONS": ["CONFIGURATIONS"],
         "FINAL": ["CONFIGURATION"],
         "EXPERIMENT": ["DESCRIPTION"],
+        "CRASH": ["EXPERIMENT"],
         "RECONFIGURATION": ["APPLIED", "FAILED"]
     }
 
@@ -108,12 +109,14 @@ class APIMessageBuilder:
         NEW, DEFAULT, PREDICTIONS, FINAL - payload is a list of dictionaries with mandatory fields "
             parameters" and "results" and additional fields (for the extension).
         EXPERIMENT - payload is a dictionary.
+        CRASH - payload is a dictionary.
         RECONFIGURATION - payload is a dictionary.
 
     Usage (used only in the API class):
     APIMessageBuilder.LOG(msg="log message")
     APIMessageBuilder.TASK(parameters=[{..}, .. {..}], results=[{..}, .. {..}], field=[[..], .. [..]])
     APIMessageBuilder.EXPERIMENT(experiment_description={..}, regions=[{..}, .. {..}])
+    APIMessageBuilder.CRASH(experiment_id="..", reason="..")
     """
 
     @staticmethod
@@ -131,6 +134,7 @@ class APIMessageBuilder:
             "DEFAULT": APIMessageBuilder._build_task_message,
             "FINAL": APIMessageBuilder._build_task_message,
             "EXPERIMENT": APIMessageBuilder._build_experiment_message,
+            "CRASH": APIMessageBuilder._build_crash_message,
             "RECONFIGURATION": APIMessageBuilder._build_reconfiguration_message
         }[message_type.upper()](**kwargs)
 
@@ -210,6 +214,27 @@ class APIMessageBuilder:
             "experiment_description": kwargs["experiment_description"],
             "regions": kwargs["regions"]
         }
+
+    @staticmethod
+    def _build_crash_message(**kwargs) -> dict:
+        """
+            Takes all key-value parameters
+            and checks if "experiment_id" and "reason" are presents.
+            Currently, it just provides validation of input (needed fields are present).
+
+        :param kwargs: "experiment_id" (the unique id of the experiment that crashed, None if it crashed before it
+            existed) and "reason" (the type and the message of the exception that ended it) as mandatory fields.
+        :return: Dictionary.
+        """
+        # Validation
+        try:
+            assert "experiment_id" in kwargs.keys(), "The experiment id is not provided!"
+            assert "reason" in kwargs.keys(), "The reason of the crash is not provided!"
+        except AssertionError as error:
+            getLogger(__name__).error(error)
+            raise KeyError("Invalid parameters passed to send message via API: %s" % error)
+
+        return {"experiment_id": kwargs["experiment_id"], "reason": kwargs["reason"]}
 
     @staticmethod
     def _build_reconfiguration_message(**kwargs) -> dict:

@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Callable, Dict, List
+from typing import Callable, Dict, List, Optional
 
 import pytest
 
@@ -79,6 +79,7 @@ class FakeMainNode:
 
     def __init__(self, broker: FakeBroker, description: dict):
         self.running = False
+        self.crash_reason: Optional[str] = None  # if set, the experiment ends with a crash event instead of the final event
         self.calls: List[str] = []
         self.dump_name = "exp_test_65dbabf44b9b24a2cb6352c3673f87318c1cbc31.pkl"
         self.dump = pickle.dumps(description)
@@ -101,7 +102,10 @@ class FakeMainNode:
 
     def _finish(self):
         self.running = False
-        self._broker.publish("benchmark_final_queue", b"")
+        if self.crash_reason is not None:
+            self._broker.publish("benchmark_crash_queue", json.dumps({"experiment_id": "experiment-1", "reason": self.crash_reason}).encode())
+        else:
+            self._broker.publish("benchmark_final_queue", b"")
 
 
 @pytest.fixture

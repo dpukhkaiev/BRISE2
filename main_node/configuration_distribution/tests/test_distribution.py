@@ -9,6 +9,7 @@ from configuration_distribution.configuration_distribution_orchestrator import C
 from configuration_distribution.batched_distribution import BatchedDistribution
 from configuration_distribution.hybrid_distribution import HybridDistribution, EventGate
 from configuration_distribution.asynchronous_distribution import AsynchronousDistribution
+from tools.rabbitmq_common_tools import run_and_report_crash
 
 @pytest.fixture(autouse=True)
 def _silence_logging():
@@ -346,8 +347,8 @@ class TestBatchedDistribution:
         assert distributionAlgorithm._barrier == MockBarrier.return_value
 
         MockThread.assert_called_once_with(
-            target=distributionAlgorithm.handle_configuration_distribution,
-            args=(self.experiment_id, self.body),
+            target=run_and_report_crash,
+            args=(self.experiment_id, distributionAlgorithm.handle_configuration_distribution, self.experiment_id, self.body),
             daemon=True
         )
 
@@ -518,8 +519,8 @@ class TestHybridDistribution:
         assert distributionAlgorithm._number_of_workers == 3
 
         MockThread.assert_called_once_with(
-            target=distributionAlgorithm.handle_configuration_distribution,
-            args=(self.experiment_id, self.body),
+            target=run_and_report_crash,
+            args=(self.experiment_id, distributionAlgorithm.handle_configuration_distribution, self.experiment_id, self.body),
             daemon=True
         )
         mock_thread_instance.start.assert_called_once()
@@ -535,6 +536,7 @@ class TestHybridDistribution:
         MockEventGate.assert_called_once()
 
         MockEventGate.assert_called_with(
+            self.experiment_id,
             distributionAlgorithm._batch_size,
             expected_timeout,
             distributionAlgorithm._cleanup_gate
@@ -607,7 +609,7 @@ class TestHybridDistribution:
         """
         # * Setup
         distributionAlgorithm = HybridDistribution(self.config)
-        gate = distributionAlgorithm._get_or_create_gate()
+        gate = distributionAlgorithm._get_or_create_gate("experiment-1")
 
         # Simulate the timer firing with zero registered arrivals.
         gate.timer.cancel()
@@ -616,7 +618,7 @@ class TestHybridDistribution:
         # * Assertions: the stale gate must have been cleaned up already.
         assert distributionAlgorithm._gate is None
 
-        new_gate = distributionAlgorithm._get_or_create_gate()
+        new_gate = distributionAlgorithm._get_or_create_gate("experiment-1")
         assert new_gate is not gate
 
         new_gate.timer.cancel()
@@ -701,7 +703,7 @@ class TestEventGate:
     def test_release_on_completion(self):
         """When batchSize workers arrive, the gate releases them all at once."""
         cleanup = MagicMock()
-        gate = EventGate(2, 30, cleanup)
+        gate = EventGate("experiment-1", 2, 30, cleanup)
 
         threads = [threading.Thread(target=gate.wait_at_gate) for _ in range(2)]
         for thread in threads:
@@ -727,7 +729,7 @@ class TestEventGate:
             done.set()
 
         # batchSize 5 will never fill with a single worker -> timeout releases it.
-        gate = EventGate(5, 0.2, cleanup)
+        gate = EventGate("experiment-1", 5, 0.2, cleanup)
         worker = threading.Thread(target=gate.wait_at_gate)
         worker.start()
         worker.join(timeout=5)
@@ -744,7 +746,7 @@ class TestEventGate:
         without hanging and without firing a second cleanup for the finished wave.
         """
         cleanup = MagicMock()
-        gate = EventGate(5, 0.2, cleanup)
+        gate = EventGate("experiment-1", 5, 0.2, cleanup)
 
         # First worker joins the wave and is released by the timeout.
         first = threading.Thread(target=gate.wait_at_gate)
@@ -769,7 +771,7 @@ class TestEventGate:
         immediatly calls the cleanup.
         """
         cleanup = MagicMock()
-        gate = EventGate(5, 30, cleanup)
+        gate = EventGate("experiment-1", 5, 30, cleanup)
 
         # Simulate the timer firing with zero registered arrivals.
         gate.timer.cancel()
@@ -786,7 +788,7 @@ class TestEventGate:
         while cleanup was called.
         """
         cleanup = MagicMock()
-        gate = EventGate(5, 30, cleanup)
+        gate = EventGate("experiment-1", 5, 30, cleanup)
 
         gate.timer.cancel()
         gate._trigger_by_timeout()

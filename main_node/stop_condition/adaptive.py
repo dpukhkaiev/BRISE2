@@ -17,11 +17,8 @@ class AdaptiveType(StopCondition):
             if os.environ.get('TEST_MODE') != 'UNIT_TEST':
                 self.start_threads()
         else:
-            temp_msg = ("Unable to use Adaptive Stop Condition when size of Search Space is infinite. "
-                        "Experiment will be stopped in a few seconds. "
-                        "Please, either remove Adaptive Stop Condition from Settings, or change your Search Space.")
-            self.logger.error(temp_msg)
-            self.stop_experiment_due_to_failed_sc_creation()
+            raise ValueError("Unable to use Adaptive Stop Condition when size of Search Space is infinite. "
+                             "Please, either remove Adaptive Stop Condition from Settings, or change your Search Space.")
 
     def is_finish(self):
         numb_of_measured_configurations = \

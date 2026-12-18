@@ -239,6 +239,65 @@ describe('useMainEventStore', () => {
         expect(store.experimentFinished).toBe(false)
     })
 
+    describe('a crash event', () => {
+        const crashMessage = (experimentId: string | null) => ({
+            headers: { message_subtype: 'experiment' },
+            body: JSON.stringify({ experiment_id: experimentId, reason: 'ValueError: no tasks' })
+        })
+
+        // each queue has a subject of its own, as each has its own messages
+        const watchQueues = () => {
+            const queues: Record<string, Subject<any>> = {}
+            mockWatch.mockImplementation((queue: string) => (queues[queue] ??= new Subject<any>()))
+            return queues
+        }
+
+        it('should have no crash reason before a crash', () => {
+            const store = useMainEventStore()
+            store.initEvent()
+
+            expect(store.crashReason).toBeNull()
+        })
+
+        it.each([
+            ['the described experiment', 'experiment-1', 'experiment-1'],
+            ['another experiment than the described one', 'experiment-1', 'experiment-2'],
+            ['no experiment', null, null]
+        ])('should keep the reason of the crash of %s', (_, describedId, crashedId) => {
+            const queues = watchQueues()
+            const store = useMainEventStore()
+            store.initEvent()
+            if (describedId !== null) {
+                queues['front_experiment_queue'].next(descriptionMessage(mockRegions, undefined, describedId))
+            }
+
+            queues['front_crash_queue'].next(crashMessage(crashedId))
+
+            expect(store.crashReason).toBe('ValueError: no tasks')
+        })
+
+        it('should keep the reason when the description of an experiment arrives', () => {
+            const queues = watchQueues()
+            const store = useMainEventStore()
+            store.initEvent()
+
+            queues['front_crash_queue'].next(crashMessage('experiment-1'))
+            queues['front_experiment_queue'].next(descriptionMessage(mockRegions))
+
+            expect(store.crashReason).toBe('ValueError: no tasks')
+        })
+
+        it('should not mark the experiment as finished', () => {
+            const queues = watchQueues()
+            const store = useMainEventStore()
+            store.initEvent()
+
+            queues['front_crash_queue'].next(crashMessage('experiment-1'))
+
+            expect(store.experimentFinished).toBe(false)
+        })
+    })
+
     it('should have no raw product configuration until a file is uploaded', () => {
         const store = useMainEventStore()
         expect(store.raw_product_configuration).toBeNull()

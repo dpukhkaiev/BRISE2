@@ -126,6 +126,7 @@ This Stop Condition is satisfied, when a better Configuration was not found afte
 
 This Stop Condition is satisfied, when the BRISE had evaluated some percentage of overall number of Configurations in the Search Space. 
 This percentage can be specified by `SearchSpacePercentage` parameter for Adaptive Stop Condition.
+On an infinite Search Space (a float parameter) the condition cannot be built, and the experiment crashes with the reason.
 
 #### Bad Configuration Based Stop Condition
 

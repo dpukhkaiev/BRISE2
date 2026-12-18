@@ -1,4 +1,6 @@
+import json
 import os
+from pathlib import Path
 
 import pytest
 from tools.front_API import API, APIMessageBuilder
@@ -130,6 +132,23 @@ class TestFrontApi:
                 assert actual_result[0][0] == expected_type
                 assert actual_result[0][1] == expected_subtype
                 assert actual_result[0][2] == expected_payload
+
+    @pytest.mark.parametrize("experiment_id", ["exp-1", None], ids=["the experiment was built", "the experiment was not built"])
+    def test_9_2_build_crash_message(self, experiment_id):
+        # Test #9.2. Build crash message according to the API message format
+        # Expected result: the message holds the id of the experiment (None if it was not built) and the reason
+        assert APIMessageBuilder.build('CRASH', experiment_id=experiment_id, reason="ValueError: no tasks") == \
+            {"experiment_id": experiment_id, "reason": "ValueError: no tasks"}
+
+    @pytest.mark.parametrize("missing", ["experiment_id", "reason"])
+    def test_9_3_build_incomplete_crash_message(self, missing):
+        # Test #9.3. Build crash message with one of the mandatory fields missing
+        # Expected result: error is raised
+        fields = {"experiment_id": "exp-1", "reason": "ValueError: no tasks"}
+        del fields[missing]
+        with pytest.raises(KeyError) as excinfo:
+            APIMessageBuilder.build('CRASH', **fields)
+        assert "Invalid parameters passed to send message via API" in str(excinfo.value)
 
     def test_10_1_send_reconfiguration_events(self):
         # Test #10.1. Send the outcome of a reconfiguration, applied and failed, via the dummy API
@@ -272,3 +291,17 @@ class TestFrontApi:
         API._instance = None
         test_api = API(GoodAPI())
         assert isinstance(test_api, API)
+
+
+class TestCrashEventIsRoutedByTheBroker:
+    DEFINITIONS = Path(__file__).resolve().parents[3] / "event_service/bin/definitions.json"
+
+    def test_crash_event_reaches_the_queues_of_the_frontend_and_of_the_benchmark(self):
+        definitions = json.loads(self.DEFINITIONS.read_text())
+
+        exchanges = {exchange["name"] for exchange in definitions["exchanges"]}
+        queues = {queue["name"] for queue in definitions["queues"]}
+        bound = {binding["destination"] for binding in definitions["bindings"] if binding["source"] == "event_crash_sender"}
+        assert "event_crash_sender" in exchanges
+        assert {"front_crash_queue", "benchmark_crash_queue"} <= queues
+        assert bound == {"front_crash_queue", "benchmark_crash_queue"}

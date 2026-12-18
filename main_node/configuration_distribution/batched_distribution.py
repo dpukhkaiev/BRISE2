@@ -2,7 +2,7 @@ import json
 import threading
 
 from configuration_distribution.distribution_abs import AbstractDistribution
-from tools.rabbitmq_common_tools import publish
+from tools.rabbitmq_common_tools import publish, run_and_report_crash
 
 
 class BatchedDistribution(AbstractDistribution):
@@ -53,7 +53,8 @@ class BatchedDistribution(AbstractDistribution):
 
         # * Forward the call to a separate thread.
         # * In case of blocking, the event thread stays unblocked
-        threading.Thread(target=self.handle_configuration_distribution, args=(experiment_id, body), daemon=True).start()
+        threading.Thread(target=run_and_report_crash, args=(experiment_id, self.handle_configuration_distribution, experiment_id, body),
+                         daemon=True).start()
 
     def first_it(self, experiment_id):
 

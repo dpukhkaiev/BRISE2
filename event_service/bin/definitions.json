@@ -105,6 +105,24 @@
       }
     },
     {
+      "name": "front_crash_queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 1000
+      }
+    },
+    {
+      "name": "benchmark_crash_queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 1000
+      }
+    },
+    {
       "name": "main_start_queue",
       "vhost": "/",
       "durable": true,
@@ -141,13 +159,6 @@
     },
     {
       "name": "task_queue",
-      "vhost": "/",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "stop_experiment_queue",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -202,6 +213,15 @@
     },
     {
       "name": "stop_experiment_exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "experiment_crash_exchange",
       "vhost": "/",
       "type": "direct",
       "durable": true,
@@ -318,6 +338,15 @@
       "arguments": {}
     },
     {
+      "name": "event_crash_sender",
+      "vhost": "/",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
       "name": "event_experiment_sender",
       "vhost": "/",
       "type": "fanout",
@@ -422,6 +451,22 @@
       "source": "event_final_sender",
       "vhost": "/",
       "destination": "benchmark_final_queue",
+      "destination_type": "queue",
+      "routing_key": "*",
+      "arguments": {}
+    },
+    {
+      "source": "event_crash_sender",
+      "vhost": "/",
+      "destination": "front_crash_queue",
+      "destination_type": "queue",
+      "routing_key": "*",
+      "arguments": {}
+    },
+    {
+      "source": "event_crash_sender",
+      "vhost": "/",
+      "destination": "benchmark_crash_queue",
       "destination_type": "queue",
       "routing_key": "*",
       "arguments": {}

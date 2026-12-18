@@ -39,6 +39,7 @@ vi.mock('@/entities/main', () => ({
         FINAL: 'FINAL',
         LOG: 'LOG',
         PREDICTIONS: 'PREDICTIONS',
+        CRASH: 'CRASH',
     },
 }))
 
@@ -75,18 +76,14 @@ describe('InfoBoard.vue', () => {
     it('all RxJS events should be subscribed on mount', () => {
         mountComponent()
 
-        expect(eventCallbacks['DEFAULT']).toBeDefined()
-        expect(eventCallbacks['FINAL']).toBeDefined()
-        expect(eventCallbacks['LOG']).toBeDefined()
-        expect(eventCallbacks['NEW']).toBeDefined()
-        expect(eventCallbacks['PREDICTIONS']).toBeDefined()
+        expect(Object.keys(eventCallbacks).sort()).toEqual(['CRASH', 'DEFAULT', 'FINAL', 'LOG', 'NEW', 'PREDICTIONS'])
     })
 
     it('Unmount should end all subscription', () => {
         const wrapper = mountComponent()
         wrapper.unmount()
 
-        expect(mockUnsubscribe).toHaveBeenCalledTimes(5)
+        expect(mockUnsubscribe).toHaveBeenCalledTimes(6)
     })
 
     it('Messages should be add to news and snackbar is active when LOG Event', async () => {
@@ -107,6 +104,24 @@ describe('InfoBoard.vue', () => {
 
         const lastNewsIndex = (wrapper.vm as any).news.length - 1
         expect((wrapper.vm as any).news[lastNewsIndex].message).toBe('Server connection is successfully set')
+    })
+
+    it.each([
+        ['an experiment', 'experiment-1'],
+        ['no experiment', null]
+    ])('CRASH event of %s shows its reason in the snackbar and the news', async (_, experimentId) => {
+        const wrapper = mountComponent()
+        await flushPromises()
+
+        eventCallbacks['CRASH']({
+            headers: { message_subtype: 'experiment' },
+            body: { experiment_id: experimentId, reason: 'ValueError: no tasks' }
+        })
+        await flushPromises()
+
+        expect(wrapper.vm.snackbar).toBe(true)
+        expect(wrapper.vm.snackbarMsg).toBe('Experiment crashed: ValueError: no tasks')
+        expect(wrapper.vm.news[wrapper.vm.news.length - 1].message).toBe('Experiment crashed: ValueError: no tasks')
     })
 
     it('pushNews keeps full history while visibleNews caps at 30 messages', async () => {

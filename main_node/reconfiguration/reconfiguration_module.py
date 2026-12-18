@@ -302,8 +302,7 @@ class ReconfigurationModule():
             :param configuration_selection: instance of ConfigurationSelection class
             """
             self.reconf_module: ReconfigurationModule = reconf_module
-            self.experiment_id = self.reconf_module.experiment.unique_id
-            super().__init__(reconf_module)
+            super().__init__(reconf_module, reconf_module.experiment.unique_id)
 
         def bind_and_consume(self):
             self.termination_result = self.channel.queue_declare(queue='', exclusive=True)

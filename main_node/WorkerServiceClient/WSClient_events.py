@@ -192,8 +192,7 @@ class WSClient:
             :param ws_client: WSClient instances
             """
             self.ws_client = ws_client
-            self.experiment_id = self.ws_client.experiment_id
-            super().__init__(ws_client)
+            super().__init__(ws_client, ws_client.experiment_id)
 
         def bind_and_consume(self):
             self.termination_result = self.channel.queue_declare(queue='', exclusive=True)

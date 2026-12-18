@@ -86,7 +86,7 @@ Layer dependency rules (which layer may import from which) are enforced via `esl
 
 ## Real-time Data Flow
 
-The frontend receives experiment updates via STOMP events (`DEFAULT`, `NEW`, `FINAL`, `PREDICTIONS`, `LOG`) dispatched through `entities/main`. Each chart/widget subscribes to the events it needs and derives its own view of the data (see `entities/experiment/lib/` for shared transformation logic).
+The frontend receives experiment updates via STOMP events (`DEFAULT`, `NEW`, `FINAL`, `PREDICTIONS`, `LOG`, `CRASH`) dispatched through `entities/main`. A `CRASH` event ends the run: its reason is shown in an error banner until the next Start, in the snackbar and in the news log. Each chart/widget subscribes to the events it needs and derives its own view of the data (see `entities/experiment/lib/` for shared transformation logic).
 
 ## Charts
 

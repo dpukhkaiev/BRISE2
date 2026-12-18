@@ -106,6 +106,15 @@ function initMainEvents(): void {
   })
   );
 
+  subscriptions.add(store.onEvent(MainEvent.CRASH)?.subscribe((message: any) => {
+    if (message.headers['message_subtype'] === 'experiment') {
+      const crashMessage = 'Experiment crashed: ' + message.body.reason
+      triggerSnackbar(crashMessage)
+      pushNews(crashMessage)
+    }
+  })
+  );
+
   // oldValue, newValue?
   stopWatch = watch(experiment_description, () => {
     console.log('experiment_description:', stringifyWithInfinity(experiment_description.value, 2))
