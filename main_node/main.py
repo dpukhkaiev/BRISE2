@@ -21,6 +21,7 @@ from repeater.repeater_selector import RepeaterOrchestration
 from stop_condition.stop_condition_selector import StopConditionSelector
 from tools.front_API import API
 from tools.initial_config import load_experiment_setup
+from tools.rabbitmq_common_tools import publish
 
 from tools.mongo_dao import MongoDB
 from WorkerServiceClient.WSClient_events import WSClient
@@ -71,8 +72,18 @@ class MainThread(threading.Thread):
         The entry point to the main node functionality - measuring default Configuration.
         When the default Configuration finishes its evaluation, the first set of Configurations will be
         sampled for evaluation (respectively, the queues for Configuration measurement results initialize).
+        Whatever ends the run, a crash included, the termination event is published and the state is IDLE again.
         """
         self._state = self.State.RUNNING
+        try:
+            self._run_experiment()
+        finally:
+            self._end_experiment()
+
+    def _run_experiment(self):
+        """
+        Builds the experiment and its components and listens to the experiment's queues until it is stopped.
+        """
         self.logger.info("Starting BRISE")
         self.sub.send('log', 'info', message="Starting BRISE")
 
@@ -176,13 +187,27 @@ class MainThread(threading.Thread):
                                            routing_key=self.experiment.unique_id,
                                            body=body)
         # listen all queues with responses until the _is_interrupted flag is False
-        try:
-            while not self._is_interrupted:
-                self.consume_channel.connection.process_data_events(time_limit=1)  # 1 second
-        finally:
-            self.logger.info(f"{__name__} is shutting down.")
-            if self.connection.is_open:
+        while not self._is_interrupted:
+            self.consume_channel.connection.process_data_events(time_limit=1)  # 1 second
+
+    def _end_experiment(self):
+        """
+        Ends the experiment, whether it was stopped or crashed: publishes the termination event, which stops the
+        components of the experiment, closes the connection and sets the state to IDLE.
+        A failure of one step is logged and does not keep the next from running.
+        """
+        self.logger.info(f"{__name__} is shutting down.")
+        if self.experiment is not None:
+            try:
+                publish(exchange='experiment_termination_exchange', routing_key=self.experiment.unique_id, body='')
+            except Exception:
+                self.logger.exception("The termination event of the experiment was not published.")
+        if self.connection is not None and self.connection.is_open:
+            try:
                 self.connection.close()
+            except Exception:
+                self.logger.exception("The connection of the experiment was not closed.")
+        self._state = self.State.IDLE
 
     def get_default_configurations_results(self, ch, method, properties, body):
         """
@@ -257,15 +282,10 @@ class MainThread(threading.Thread):
             optimal_configuration = self.experiment.get_final_report_and_result(
                 reconf_actions=self.behaviour_mock.reconfiguration_action_amount,
                 reconf_amount=self.reconfiguration_module.performed_reconfigurations)
-            self._state = self.State.IDLE
 
             # Log reconfigurations
             self.logger.info("Performed reconfiguration actions: %s", self.behaviour_mock.reconfiguration_action_amount)
             self.logger.info("Performed reconfigurations: %s", self.reconfiguration_module.performed_reconfigurations)
-
-            self.consume_channel.basic_publish(exchange='experiment_termination_exchange',
-                                               routing_key=self.experiment.unique_id,
-                                               body='')
             return optimal_configuration
 
     def get_state(self):
