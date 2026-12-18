@@ -2,15 +2,21 @@ import logging
 import os
 import pika
 import threading
+from typing import Callable
 
 
 class RabbitMQConnection(threading.Thread):
     """
     The class contains commonly used tools to communicate with Event Service
     """
-    def __init__(self, module):
+    def __init__(self, module, experiment_id: str):
+        """
+        :param module: the component the listener belongs to
+        :param experiment_id: the experiment of the component; a crash of the listener is reported to it
+        """
         super(RabbitMQConnection, self).__init__()
         self.module = module
+        self.experiment_id = experiment_id
         self.logger = logging.getLogger(str(module))
         self.bind_flag = False
         self.host = os.getenv("BRISE_EVENT_SERVICE_HOST")
@@ -36,15 +42,38 @@ class RabbitMQConnection(threading.Thread):
     def run(self):
         """
         Point of entry to tasks results consumers functionality,
-        listening of queue with task result
+        listening of queue with task result.
+        A callback that raises is reported to the experiment, and the listener ends with its exception.
         """
         try:
-            while not self._is_interrupted:
-                self.channel.connection.process_data_events(time_limit=1)  # 1 second
+            run_and_report_crash(self.experiment_id, self._consume)
         finally:
             self.logger.info(f"{self.module} is shutting down.")
             if self.connection.is_open:
                 self.connection.close()
+
+    def _consume(self):
+        while not self._is_interrupted:
+            self.channel.connection.process_data_events(time_limit=1)  # 1 second
+
+
+def run_and_report_crash(experiment_id: str, target: Callable, *args) -> None:
+    """
+    Runs the target with the arguments. If it raises, the crash is published to the experiment's
+    `experiment_crash_exchange` as `<thread>: <type>: <message>`, and the exception propagates.
+    A failure to publish the crash is logged, and the exception of the target still propagates.
+    :param experiment_id: the experiment whose component runs the target
+    :param target: the function a thread of the component runs
+    """
+    try:
+        target(*args)
+    except Exception as error:
+        report = f"{threading.current_thread().name}: {type(error).__name__}: {error}"
+        try:
+            publish(exchange='experiment_crash_exchange', routing_key=experiment_id, body=report)
+        except Exception:
+            logging.getLogger(__name__).exception(f"The crash was not reported to the experiment {experiment_id}: {report}")
+        raise
 
 
 def publish(exchange: str, routing_key: str, body):

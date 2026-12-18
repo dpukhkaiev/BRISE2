@@ -32,6 +32,10 @@ from reconfiguration.reconfiguration_behaviour_mock import ReconfigurationBehavi
 logging.getLogger("pika").setLevel(logging.WARNING)
 
 
+class ComponentCrash(Exception):
+    """A thread of a component of the experiment crashed; the message is its report."""
+
+
 class MainThread(threading.Thread):
     """
     This class runs Main functionality in a separate thread,
@@ -122,6 +126,8 @@ class MainThread(threading.Thread):
                                            on_message_callback=self.get_configurations_results)
         self.consume_channel.basic_consume(queue='stop_experiment_exchange' + self.experiment.unique_id, auto_ack=True,
                                            on_message_callback=self.stop)
+        self.consume_channel.basic_consume(queue='experiment_crash_exchange' + self.experiment.unique_id, auto_ack=True,
+                                           on_message_callback=self.crash)
         self.consume_channel.basic_consume(queue="experiment_api_exchange" + self.experiment.unique_id, auto_ack=True,
                                            on_message_callback=self.experiment_api)
         self.consume_channel.basic_consume(queue="logging_exchange" + self.experiment.unique_id, auto_ack=True,
@@ -288,6 +294,13 @@ class MainThread(threading.Thread):
             self.logger.info("Performed reconfigurations: %s", self.reconfiguration_module.performed_reconfigurations)
             return optimal_configuration
 
+    def crash(self, ch=None, method=None, properties=None, body=None):
+        """
+        Ends the experiment because a thread of one of its components crashed: no final report is made.
+        :raises ComponentCrash: with the report of the crash
+        """
+        raise ComponentCrash(body.decode())
+
     def get_state(self):
         return self._state
 
@@ -300,7 +313,7 @@ class MainThread(threading.Thread):
                           'stop_experiment_exchange', 'check_stop_condition_expression_exchange', 'logging_exchange',
                           'get_worker_capacity_exchange', 'get_new_configuration_exchange',
                           'measure_new_configuration_exchange', 'process_tasks_exchange', 'experiment_api_exchange',
-                          'reconfiguration_exchange']
+                          'reconfiguration_exchange', 'experiment_crash_exchange']
         for exchange in self.exchanges:
             queue_name = exchange + self.experiment.unique_id
             result = self.consume_channel.queue_declare(queue=queue_name)

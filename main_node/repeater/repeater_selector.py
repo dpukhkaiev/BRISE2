@@ -225,8 +225,7 @@ class RepeaterOrchestration:
             :param orchestrator: an instance of Repeater Orchestrator object
             """
             self.orchestrator: RepeaterOrchestration = orchestrator
-            self.experiment_id = self.orchestrator.experiment_id
-            super().__init__(orchestrator)
+            super().__init__(orchestrator, orchestrator.experiment_id)
 
         def bind_and_consume(self):
             self.termination_result = self.channel.queue_declare(queue='', exclusive=True)

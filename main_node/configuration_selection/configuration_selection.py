@@ -243,8 +243,7 @@ class ConfigurationSelection:
             :param configuration_selection: instance of ConfigurationSelection class
             """
             self.configuration_selection: ConfigurationSelection = configuration_selection
-            self.experiment_id = self.configuration_selection.experiment.unique_id
-            super().__init__(configuration_selection)
+            super().__init__(configuration_selection, configuration_selection.experiment.unique_id)
 
         def bind_and_consume(self):
             self.termination_result = self.channel.queue_declare(queue='', exclusive=True)

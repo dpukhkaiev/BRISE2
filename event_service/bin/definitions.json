@@ -210,6 +210,15 @@
       "arguments": {}
     },
     {
+      "name": "experiment_crash_exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
       "name": "check_stop_condition_expression_exchange",
       "vhost": "/",
       "type": "direct",

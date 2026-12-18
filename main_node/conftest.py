@@ -1,6 +1,11 @@
-import pytest
 import json
+import time
+from unittest.mock import MagicMock
 
+import pika
+import pytest
+
+import tools.rabbitmq_common_tools
 from tools.initial_config import load_experiment_setup
 
 pytest_plugins = ["tools.pytest_shards"]
@@ -619,3 +624,42 @@ def get_workers():
     dictionary_dump = {"worker_capacity": 1}
     body = json.dumps(dictionary_dump)
     yield body.encode()
+
+
+
+@pytest.fixture
+def fake_event_service(monkeypatch):
+    """The connection that every thread opens to RabbitMQ (all of them share it), replaced by a fake without a network.
+    Its loop (`process_data_events`) waits a moment and delivers nothing."""
+    monkeypatch.setenv("BRISE_EVENT_SERVICE_HOST", "unused")
+    monkeypatch.setenv("BRISE_EVENT_SERVICE_AMQP_PORT", "0")
+    connection = MagicMock()
+    connection.channel.return_value.connection.process_data_events.side_effect = lambda **kwargs: time.sleep(0.01)
+    monkeypatch.setattr(pika, "BlockingConnection", lambda *args, **kwargs: connection)
+    return connection
+
+
+@pytest.fixture
+def crash_reports(monkeypatch):
+    """The messages that threads of the components publish through `tools.rabbitmq_common_tools` to report a crash, as
+    (exchange, routing key, body); nothing is published"""
+    reports = []
+
+    def record(exchange, routing_key, body):
+        reports.append((exchange, routing_key, body))
+
+    monkeypatch.setattr(tools.rabbitmq_common_tools, "publish", record)
+    return reports
+
+
+@pytest.fixture
+def wait_until():
+    """A function that waits up to `timeout` seconds until the condition holds and returns whether it did"""
+    def wait(condition, timeout: float = 5.0) -> bool:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if condition():
+                return True
+            time.sleep(0.01)
+        return condition()
+    return wait

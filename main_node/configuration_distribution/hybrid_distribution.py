@@ -1,5 +1,5 @@
 from configuration_distribution.distribution_abs import AbstractDistribution
-from tools.rabbitmq_common_tools import publish
+from tools.rabbitmq_common_tools import publish, run_and_report_crash
 
 import threading
 import logging
@@ -14,7 +14,10 @@ class EventGate:
     Holds the shared synchronization state (Event, Timer).
     This is a simple, pure barrier.
     """
-    def __init__(self, _batch_size, _timeout, cleanup_callback):
+    def __init__(self, experiment_id: str, _batch_size, _timeout, cleanup_callback):
+        """
+        :param experiment_id: the experiment of the gate; a crash of its timer is reported to it
+        """
 
         self.logger = logging.getLogger(self.__class__.__name__)
 
@@ -37,7 +40,7 @@ class EventGate:
         # timeout logic
         self.trigger_lock = threading.Lock()
         self.triggered = False
-        self.timer = threading.Timer(self._timeout, self._trigger_by_timeout)
+        self.timer = threading.Timer(self._timeout, run_and_report_crash, args=(experiment_id, self._trigger_by_timeout))
         self.timer.start()
 
     def _trigger_release(self, result: str):
@@ -200,7 +203,7 @@ class HybridDistribution(AbstractDistribution):
     
         return max(next_timeout, MIN_TIMEOUT)
            
-    def _get_or_create_gate(self):
+    def _get_or_create_gate(self, experiment_id: str):
         """Thread-safe method to get the current gate or create a new one."""
         with self.gate_lock:
             # If the gate doesn't exist, create one
@@ -208,7 +211,7 @@ class HybridDistribution(AbstractDistribution):
             if self._gate is None:
                 _current_timeout = self._calculate_next_timeout()
                 self.logger.info(f"Creating new EventGate with batch size {self._batch_size} and timeout {_current_timeout}s")
-                self._gate = EventGate(self._batch_size, _current_timeout, self._cleanup_gate)
+                self._gate = EventGate(experiment_id, self._batch_size, _current_timeout, self._cleanup_gate)
 
             return self._gate
 
@@ -218,7 +221,7 @@ class HybridDistribution(AbstractDistribution):
         barrier and blocks the worker thread until a Release Event occurs.
         """
 
-        gate = self._get_or_create_gate()
+        gate = self._get_or_create_gate(experiment_id)
 
         gate.wait_at_gate()
 
@@ -244,7 +247,8 @@ class HybridDistribution(AbstractDistribution):
         if self.first_it(experiment_id):
             return
         
-        threading.Thread(target=self.handle_configuration_distribution,args=(experiment_id, body),daemon=True).start()
+        threading.Thread(target=run_and_report_crash, args=(experiment_id, self.handle_configuration_distribution, experiment_id, body),
+                         daemon=True).start()
 
     def first_it(self, experiment_id):
 

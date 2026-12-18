@@ -50,6 +50,11 @@ Main communication steps relevant to this queue:
     1. A **stop condition validator** *enqueues* the final decision about experiment stopping.
     2. The **main-node**  *dequeues* the **stop condition validator** message as soon as it is available.
     3. The **main-node** *enqueues* empty message to components via `experiment_termination_exchange` which is used to stop components. 
+- `experiment_crash_exchange`: the crash of a thread of an experiment's components; connected **every component thread** and **main-node**.
+ Main communication steps relevant to this queue:
+    1. A component's thread that raises *enqueues* its error (`<thread>: <type>: <message>`) and ends with the exception.
+    2. The **main-node** *dequeues* it and ends the experiment without a final report.
+    3. The **main-node** *enqueues* empty message to components via `experiment_termination_exchange` which is used to stop components.
 - `main_start_queue`, `main_status_queue`, `main_stop_queue`, `main_download_dump_queue`, `main_responses`: queues for RPC to the main node. Main communication steps relevant to this queues:
     1. A client sends a request with a unique tag_id, and endpoint to publish results (mostly it is `main responses` queue)
     2. EventAPI on the main node dequeues request messages from those queues and do relevant action

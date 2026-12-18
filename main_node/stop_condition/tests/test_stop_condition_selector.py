@@ -1,8 +1,12 @@
+import math
 import time
 
 from typing import List, Tuple
 
+import pytest
+
 from core_entities.experiment import Experiment
+from core_entities.search_space import get_search_space_record
 from reconfiguration.effector import Effector, EffectorRegistry
 from stop_condition.stop_condition_selector import StopConditionSelector
 
@@ -71,3 +75,19 @@ class TestStopConditionSelector:
         current.update_expression(current.stop_condition_type, True)
         deliver_last_message(selector, published)
         assert stops(published) == [experiment.unique_id]
+
+
+class TestStopConditionThatCannotBeBuilt:
+
+    def test_adaptive_stop_condition_on_an_infinite_search_space_raises_instead_of_requesting_a_stop(
+            self, get_experiment, get_time_limit_description, published):
+        experiment, _, effector = launch_time_limit(get_experiment, get_time_limit_description, 3600)
+        assert not math.isfinite(experiment.search_space.size)
+        experiment.database.write_one_record("Search_space", get_search_space_record(experiment.search_space, experiment.unique_id))
+        adaptive = get_time_limit_description(3600)
+        adaptive["Instance"] = {"AdaptiveSC": {"Name": "time", "Type": "adaptive", "Parameters": {"SearchSpacePercentage": 50}}}
+
+        with pytest.raises(ValueError):
+            effector.change(adaptive)
+
+        assert stops(published) == []

@@ -7,7 +7,7 @@ import time
 from abc import ABC, abstractmethod
 
 from tools.mongo_dao import MongoDB
-from tools.rabbitmq_common_tools import RabbitMQConnection, publish
+from tools.rabbitmq_common_tools import RabbitMQConnection, publish, run_and_report_crash
 
 
 class StopCondition(ABC):
@@ -47,7 +47,7 @@ class StopCondition(ABC):
         self.channel = self.connection_thread.channel
         self.connection_thread.start()
         self.active = True
-        self.processing_thread = threading.Thread(target=self.self_evaluation, args=())
+        self.processing_thread = threading.Thread(target=run_and_report_crash, args=(self.experiment_id, self.self_evaluation))
         self.processing_thread.start()
 
     def stop_threads(self):
@@ -119,15 +119,6 @@ class StopCondition(ABC):
                         previous_decision = self.decision
                         self.update_expression(self.stop_condition_type, self.decision)
 
-    def stop_experiment_due_to_failed_sc_creation(self):
-        """
-        This function sends stop_experiment message to main node. It could be triggered only if
-        Stop Condition initialization fails.
-        """
-        publish(exchange='stop_experiment_exchange',
-                routing_key=self.experiment_id,
-                body="Stop condition is not able to initialize.")
-
     class _EventServiceConnection(RabbitMQConnection):
         """
         This class is responsible for listening `stop_brise_components` queue
@@ -140,14 +131,14 @@ class StopCondition(ABC):
             :param stop_condition: an instance of Stop Condition object
             """
             self.stop_condition: StopCondition = stop_condition
-            super().__init__(stop_condition)
+            super().__init__(stop_condition, stop_condition.experiment_id)
 
         def bind_and_consume(self):
             self.termination_result = self.channel.queue_declare(queue='', exclusive=True)
             self.termination_queue_name = self.termination_result.method.queue
             self.channel.queue_bind(exchange='experiment_termination_exchange',
                                     queue=self.termination_queue_name,
-                                    routing_key=self.stop_condition.experiment_id)
+                                    routing_key=self.experiment_id)
             self.channel.basic_consume(queue=self.termination_queue_name, auto_ack=True,
                                        on_message_callback=self._on_termination)
 

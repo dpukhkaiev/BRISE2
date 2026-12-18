@@ -8,7 +8,7 @@ import time
 
 import numexpr as ne
 from tools.mongo_dao import MongoDB
-from tools.rabbitmq_common_tools import RabbitMQConnection, publish
+from tools.rabbitmq_common_tools import RabbitMQConnection, publish, run_and_report_crash
 
 
 class StopConditionValidator:
@@ -48,7 +48,7 @@ class StopConditionValidator:
         if os.environ.get('TEST_MODE') != 'UNIT_TEST':
             self.connection_thread = EventServiceConnection(self)
             self.connection_thread.start()
-            self.processing_thread = threading.Thread(target=self.self_evaluation, args=())
+            self.processing_thread = threading.Thread(target=run_and_report_crash, args=(self.experiment_id, self.self_evaluation))
             self.channel = self.connection_thread.channel
             self.processing_thread.start()
 
@@ -129,8 +129,7 @@ class EventServiceConnection(RabbitMQConnection):
         :param stop_condition_validator: instance of StopConditionValidator class
         """
         self.stop_condition_validator: StopConditionValidator = stop_condition_validator
-        self.experiment_id = self.stop_condition_validator.experiment_id
-        super().__init__(stop_condition_validator)
+        super().__init__(stop_condition_validator, stop_condition_validator.experiment_id)
 
     def bind_and_consume(self):
         self.termination_result = self.channel.queue_declare(queue='', exclusive=True)

@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 from unittest.mock import MagicMock
 
@@ -9,6 +10,7 @@ import main
 from main import MainThread
 
 TERMINATION_EXCHANGE = "experiment_termination_exchange"
+BROKER_DEFINITIONS = Path(__file__).resolve().parents[2] / "event_service/bin/definitions.json"
 
 
 class Crash(Exception):
@@ -44,6 +46,9 @@ class FakeConnection:
 
     def deliver_stop(self):
         self.deliveries.append(lambda: self.consumer("stop_experiment_exchange")(None, None, None, b"stopped"))
+
+    def deliver_crash(self, body: bytes):
+        self.deliveries.append(lambda: self.consumer("experiment_crash_exchange")(None, None, None, body))
 
     def deliver_result(self, body: bytes):
         self.deliveries.append(lambda: self.consumer("configurations_results_exchange")(None, None, None, body))
@@ -204,3 +209,29 @@ class TestExperimentEnd:
         assert is_logged_with_traceback(caplog, close_error)
         assert published == one_termination_event(thread)
         assert thread.get_state() == MainThread.State.IDLE
+
+    def test_crash_reported_by_a_component_ends_the_experiment_without_a_final_report(
+            self, get_experiment, connection, components, published, monkeypatch):
+        reports = []
+        monkeypatch.setattr(main.Experiment, "get_final_report_and_result", lambda experiment, **kwargs: reports.append(experiment))
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+        connection.deliver_crash(b"repeater: ValueError: no tasks")
+
+        with pytest.raises(main.ComponentCrash, match="repeater: ValueError: no tasks"):
+            thread.run()
+
+        assert connection.deliveries == []
+        assert reports == []
+        assert published == one_termination_event(thread)
+        assert thread.get_state() == MainThread.State.IDLE
+        connection.connection.close.assert_called_once()
+
+    def test_every_exchange_of_the_experiment_is_declared_by_the_broker(self, get_experiment, connection, components, published):
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+        connection.deliver_stop()
+        thread.run()
+
+        with open(BROKER_DEFINITIONS) as file:
+            declared = {exchange["name"] for exchange in json.load(file)["exchanges"]}
+
+        assert set(thread.exchanges) <= declared
