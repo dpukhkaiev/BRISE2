@@ -1277,9 +1277,10 @@ class BRISEBenchmarkRunner:
 class MainAPIClient:
     class ConsumerThread(Thread):
         """
-           This class runs in a separate thread and handles the final event from the main node,'
-            connected to the `benchmark_final_queue` as a consumer,
-            downloads the last dump file and changes main_client.isBusy to False
+           This class runs in a separate thread and handles the final and the crash events from the main node,
+            connected to the `benchmark_final_queue` and the `benchmark_crash_queue` as a consumer.
+            A final event downloads the last dump file and changes main_client.isBusy to False;
+            a crash event keeps the reason of the crash in `crash_reason` and changes main_client.isBusy to False.
            """
 
         def __init__(self, host: str, port: int, main_client, *args, **kwargs):
@@ -1291,7 +1292,10 @@ class MainAPIClient:
             self.consume_channel = self.connection.channel()
             self.consume_channel.basic_consume(queue='benchmark_final_queue', auto_ack=False,
                                                on_message_callback=self.final_event)
+            self.consume_channel.basic_consume(queue='benchmark_crash_queue', auto_ack=False,
+                                               on_message_callback=self.crash_event)
             self._is_interrupted = False
+            self.crash_reason: Optional[str] = None  # why the experiment crashed
             self.failure: Optional[Exception] = None  # the exception that ended the thread
             self.main_client = main_client
 
@@ -1308,9 +1312,22 @@ class MainAPIClient:
             self.main_client.isBusy = False
             self.consume_channel.basic_ack(delivery_tag=method.delivery_tag)
 
+        def crash_event(self, ch: pika.spec.Channel, method: pika.spec.methods, properties: pika.spec.BasicProperties,
+                        body: bytes):
+            """
+            Function for handling a crash event that comes from the main node: the experiment has no dump to download
+            :param ch: pika.spec.Channel
+            :param method:  pika.spec.Basic.GetOk
+            :param properties: pika.spec.BasicProperties
+            :param body: the crash in bytes format, JSON with the experiment's id and the reason
+            """
+            self.crash_reason = json.loads(body)["reason"]
+            self.main_client.isBusy = False
+            self.consume_channel.basic_ack(delivery_tag=method.delivery_tag)
+
         def run(self):
             """
-            Point of entry to final event consumer functionality, listening of the queue with final events
+            Point of entry to final event consumer functionality, listening of the queues with final and crash events
             """
             try:
                 while self.consume_channel._consumer_infos:
@@ -1459,6 +1476,7 @@ class MainAPIClient:
                         True if experiment was executed properly or in case of async execution - experiment was accepted.
         :raises RuntimeError: if the consumer thread of the final events ends while the experiment is awaited (for example,
                         when the dump cannot be stored); the exception that ended the thread is its cause.
+                        Also if the experiment crashed; the message has the reason of the crash and no dump is stored.
         """
         self.update_status()
         if self.isBusy:
@@ -1466,6 +1484,7 @@ class MainAPIClient:
             return False
 
         self.logger.info("Performing the Experiment: \n%s" % experiment_description)
+        self.customer_thread.crash_reason = None
         self.start_main(experiment_description, search_space)
         self.update_status()
         if type(wait_for_results) is bool and wait_for_results is False:
@@ -1478,7 +1497,7 @@ class MainAPIClient:
 
         starting_time = datetime.datetime.now()
 
-        while self.isBusy:  # will be changed in a callback for "final" event - download_latest_dump.
+        while self.isBusy:  # will be changed in a callback for "final" event - download_latest_dump, or "crash" event.
             if not self.customer_thread.is_alive():
                 raise RuntimeError("The consumer of the final events has stopped, the dump of the experiment is not "
                                    "downloaded.") from self.customer_thread.failure
@@ -1488,4 +1507,6 @@ class MainAPIClient:
                     self.stop_main()
                     return False
             time.sleep(0.1)
+        if self.customer_thread.crash_reason is not None:
+            raise RuntimeError(f"The experiment crashed: {self.customer_thread.crash_reason}")
         return True

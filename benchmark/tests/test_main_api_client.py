@@ -32,3 +32,26 @@ def test_experiment_is_refused_while_main_node_is_busy(make_client, main_node, d
 
     assert performed is False
     assert "start" not in main_node.calls
+
+
+def test_experiment_that_crashes_stops_the_run_with_its_reason_and_stores_no_dump(make_client, main_node, description, tmp_path):
+    main_node.crash_reason = "ValueError: no tasks"
+    client = make_client(f"{tmp_path}/serialized/")
+
+    with pytest.raises(RuntimeError, match="ValueError: no tasks"):
+        client.perform_experiment(description, wait_for_results=5)
+
+    assert "download_dump" not in main_node.calls
+
+
+def test_experiment_after_a_crashed_one_is_performed_normally(make_client, main_node, description, tmp_path):
+    client = make_client(f"{tmp_path}/serialized/")
+    main_node.crash_reason = "ValueError: no tasks"
+    with pytest.raises(RuntimeError, match="ValueError: no tasks"):
+        client.perform_experiment(description, wait_for_results=TIMEOUT_IN_S)
+    main_node.crash_reason = None
+
+    performed = client.perform_experiment(description, wait_for_results=TIMEOUT_IN_S)
+
+    assert performed is True
+    assert [file.name for file in (tmp_path / "serialized").iterdir()] == [main_node.dump_name]

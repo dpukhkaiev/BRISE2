@@ -100,6 +100,45 @@ def is_logged_with_traceback(caplog, error: Exception) -> bool:
     return any(record.exc_info and record.exc_info[1] is error for record in caplog.records)
 
 
+def crash_while_building(connection, components, monkeypatch):
+    components["ConfigurationSelection"].side_effect = crash
+
+
+def crash_on_a_result_that_is_not_json(connection, components, monkeypatch):
+    connection.deliver_result(b"not json")
+
+
+def crash_in_the_final_report(connection, components, monkeypatch):
+    monkeypatch.setattr(main.Experiment, "get_final_report_and_result", crash)
+    connection.deliver_stop()
+
+
+def crash_reported_by_a_component(connection, components, monkeypatch):
+    connection.deliver_crash(b"repeater: ValueError: no tasks")
+
+
+# where a crash happens, as (what makes it happen, the exception that ends the run)
+CRASHES = {
+    "building the components": (crash_while_building, Crash),
+    "a result that is not JSON": (crash_on_a_result_that_is_not_json, json.JSONDecodeError),
+    "the final report": (crash_in_the_final_report, Crash),
+    "a component": (crash_reported_by_a_component, main.ComponentCrash),
+}
+
+
+class CrashEvents:
+    """The crash events that the thread sends to the clients, each with the state of the thread when it was sent"""
+
+    def __init__(self, thread: MainThread):
+        self.events = []
+        thread.sub = self
+        self._thread = thread
+
+    def send(self, message_type: str, message_subtype: str, **parameters):
+        if message_type == "crash":
+            self.events.append((message_type, message_subtype, self._thread.get_state(), parameters))
+
+
 class TestExperimentEnd:
     def test_normal_end_publishes_the_termination_event_once_and_leaves_the_thread_idle(
             self, get_experiment, connection, components, published):
@@ -130,21 +169,11 @@ class TestExperimentEnd:
         assert observed == [(MainThread.State.SHUTTING_DOWN, [])]
         assert published == one_termination_event(thread)
 
-    @pytest.mark.parametrize("where, error", [
-        ("building the components", Crash),
-        ("a result that is not JSON", json.JSONDecodeError),
-        ("the final report", Crash),
-    ])
+    @pytest.mark.parametrize("make_crash, error", CRASHES.values(), ids=CRASHES.keys())
     def test_crash_publishes_the_termination_event_once_and_leaves_the_thread_idle(
-            self, get_experiment, where, error, connection, components, published, monkeypatch):
+            self, get_experiment, make_crash, error, connection, components, published, monkeypatch):
         thread = MainThread(experiment_setup=get_experiment(0)[0])
-        if where == "building the components":
-            components["ConfigurationSelection"].side_effect = crash
-        elif where == "a result that is not JSON":
-            connection.deliver_result(b"not json")
-        else:
-            monkeypatch.setattr(main.Experiment, "get_final_report_and_result", crash)
-            connection.deliver_stop()
+        make_crash(connection, components, monkeypatch)
 
         with pytest.raises(error):
             thread.run()
@@ -152,6 +181,63 @@ class TestExperimentEnd:
         assert published == one_termination_event(thread)
         assert thread.get_state() == MainThread.State.IDLE
         connection.connection.close.assert_called_once()
+
+    @pytest.mark.parametrize("make_crash, error", CRASHES.values(), ids=CRASHES.keys())
+    def test_crash_sends_one_crash_event_with_its_reason_once_the_thread_is_idle(
+            self, get_experiment, make_crash, error, connection, components, published, monkeypatch):
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+        crashes = CrashEvents(thread)
+        make_crash(connection, components, monkeypatch)
+
+        with pytest.raises(error) as raised:
+            thread.run()
+
+        assert len(crashes.events) == 1
+        message_type, message_subtype, state, parameters = crashes.events[0]
+        assert (message_type, message_subtype, state) == ("crash", "experiment", MainThread.State.IDLE)
+        assert parameters == {"experiment_id": thread.experiment.unique_id, "reason": f"{error.__name__}: {raised.value}"}
+
+    def test_crash_before_the_experiment_exists_sends_a_crash_event_without_an_experiment(self, get_experiment, published):
+        description = get_experiment(0)[0]
+        del description["Context"]
+        thread = MainThread(experiment_setup=description)
+        crashes = CrashEvents(thread)
+
+        with pytest.raises(KeyError):
+            thread.run()
+
+        assert [(message_type, message_subtype, parameters["experiment_id"]) for message_type, message_subtype, _, parameters
+                in crashes.events] == [("crash", "experiment", None)]
+
+    def test_failing_send_of_the_crash_event_is_logged_and_the_crash_stays_the_exception_of_the_run(
+            self, get_experiment, connection, components, published, caplog):
+        send_error = ConnectionError("broker is down")
+
+        class FailingApi:
+            def send(self, message_type, message_subtype, **parameters):
+                if message_type == "crash":
+                    raise send_error
+
+        components["ConfigurationSelection"].side_effect = crash
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+        thread.sub = FailingApi()
+
+        with caplog.at_level(logging.ERROR), pytest.raises(Crash):
+            thread.run()
+
+        assert is_logged_with_traceback(caplog, send_error)
+        assert published == one_termination_event(thread)
+        assert thread.get_state() == MainThread.State.IDLE
+        connection.connection.close.assert_called_once()
+
+    def test_normal_end_sends_no_crash_event(self, get_experiment, connection, components, published):
+        thread = MainThread(experiment_setup=get_experiment(0)[0])
+        crashes = CrashEvents(thread)
+        connection.deliver_stop()
+
+        thread.run()
+
+        assert crashes.events == []
 
     def test_crash_while_the_connection_is_opened_publishes_the_termination_event_and_closes_nothing(
             self, get_experiment, event_service, components, published, monkeypatch):

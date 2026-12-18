@@ -80,13 +80,18 @@ class MainThread(threading.Thread):
         The entry point to the main node functionality - measuring default Configuration.
         When the default Configuration finishes its evaluation, the first set of Configurations will be
         sampled for evaluation (respectively, the queues for Configuration measurement results initialize).
-        Whatever ends the run, a crash included, the termination event is published and the state is IDLE again.
+        Whatever ends the run, a crash included, the termination event is published and the state is IDLE again;
+        a crash is then sent to the clients as a `crash` event with its reason.
         """
         self._state = self.State.RUNNING
+        crash_reason: Optional[str] = None
         try:
             self._run_experiment()
+        except Exception as error:
+            crash_reason = f"{type(error).__name__}: {error}"
+            raise
         finally:
-            self._end_experiment()
+            self._end_experiment(crash_reason)
 
     def _run_experiment(self):
         """
@@ -203,11 +208,13 @@ class MainThread(threading.Thread):
         while not self._is_interrupted:
             self.consume_channel.connection.process_data_events(time_limit=1)  # 1 second
 
-    def _end_experiment(self):
+    def _end_experiment(self, crash_reason: Optional[str]):
         """
         Ends the experiment, whether it was stopped or crashed: publishes the termination event, which stops the
-        components of the experiment, closes the connection and sets the state to IDLE.
+        components of the experiment, closes the connection and sets the state to IDLE, and then sends the crash, if
+        there was one, to the clients.
         A failure of one step is logged and does not keep the next from running.
+        :param crash_reason: why the experiment crashed, None if it was stopped
         """
         self.logger.info(f"{__name__} is shutting down.")
         if self.experiment is not None:
@@ -221,6 +228,13 @@ class MainThread(threading.Thread):
             except Exception:
                 self.logger.exception("The connection of the experiment was not closed.")
         self._state = self.State.IDLE
+        if crash_reason is not None:
+            try:
+                self.sub.send('crash', 'experiment',
+                              experiment_id=self.experiment.unique_id if self.experiment is not None else None,
+                              reason=crash_reason)
+            except Exception:
+                self.logger.exception("The crash of the experiment was not sent to the clients.")
 
     def get_default_configurations_results(self, ch, method, properties, body):
         """
