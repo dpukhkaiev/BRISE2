@@ -3,6 +3,8 @@ Generates the events of one scenario for the browser tests (e2e/): what main-nod
   - the description event, as main.py sends it: the experiment's id (a seeded random uuid, as the experiment's
     unique_id is a random uuid), the experiment description without Context.SearchSpace, and the regions of the
     search space (SearchSpace.describe_regions());
+  - the crash event, as main.py sends it when the experiment crashes: the experiment's id and the reason of the crash
+    (APIMessageBuilder's CRASH message, with a fixed reason);
   - N "new" events, as Experiment.add_configuration sends them: a list of one {"parameters", "results"}, the
     configuration sampled by main-node's own SearchSpace and kept in measured form (its active parameters only). Each
     configuration is sent once, as main-node sends it once it is measured: a sample sent already is drawn again.
@@ -22,6 +24,7 @@ import pandas as pd
 
 sys.path.insert(0, ".")
 from tools.initial_config import load_experiment_setup  # noqa: E402
+from tools.front_API import APIMessageBuilder  # noqa: E402
 from configuration_selection.sampling.mersenne_twister import MersenneTwister  # noqa: E402
 
 path, n, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
@@ -50,9 +53,11 @@ experiment_id = str(uuid.UUID(int=random.getrandbits(128), version=4))  # drawn 
 experiment_description = json.loads(json.dumps(description))
 del experiment_description["Context"]["SearchSpace"]
 regions = search_space.describe_regions()
+crash_event = APIMessageBuilder.build("CRASH", experiment_id=experiment_id, reason="ComponentCrash: repeater: ValueError: no tasks")
 with open(out, "w") as f:
     json.dump({"source": path,
                "description_event": {"experiment_id": experiment_id, "experiment_description": experiment_description, "regions": regions},
+               "crash_event": crash_event,
                "new_events": new_events}, f, indent=1)
 
 # a region is drawn from the configurations that have a parameter of it (a hierarchical region's parameters are active

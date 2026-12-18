@@ -19,6 +19,8 @@ export interface Fixture {
     // the product configuration the events come from, relative to main_node/
     source: string
     description_event: { experiment_id: string, experiment_description: ExperimentDescription, regions: SearchSpaceRegion[] }
+    // the `crash` event of subtype `experiment` that main-node sends when the experiment crashes
+    crash_event: { experiment_id: string | null, reason: string }
     // the `new` events: each a list of measured configurations (main-node may send several in one; the fixtures' events hold one each)
     new_events: MeasuredConfiguration[][]
 }
@@ -38,6 +40,11 @@ const QUEUES = ['front_experiment_queue', 'front_new_queue']
 // sends one `new` event, as main-node does
 export function sendNewEvent(backend: FakeBackend, event: MeasuredConfiguration[]): void {
     backend.send('front_new_queue', 'configuration', stringifyWithInfinity(event))
+}
+
+// sends the crash event of `fixture`, as main-node does when the experiment crashes
+export function sendCrashEvent(backend: FakeBackend, fixture: Fixture): void {
+    backend.send('front_crash_queue', 'experiment', stringifyWithInfinity(fixture.crash_event))
 }
 
 // The page's errors from now on: what it logs with `console.error` (a chart that fails to render only logs) and its

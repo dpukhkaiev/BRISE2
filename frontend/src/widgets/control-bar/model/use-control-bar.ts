@@ -16,7 +16,7 @@ export function useLaunchControl() {
     // create a store 
   const store = useMainEventStore()
   // destructure reactive value from main.event.store
-  const { experiment_description, raw_product_configuration, searchspaceReady, isConnected } = storeToRefs(store)
+  const { experiment_description, raw_product_configuration, searchspaceReady, isConnected, crashReason } = storeToRefs(store)
   // plot selection in the frontend is allowed only once an experiment is started
   const plotStore = usePlotStore()
   const { canChangeVisibleCharts } = storeToRefs(plotStore)
@@ -29,6 +29,13 @@ subscriptions.add(
     store.onEvent(MainEvent.FINAL)?.subscribe(() => {
       isRunning.value = false
       isFinish.value = true
+    })
+  )
+
+subscriptions.add(
+    store.onEvent(MainEvent.CRASH)?.subscribe(() => {
+      // there is no dump to save: isFinish stays false
+      isRunning.value = false
     })
   )
 
@@ -46,6 +53,7 @@ subscriptions.add(
 
   function startMainControl(): void {
     if (!isRunning.value) {
+      crashReason.value = null
       MainClientApi.startMain(raw_product_configuration.value);
       isRunning.value = true
       isFinish.value = false

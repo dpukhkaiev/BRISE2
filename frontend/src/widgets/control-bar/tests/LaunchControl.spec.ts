@@ -26,6 +26,7 @@ const runningExperiment = {
 const experimentDescription = ref<any>(runningExperiment)
 const rawProductConfiguration = ref<any>(null)
 const searchspaceReady = ref(true)
+const crashReason = ref<string | null>(null)
 
 // Mocks
 vi.mock('@/entities/main', () => ({
@@ -33,6 +34,7 @@ vi.mock('@/entities/main', () => ({
         experiment_description: experimentDescription,
         raw_product_configuration: rawProductConfiguration,
         searchspaceReady,
+        crashReason,
         isConnected: ref(true),
         onEvent: vi.fn((eventType) => ({
             subscribe: vi.fn((callback) => {
@@ -47,6 +49,7 @@ vi.mock('@/entities/main', () => ({
     },
     MainEvent: {
         FINAL: 'FINAL',
+        CRASH: 'CRASH',
     },
 }))
 
@@ -68,6 +71,7 @@ describe('LaunchControl.vue', () => {
         experimentDescription.value = runningExperiment
         rawProductConfiguration.value = null
         searchspaceReady.value = true
+        crashReason.value = null
     })
 
     it('renders experiment name correctly', () => {
@@ -166,6 +170,53 @@ describe('LaunchControl.vue', () => {
             .find(b => b.text().includes('Save Experiment'))
 
         expect(saveBtn).toBeDefined()
+    })
+
+    describe('when the experiment crashes', () => {
+        const crashEvent = (experimentId: string | null) => ({
+            headers: { message_subtype: 'experiment' },
+            body: { experiment_id: experimentId, reason: 'ValueError: no tasks' }
+        })
+        const button = (wrapper: ReturnType<typeof mountComponent>, name: string) =>
+            wrapper.findAllComponents({ name: 'VBtn' }).find(b => b.text().includes(name))
+
+        // launch control state is module-level: the experiment of a previous test is finished first
+        const startExperiment = async (wrapper: ReturnType<typeof mountComponent>) => {
+            eventCallback['FINAL']?.()
+            await flushPromises()
+            await button(wrapper, 'Start')?.trigger('click')
+            await flushPromises()
+        }
+
+        it.each([
+            ['an experiment', 'experiment-1'],
+            ['no experiment', null]
+        ])('ends the run of %s without offering the download', async (_, experimentId) => {
+            const wrapper = mountComponent()
+            await startExperiment(wrapper)
+            expect(button(wrapper, 'Stop')?.props('disabled')).toBe(false)
+
+            eventCallback['CRASH'](crashEvent(experimentId))
+            await flushPromises()
+
+            expect(button(wrapper, 'Start')?.props('disabled')).toBeFalsy()
+            expect(button(wrapper, 'Stop')?.props('disabled')).toBe(true)
+            expect(button(wrapper, 'Save Experiment')).toBeUndefined()
+        })
+
+        it('clears the reason of the crash when the experiment is started again', async () => {
+            const wrapper = mountComponent()
+            await startExperiment(wrapper)
+            eventCallback['CRASH'](crashEvent('experiment-1'))
+            // the store is mocked: it does not keep the reason of the crash event, so the test sets it
+            crashReason.value = 'ValueError: no tasks'
+            await flushPromises()
+
+            await button(wrapper, 'Start')?.trigger('click')
+            await flushPromises()
+
+            expect(crashReason.value).toBeNull()
+        })
     })
 
     it('enables changing the visible charts once an experiment is started', async () => {

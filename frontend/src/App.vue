@@ -28,7 +28,7 @@ import { Edf } from './widgets/charts/edf'
 const store = useMainEventStore()
 const plotStore = usePlotStore()
 const { selected, visibleCharts, canChangeVisibleCharts } = storeToRefs(plotStore)
-const { experiment_description, regions } = storeToRefs(store)
+const { experiment_description, regions, crashReason } = storeToRefs(store)
 
 
 const tab = ref('info')
@@ -303,6 +303,15 @@ watch(
         fluid
         class="pa-2"
       >
+        <v-alert
+          :model-value="crashReason !== null"
+          type="error"
+          title="Experiment crashed"
+          :text="crashReason ?? ''"
+          closable
+          class="mb-4"
+          @click:close="crashReason = null"
+        />
         <v-row
           no-gutters
           class="mb-4"

@@ -8,7 +8,8 @@ export const MainEvent = {
     NEW: 'new',
     PREDICTIONS: 'predictions',
     FINAL: 'final',
-    LOG: 'log'
+    LOG: 'log',
+    CRASH: 'crash'
 } as const;
 // eslint-disable-next-line no-redeclare
 export type MainEvent = typeof MainEvent[keyof typeof MainEvent];
@@ -19,7 +20,8 @@ export const SubEvent = {
     NEW: ['task', 'configuration'],
     PREDICTIONS: ['configurations'],
     FINAL: ['configuration'],
-    LOG: ['info', 'debug', 'critical']
+    LOG: ['info', 'debug', 'critical'],
+    CRASH: ['experiment']
 }
 
 // a message of the event service with its body parsed (the store parses each message once)
