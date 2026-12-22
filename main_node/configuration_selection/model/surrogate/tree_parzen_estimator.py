@@ -31,10 +31,10 @@
 import pandas as pd
 import numpy as np
 import statsmodels.api as sm
-from typing import Dict, Optional, Tuple
+from statsmodels.nonparametric import kernels
+from typing import Dict, List, Optional, Tuple
 
 from core_entities.search_space import (
-    Hyperparameter,
     NominalHyperparameter,
     NumericHyperparameter,
     OrdinalHyperparameter
@@ -44,14 +44,47 @@ from configuration_selection.model.surrogate.surrogate_abs import Surrogate
 
 
 class TreeParzenEstimator(Surrogate):
+
+    class KDEWithLevels(sm.nonparametric.KDEMultivariate):
+        """
+        statsmodels' multivariate kernel density estimator, told the number of levels of each column: the kernel of an
+        unordered column gives every level its share, the levels its data does not hold too.
+        """
+        def __init__(self, data: pd.DataFrame, var_type: str, num_levels: np.ndarray, bw: str):
+            """
+            :param num_levels: the number of levels of each column, 0 for a continuous one.
+            """
+            super().__init__(data=data, var_type=var_type, bw=bw)
+            self.num_levels = np.asarray(num_levels)
+
+        def pdf(self, data_predict=None) -> np.ndarray:
+            """
+            statsmodels' generalized product kernel estimator, with each unordered column's number of levels.
+            :param data_predict: the points to evaluate, one per row; the data the estimator was fitted on if None.
+            :return: the density at each point.
+            """
+            points = self.data if data_predict is None else np.asarray(data_predict, dtype=float).reshape(-1, self.k_vars)
+            continuous = np.array([var_type == "c" for var_type in self.var_type])
+            densities = []
+            for point in points:
+                kernel_values = np.empty(self.data.shape)
+                for i, var_type in enumerate(self.var_type):
+                    if var_type == "c":
+                        kernel_values[:, i] = kernels.gaussian(self.bw[i], self.data[:, i], point[i])
+                    elif var_type == "o":
+                        kernel_values[:, i] = kernels.wang_ryzin(self.bw[i], self.data[:, i], point[i])
+                    else:
+                        kernel_values[:, i] = kernels.aitchison_aitken(self.bw[i], self.data[:, i], point[i],
+                                                                       num_levels=self.num_levels[i])
+                densities.append(kernel_values.prod(axis=1).sum() / np.prod(self.bw[continuous]) / self.nobs)
+            return np.squeeze(densities)
+
     def __init__(self, surrogate_description: Dict, region: Tuple, objectives: Objectives):
         super().__init__(surrogate_description, region, objectives)
         self.objective = next(iter(self.objectives))  # TPE is always single-objective
         self.min_bandwidth = surrogate_description["Instance"][self.feature_name]["Parameters"]["min_bandwidth"]
         self.random_fraction = surrogate_description["Instance"][self.feature_name]["Parameters"]["random_fraction"]
         self.top_n_percent = surrogate_description["Instance"][self.feature_name]["Parameters"]["top_n_percent"]
-        self.kde_vartypes = ""
-        self.varsizes = []
         self.model = {}
 
     def output_criteria(self) -> Optional[Tuple[Criterion, ...]]:
@@ -82,37 +115,12 @@ class TreeParzenEstimator(Surrogate):
         t_features_good = transformed_features.iloc[sorted_labels[:n_good].index]
         t_features_bad = transformed_features.iloc[sorted_labels[n_good:].index]
 
-        # WARNING: If you change transformer types you need to take care of `vartypes` specified for statsmodels KDE!
-        self.kde_vartypes = ""
-        self.varsizes = []
+        var_type, num_levels = self._kernel_types_and_levels(transformed_features.columns.tolist())
 
-        # determine types of hyperparameters from columns and, if categorical - the number of choices it has
-        for column_name in transformed_features.keys():
-            hyperparameter = None
-            for hp in self.region:
-                if hp.name in column_name:
-                    hyperparameter: Hyperparameter = hp
-                    break
-            if hyperparameter is None:
-                raise ValueError(f"Could not derive the hyperparameter for column {column_name}")
-
-            if isinstance(hyperparameter, NumericHyperparameter):
-                # - c : continuous hyperparameter
-                self.kde_vartypes += 'c'
-                self.varsizes += [0]
-            else:
-                # categorical hyperparameter
-                if isinstance(hyperparameter, NominalHyperparameter):
-                    # - u : unordered discrete hyperparameter
-                    self.kde_vartypes += 'u'
-                elif isinstance(hyperparameter, OrdinalHyperparameter):
-                    # - o : ordered discrete hyperparameter
-                    self.kde_vartypes += 'o'
-                else:
-                    raise TypeError(f"Unknown type of Hyperparameter: {type(hyperparameter)}")
-                self.varsizes.append(len(hyperparameter.categories))
-
-        self.varsizes = np.array(self.varsizes, dtype=int)
+        # a discrete kernel stays in its range up to (c - 1) / c of its c levels, where every level weighs the same
+        discrete = np.array([kernel_type != "c" for kernel_type in var_type])
+        max_bandwidths = np.full(len(var_type), np.inf)
+        max_bandwidths[discrete] = (num_levels[discrete] - 1) / num_levels[discrete]
 
         # Bandwidth selection method. There are 3 possible variants:
         # 'cv_ml' - cross validation maximum likelihood
@@ -120,11 +128,11 @@ class TreeParzenEstimator(Surrogate):
         # 'normal_reference' - default, quick, rule of thumb
         bw_estimation = 'normal_reference'
 
-        good_kde = sm.nonparametric.KDEMultivariate(data=t_features_good, var_type=self.kde_vartypes, bw=bw_estimation)
-        bad_kde = sm.nonparametric.KDEMultivariate(data=t_features_bad, var_type=self.kde_vartypes, bw=bw_estimation)
+        good_kde = self.KDEWithLevels(t_features_good, var_type, num_levels, bw_estimation)
+        bad_kde = self.KDEWithLevels(t_features_bad, var_type, num_levels, bw_estimation)
 
-        good_kde.bw = np.clip(good_kde.bw, self.min_bandwidth, None)
-        bad_kde.bw = np.clip(bad_kde.bw, self.min_bandwidth, None)
+        good_kde.bw = np.minimum(np.clip(good_kde.bw, self.min_bandwidth, None), max_bandwidths)
+        bad_kde.bw = np.minimum(np.clip(bad_kde.bw, self.min_bandwidth, None), max_bandwidths)
 
         self.model = {
             'good': good_kde,
@@ -133,6 +141,51 @@ class TreeParzenEstimator(Surrogate):
 
         is_built = True
         return is_built
+
+    def _kernel_types_and_levels(self, columns: List[str]) -> Tuple[str, np.ndarray]:
+        """
+        The kernel of each transformed column, from the parameter whose transformer wrote it.
+        :param columns: the columns of the transformed configurations.
+        :return: the kernel type of each column ('c' continuous, 'u' unordered, 'o' ordered) and its number of levels:
+        the distinct values the parameter's transformer writes into it for the parameter's categories, with the inactive
+        value where the transformer encodes it; 0 for a continuous column.
+        """
+        kernel_types = {}
+        levels = {}
+        for transformer, parameters in self.mapping_config_transformer_parameter.items():
+            for hp in parameters:
+                if hp.name not in transformer.mapping_old_new_features:
+                    continue  # the configurations do not hold the parameter
+                hp_columns = transformer.mapping_old_new_features[hp.name]
+                if isinstance(hp_columns, str):
+                    hp_columns = [hp_columns]
+                if isinstance(hp, NumericHyperparameter):
+                    for column in hp_columns:
+                        kernel_types[column] = 'c'
+                        levels[column] = 0
+                    continue
+                if isinstance(hp, NominalHyperparameter):
+                    kernel_type = 'u'
+                elif isinstance(hp, OrdinalHyperparameter):
+                    kernel_type = 'o'
+                else:
+                    raise TypeError(f"Unknown type of Hyperparameter: {type(hp)}")
+                categories = list(hp.categories)
+                if hp.name in transformer.parameters_with_inactive_value:
+                    categories.append(hp.inactive_value())
+                encoded = transformer.transform(pd.DataFrame({hp.name: categories}))
+                for column in hp_columns:
+                    kernel_types[column] = kernel_type
+                    levels[column] = encoded[column].nunique()
+        for hp in self.region:
+            # a numeric parameter without a transformer keeps its name as its column
+            if isinstance(hp, NumericHyperparameter) and hp.name in columns and hp.name not in kernel_types:
+                kernel_types[hp.name] = 'c'
+                levels[hp.name] = 0
+        unknown = [column for column in columns if column not in kernel_types]
+        if unknown:
+            raise ValueError(f"Could not derive the hyperparameter for the columns {unknown}")
+        return "".join(kernel_types[column] for column in columns), np.array([levels[column] for column in columns])
 
     def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         if self.model == {}:

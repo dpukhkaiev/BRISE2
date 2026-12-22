@@ -29,7 +29,6 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import pandas as pd
-import numpy as np
 from typing import Dict, Optional, Sequence, Tuple
 
 from configuration_selection.model.value_transformer.acquisition_function_abs import AcquisitionFunction
@@ -57,12 +56,6 @@ class TpeEi(AcquisitionFunction):
             raise ValueError("Check Tree Parzen Estimator implementation for output columns!")
 
         ratio = good / bad  # the higher, the better, whatever the direction of the objective
-
-        # Applies if prediction is infinity.
-        # right now, this happens because a KDE does not contain all values for a categorical parameter
-        # this cannot be fixed with the statsmodels KDE, so for now, we are just going to evaluate this one
-        # if the good_kde has a finite value, i.e. there is no config with that value in the bad kde, so it shouldn't be terrible.
-        ratio = np.where(~np.isfinite(ratio) & np.isfinite(good), good, ratio)
 
         result = pd.DataFrame({self.transform_criteria(None)[0].name: ratio})
 
