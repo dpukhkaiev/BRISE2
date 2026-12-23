@@ -1,5 +1,3 @@
-import copy
-
 import numpy as np
 import pandas as pd
 import pygmo as pg
@@ -45,13 +43,7 @@ def _configurations(region, count, rng) -> pd.DataFrame:
 
 
 def _setup(model, surrogate_key, optimizer_key, region, objectives) -> Setup:
-    surrogate_description = copy.deepcopy(model[surrogate_key])
-    gaussian_process = surrogate_description["Instance"].get("GaussianProcessRegressor")
-    if gaussian_process:
-        # With the default noise term (1e-10) the kernel matrix of the fixed kernel is nearly singular, so rows predicted
-        # together and one by one differ by about 3e-5. A larger one keeps them equal up to rounding on any machine.
-        gaussian_process["Parameters"]["alpha"] = 1e-6
-    surrogate = SurrogateOrchestrator().get_surrogate(surrogate_description, region, objectives)
+    surrogate = SurrogateOrchestrator().get_surrogate(model[surrogate_key], region, objectives)
     optimizer = OptimizerOrchestrator().get_optimizer(model[optimizer_key], region, objectives)
 
     rng = np.random.default_rng(0)

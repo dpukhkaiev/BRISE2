@@ -1004,7 +1004,7 @@ class BRISEBenchmarkRunner:
                                     "Parameters": {
                                         "n_restarts_optimizer": 2
                                     },
-                                    "Type": "sklearn_model_wrapper",
+                                    "Type": "sklearn_gaussian_process",
                                     "Class": "sklearn.gaussian_process.GaussianProcessRegressor"
                                 }
                             }

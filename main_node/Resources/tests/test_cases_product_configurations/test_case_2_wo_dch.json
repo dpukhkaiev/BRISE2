@@ -156,7 +156,7 @@
                             "Parameters": {
                                 "n_restarts_optimizer": 3
                             },
-                            "Type": "sklearn_wrapper",
+                            "Type": "sklearn_gaussian_process",
                             "Class": "sklearn.gaussian_process.GaussianProcessRegressor"
                         }
                     }
@@ -258,7 +258,7 @@
                             "Parameters": {
                                 "n_restarts_optimizer": 4
                             },
-                            "Type": "sklearn_model_wrapper",
+                            "Type": "sklearn_gaussian_process",
                             "Class": "sklearn.gaussian_process.GaussianProcessRegressor"
                         }
                     }

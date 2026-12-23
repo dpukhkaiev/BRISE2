@@ -19,10 +19,15 @@ class SklearnWrapper(Surrogate):
         module = importlib.import_module(module_name)
         surrogate_class = getattr(module, class_name)
 
-        if 'Parameters' in surrogate_description['Instance'][self.feature_name].keys():
-            self.surrogate_instance = surrogate_class(**surrogate_description['Instance'][self.feature_name]['Parameters'])
-        else:
-            self.surrogate_instance = surrogate_class()
+        parameters = surrogate_description['Instance'][self.feature_name].get('Parameters', {})
+        self.surrogate_instance = surrogate_class(**self._model_arguments(parameters))
+
+    def _model_arguments(self, parameters: Dict) -> Dict:
+        """
+        :param parameters: the product's parameters of the model.
+        :return: the keyword arguments the model is constructed with.
+        """
+        return dict(parameters)
 
     def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
 

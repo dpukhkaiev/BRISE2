@@ -441,7 +441,7 @@ ConfigurationSelection {
               [n_restarts_optimizer >= 0]
             }
             Type -> predefined
-            [Type = "sklearn_model_wrapper"]
+            [Type = "sklearn_gaussian_process"]
             Class -> predefined
             [Class = "sklearn.gaussian_process.GaussianProcessRegressor"]
           }
