@@ -31,7 +31,7 @@ class CompositeSurrogate(Surrogate):
             is_built.append(i_b)
         return all(is_built) is True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         result = pd.DataFrame()
 
         for s in self.surrogates:
@@ -42,7 +42,7 @@ class CompositeSurrogate(Surrogate):
                 result = result.join(temp)
         return result
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         result = pd.DataFrame()
 
         for s in self.surrogates:

@@ -32,7 +32,7 @@ class SklearnWrapper(Surrogate):
         self.surrogate_instance.fit(transformed_features, transformed_labels)
         return True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         # Series to Dataframe
         configuration = pd.DataFrame(columns=cfg.index)
         configuration.loc[0] = cfg.values
@@ -46,7 +46,7 @@ class SklearnWrapper(Surrogate):
 
         return pd.DataFrame(predicted, columns=[criterion.name for criterion in self.output_criteria()])
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         # a single call to the underlying sklearn model's predict() over all rows, instead of one call per row
         configurations = configurations.reset_index(drop=True)
 

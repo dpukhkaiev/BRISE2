@@ -18,10 +18,10 @@ class FunctionSurrogate(Surrogate):
     def create(self, features, labels) -> bool:
         return True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
-        return self.predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+        return self._predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         x = configurations["x"].reset_index(drop=True)
         predicted = pd.DataFrame({"Y1": x})
         if "Y2" in self.objectives.names:

@@ -83,7 +83,7 @@ class MultiArmedBandit(Surrogate):
         self.categories_info = categories_info
         return True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         # Multi-armed bandit does not predict an objective function, but calculates an upper confidence bound,
         # "optimism in the face of uncertainty", higher is better
         # WARNING: general validators cannot be used
@@ -95,11 +95,11 @@ class MultiArmedBandit(Surrogate):
 
         return pd.DataFrame([summed_ucb], columns=[criterion.name for criterion in self.output_criteria()])
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         # UCB values come from a category lookup table, not a fittable model, so there is no vectorized
-        # form to call into; each row is predicted on its own, same as predict(), just collected into one result
+        # form to call into; each row is predicted on its own, same as _predict(), just collected into one result
         predicted = pd.DataFrame()
         for _, cfg in configurations.reset_index(drop=True).iterrows():
-            prediction = self.predict(cfg, transform)
+            prediction = self._predict(cfg, transform)
             predicted = pd.concat([predicted, prediction], ignore_index=True)
         return predicted

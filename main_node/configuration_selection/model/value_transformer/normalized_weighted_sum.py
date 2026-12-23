@@ -15,7 +15,7 @@ class NormalizedWeightedSum(ValueScalarizator):
         inputs = self.objectives if criteria is None else criteria
         return (Criterion.derived("normalized_weighted_sum", inputs, minimization=True),)
 
-    def transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
+    def _transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
         assert len(objective_function_values.columns) == len(self.weights)
         # every objective on one scale by its expected range: 0 is the best value it is expected to take, 1 the worst;
         # a value outside the range lands outside [0, 1], it is not clipped

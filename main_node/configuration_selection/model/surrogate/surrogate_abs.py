@@ -46,8 +46,35 @@ class Surrogate(ABC):
     def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         pass
 
-    @abstractmethod
     def predict(self, configuration: pd.Series, transform: bool = True) -> pd.DataFrame:
+        """
+        Predict exactly one configuration to be used by the optimizer and validator
+        :param configuration: configuration to be predicted
+        :param transform: whether to apply the transformation or not, e.g., if transformation is already done by the optimizer
+        :return: predicted value(-s) as a Dataframe
+        :raises ValueError: if a predicted value is NaN.
+        """
+        predicted = self._predict(configuration, transform)
+        self._reject_nan(predicted)
+        return predicted
+
+    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+        """
+        Predict several configurations at once, instead of one at a time via predict(). Intended for optimizers
+        that evaluate many candidates per optimize() call (e.g. random search), where batching the predictions
+        can be significantly cheaper than calling predict() once per candidate.
+        :param configurations: configurations to be predicted, one per row
+        :param transform: whether to apply the transformation or not, e.g., if transformation is already done by the optimizer
+        :return: predicted value(-s) as a Dataframe, one row per input configuration, in the same row order,
+        with a default RangeIndex (0..n-1)
+        :raises ValueError: if a predicted value is NaN.
+        """
+        predicted = self._predict_batch(configurations, transform)
+        self._reject_nan(predicted)
+        return predicted
+
+    @abstractmethod
+    def _predict(self, configuration: pd.Series, transform: bool = True) -> pd.DataFrame:
         """
         Predict exactly one configuration to be used by the optimizer and validator
         :param configuration: configuration to be predicted
@@ -57,7 +84,7 @@ class Surrogate(ABC):
         pass
 
     @abstractmethod
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         """
         Predict several configurations at once, instead of one at a time via predict(). Intended for optimizers
         that evaluate many candidates per optimize() call (e.g. random search), where batching the predictions
@@ -68,6 +95,17 @@ class Surrogate(ABC):
         with a default RangeIndex (0..n-1)
         """
         pass
+
+    def _reject_nan(self, predicted: pd.DataFrame) -> None:
+        """
+        A NaN has no rank: an optimizer that gets one carries on without an error. Plus and minus infinity are values.
+        :raises ValueError: if a predicted value is NaN.
+        """
+        has_nan = predicted.isna()
+        if has_nan.to_numpy().any():
+            columns = predicted.columns[has_nan.any()].tolist()
+            raise ValueError(f"{type(self).__name__} predicted NaN in the columns {columns}, "
+                             f"in {int(has_nan.any(axis=1).sum())} of {len(predicted)} predicted rows.")
 
     def _label_criteria(self) -> Tuple[Criterion, ...]:
         """

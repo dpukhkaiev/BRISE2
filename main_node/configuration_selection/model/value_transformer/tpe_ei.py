@@ -42,7 +42,7 @@ class TpeEi(AcquisitionFunction):
     def transform_criteria(self, criteria: Optional[Sequence[Criterion]]) -> Tuple[Criterion, ...]:
         return (Criterion.derived("ratio", self.objectives, minimization=False),)
 
-    def transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
+    def _transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
         names = objective_function_values.columns.tolist()
         good = None
         bad = None

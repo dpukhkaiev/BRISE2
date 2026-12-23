@@ -187,7 +187,7 @@ class TreeParzenEstimator(Surrogate):
             raise ValueError(f"Could not derive the hyperparameter for the columns {unknown}")
         return "".join(kernel_types[column] for column in columns), np.array([levels[column] for column in columns])
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         if self.model == {}:
             return pd.DataFrame()
         # Series to Dataframe
@@ -211,9 +211,9 @@ class TreeParzenEstimator(Surrogate):
 
         return result
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
-        # KDEMultivariate.pdf() natively accepts a multi-row data_predict and returns one density per row
-        # in a single call, so - like SklearnWrapper - this is a real vectorized call, not a loop over predict()
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+        # KDEWithLevels.pdf() takes a multi-row data_predict and returns one density per row, so the batch is one call
+        # per group, not a loop over _predict()
         if self.model == {}:
             return pd.DataFrame()
 

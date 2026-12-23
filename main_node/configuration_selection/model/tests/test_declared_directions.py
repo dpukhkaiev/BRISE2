@@ -19,22 +19,22 @@ WEIGHTED_SUM = {"ValueTransformers": {"ValueScalarizator": {"WeightedSum": {"Typ
 TPE_EI = {"ValueTransformers": {"AcquisitionFunction": {"TPE_EI": {"Type": "tpe_ei"}}}}
 
 
-class ObjectivePredictor(Surrogate):
+class ObjectiveSurrogate(Surrogate):
     """Predicts Y1 = x and Y2 = 1 - x, scalarized by its value transformers if it has any."""
 
     def create(self, features, labels) -> bool:
         return True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
-        return self.predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+        return self._predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         x = configurations["x"].reset_index(drop=True)
         predicted = pd.DataFrame({name: x if name == "Y1" else 1.0 - x for name in self.objectives.names})
         return self._transform_values(predicted) if self.scalarized else predicted
 
 
-class ProbabilityPredictor(Surrogate):
+class DensitySurrogate(Surrogate):
     """Predicts the densities of a Tree Parzen Estimator, whose ratio of good to bad is x + 0.01."""
 
     def create(self, features, labels) -> bool:
@@ -43,10 +43,10 @@ class ProbabilityPredictor(Surrogate):
     def output_criteria(self):
         return None
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
-        return self.predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+        return self._predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         x = configurations["x"].reset_index(drop=True)
         return pd.DataFrame({"Y1_probability_good": x + 0.01, "Y1_probability_bad": 1.0})
 
@@ -97,18 +97,18 @@ class TestDeclaredOutput:
     """A surrogate declares the direction of each column it predicts."""
 
     def test_a_surrogate_declares_the_objectives_it_predicts(self):
-        surrogate = ObjectivePredictor({}, (X,), _objectives(True, False))
+        surrogate = ObjectiveSurrogate({}, (X,), _objectives(True, False))
 
         assert _directions(surrogate.output_criteria()) == [("Y1", True), ("Y2", False)]
 
     def test_a_scalarizing_surrogate_declares_the_minimized_weighted_sum(self):
-        surrogate = ObjectivePredictor(WEIGHTED_SUM, (X,), _objectives(True, False))
+        surrogate = ObjectiveSurrogate(WEIGHTED_SUM, (X,), _objectives(True, False))
 
         assert _directions(surrogate.output_criteria()) == [("weighted_sum(Y1,Y2)", True)]
 
     def test_a_composite_surrogate_declares_the_declarations_of_its_surrogates(self):
-        first = ObjectivePredictor({}, (X,), _objectives(True))
-        second = ObjectivePredictor({}, (X,), _named_objectives(Y2=False))
+        first = ObjectiveSurrogate({}, (X,), _objectives(True))
+        second = ObjectiveSurrogate({}, (X,), _named_objectives(Y2=False))
 
         composite = CompositeSurrogate((first, second), (X,))
 
@@ -156,21 +156,21 @@ class TestResolvedCriteria:
     def test_the_objectives_a_surrogate_predicts_keep_their_directions(self):
         objectives = _objectives(True, False)
 
-        resolved = _random_search({}, objectives).resolve_criteria(ObjectivePredictor({}, (X,), objectives))
+        resolved = _random_search({}, objectives).resolve_criteria(ObjectiveSurrogate({}, (X,), objectives))
 
         assert _directions(resolved) == [("Y1", True), ("Y2", False)]
 
     def test_a_weighted_sum_is_ranked_minimized(self):
         objectives = _objectives(True, False)
 
-        resolved = _random_search({}, objectives).resolve_criteria(ObjectivePredictor(WEIGHTED_SUM, (X,), objectives))
+        resolved = _random_search({}, objectives).resolve_criteria(ObjectiveSurrogate(WEIGHTED_SUM, (X,), objectives))
 
         assert _directions(resolved) == [("weighted_sum(Y1,Y2)", True)]
 
     def test_a_weighted_sum_of_the_optimizer_is_ranked_minimized(self):
         objectives = _objectives(True, False)
 
-        resolved = _random_search(WEIGHTED_SUM, objectives).resolve_criteria(ObjectivePredictor({}, (X,), objectives))
+        resolved = _random_search(WEIGHTED_SUM, objectives).resolve_criteria(ObjectiveSurrogate({}, (X,), objectives))
 
         assert _directions(resolved) == [("weighted_sum(Y1,Y2)", True)]
 
@@ -178,7 +178,7 @@ class TestResolvedCriteria:
     def test_an_acquisition_function_ranks_its_ratio_maximized_under_its_own_name(self, minimization):
         objectives = _objectives(minimization)
 
-        resolved = _random_search(TPE_EI, objectives).resolve_criteria(ProbabilityPredictor({}, (X,), objectives))
+        resolved = _random_search(TPE_EI, objectives).resolve_criteria(DensitySurrogate({}, (X,), objectives))
 
         assert _directions(resolved) == [("ratio(Y1)", False)]
 
@@ -193,7 +193,7 @@ class TestResolvedCriteria:
         objectives = _objectives(True)
 
         with pytest.raises(ValueError):
-            _random_search({}, objectives).resolve_criteria(ProbabilityPredictor({}, (X,), objectives))
+            _random_search({}, objectives).resolve_criteria(DensitySurrogate({}, (X,), objectives))
 
 
 class TestRankingWithoutADeclaredDirection:
@@ -203,7 +203,7 @@ class TestRankingWithoutADeclaredDirection:
         objectives = _objectives(True)
 
         with pytest.raises(ValueError):
-            _random_search({}, objectives).optimize(ProbabilityPredictor({}, (X,), objectives))
+            _random_search({}, objectives).optimize(DensitySurrogate({}, (X,), objectives))
 
 
 # the objectives' directions, and whether the best candidate of Y1 = x, Y2 = 1 - x, scalarized as 1 * Y1 + 2 * Y2 (each
@@ -225,7 +225,7 @@ class TestRankingByDeclaredDirection:
     def test_random_search_ranks_a_weighted_sum_of_objectives_in_their_own_directions(self, minimizations, prefers_large_x):
         objectives = _objectives(*minimizations)
 
-        result = _random_search({}, objectives).optimize(ObjectivePredictor(WEIGHTED_SUM, (X,), objectives))
+        result = _random_search({}, objectives).optimize(ObjectiveSurrogate(WEIGHTED_SUM, (X,), objectives))
 
         best = result["x"].max() if prefers_large_x else result["x"].min()
         assert result.iloc[0]["x"] == best
@@ -234,7 +234,7 @@ class TestRankingByDeclaredDirection:
     def test_moea_searches_a_weighted_sum_of_objectives_in_their_own_directions(self, minimizations, prefers_large_x):
         objectives = _objectives(*minimizations)
 
-        result = _moea({}, objectives).optimize(ObjectivePredictor(WEIGHTED_SUM, (X,), objectives))
+        result = _moea({}, objectives).optimize(ObjectiveSurrogate(WEIGHTED_SUM, (X,), objectives))
 
         assert (result.iloc[0]["x"] > 0.95) == prefers_large_x
         assert (result.iloc[0]["x"] < 0.05) != prefers_large_x
@@ -244,7 +244,7 @@ class TestRankingByDeclaredDirection:
             self, minimization):
         objectives = _objectives(minimization)
 
-        result = _moea(TPE_EI, objectives).optimize(ProbabilityPredictor({}, (X,), objectives))
+        result = _moea(TPE_EI, objectives).optimize(DensitySurrogate({}, (X,), objectives))
 
         assert result["ratio(Y1)"].is_monotonic_decreasing
         assert result.iloc[0]["x"] > 0.95
@@ -253,8 +253,8 @@ class TestRankingByDeclaredDirection:
     def test_candidates_are_reported_under_the_name_of_the_weighted_sum_they_are_ranked_by(self, optimizer):
         objectives = _objectives(True, False)
 
-        of_surrogate = optimizer({}, objectives).optimize(ObjectivePredictor(WEIGHTED_SUM, (X,), objectives))
-        of_optimizer = optimizer(WEIGHTED_SUM, objectives).optimize(ObjectivePredictor({}, (X,), objectives))
+        of_surrogate = optimizer({}, objectives).optimize(ObjectiveSurrogate(WEIGHTED_SUM, (X,), objectives))
+        of_optimizer = optimizer(WEIGHTED_SUM, objectives).optimize(ObjectiveSurrogate({}, (X,), objectives))
 
         assert set(of_surrogate.columns) == {"x", "weighted_sum(Y1,Y2)"}
         assert set(of_optimizer.columns) == {"x", "weighted_sum(Y1,Y2)"}

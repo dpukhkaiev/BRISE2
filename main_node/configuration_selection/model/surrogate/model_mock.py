@@ -27,7 +27,7 @@ class ModelMock(Surrogate):
     def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         return True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         mapping_predicted_objective: Dict[float, str] = {}
         for o in self.objectives.names:
             mapping_predicted_objective[random.random()] = o
@@ -37,12 +37,12 @@ class ModelMock(Surrogate):
 
         return predicted
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         # each row's mock value is independently random, so there is nothing to vectorize; each row is
-        # predicted on its own, same as predict(), just collected into a single result Dataframe
+        # predicted on its own, same as _predict(), just collected into a single result Dataframe
         predicted = pd.DataFrame()
         for _, cfg in configurations.reset_index(drop=True).iterrows():
-            prediction = self.predict(cfg, transform)
+            prediction = self._predict(cfg, transform)
             predicted = pd.concat([predicted, prediction], ignore_index=True)
         return predicted
 

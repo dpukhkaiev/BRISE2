@@ -17,7 +17,7 @@ class WeightedSum(ValueScalarizator):
         inputs = self.objectives if criteria is None else criteria
         return (Criterion.derived("weighted_sum", inputs, minimization=True),)
 
-    def transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
+    def _transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
         assert len(objective_function_values.columns) == len(self.weights) == len(self.signed_weights)
         transformed_objective_function_values = objective_function_values.dot(self.signed_weights)
         weighted_sum = Criterion.derived("weighted_sum", self.objectives, minimization=True)
