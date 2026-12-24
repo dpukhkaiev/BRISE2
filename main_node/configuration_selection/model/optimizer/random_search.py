@@ -26,7 +26,7 @@ class RandomSearch(Optimizer):
         criteria = self.resolve_criteria(surrogate)
         sampled_configurations = pd.concat(sampled, ignore_index=True)
         predicted_values = surrogate.predict_batch(sampled_configurations)
-        labels = self._transform_values(predicted_values)
+        labels = self._transform_values(predicted_values, surrogate)
 
         predicted = sampled_configurations.join(labels)
         return self._rank_candidates(predicted, criteria)

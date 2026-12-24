@@ -41,9 +41,10 @@ def _fitted_surrogate(get_experiment, test_case: int) -> Tuple[Surrogate, Dict]:
 
 def _predicting_bad_values(monkeypatch, surrogate: Surrogate, optimizer: Optimizer, kind: str, first_batch: int):
     """From the `first_batch`-th batch on (MOEA's initial population is the first), every even row of each batch,
-    counted from 0, gets a prediction that is not finite: minus infinity (the best possible value), plus infinity (the
-    worst) or NaN."""
+    counted from 0, gets a prediction that is not finite in the columns of the criteria the surrogate declares: minus
+    infinity (the best possible value), plus infinity (the worst) or NaN."""
     predict_batch, batches = surrogate._predict_batch, []
+    criteria = [criterion.name for criterion in surrogate.output_criteria()]
     # the optimizers minimize each criterion times its sign
     signs = np.array([criterion.sign for criterion in optimizer.resolve_criteria(surrogate)])
     bad_value = {MINUS_INFINITY: -np.inf * signs, PLUS_INFINITY: np.inf * signs, NOT_A_NUMBER: np.nan}[kind]
@@ -53,7 +54,7 @@ def _predicting_bad_values(monkeypatch, surrogate: Surrogate, optimizer: Optimiz
         result = predict_batch(configurations, *arguments, **keywords)
         if len(batches) >= first_batch:
             result = result.copy()
-            result.iloc[::2, :] = bad_value
+            result.loc[result.index[::2], criteria] = bad_value
         return result
 
     monkeypatch.setattr(surrogate, "_predict_batch", predict_batch_with_bad_values)

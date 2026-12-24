@@ -174,7 +174,7 @@
                                 "max_iter": 100,
                                 "tol": 10.0
                             },
-                            "Type": "sklearn_model_wrapper",
+                            "Type": "sklearn_bayesian_ridge",
                             "Class": "sklearn.linear_model.BayesianRidge"
                         }
                     }

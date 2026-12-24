@@ -5,6 +5,7 @@ from typing import Dict, Sequence, Tuple, Mapping
 from abc import ABC, abstractmethod
 
 from configuration_selection.model.value_transformer.value_transformer_orchestrator import ValueTransformerOrchestrator
+from configuration_selection.model.value_transformer.value_scalarizator_abs import ValueScalarizator
 from configuration_selection.model.configuration_transformer.configuration_transformer_abs import ConfigurationTransformer
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
 from configuration_selection.model import configuration_transformation
@@ -83,14 +84,17 @@ class Optimizer(ABC):
     def _inverse_transform_configuration(self, optimized_features: pd.DataFrame) -> pd.DataFrame:
         return configuration_transformation.inverse_transform(optimized_features, self.mapping_config_transformer_parameter)
 
-    def _transform_values(self, labels: pd.DataFrame) -> pd.DataFrame:
-        transformed_labels = pd.DataFrame()
-        if len(self.value_transformers) > 0:
-            for vt in self.value_transformers:
-                if transformed_labels.empty:
-                    transformed_labels = vt.transform(labels)
-                else:
-                    transformed_labels = vt.transform(transformed_labels)
-        else:
-            transformed_labels = labels
-        return transformed_labels
+    def _transform_values(self, predicted: pd.DataFrame, surrogate: Surrogate) -> pd.DataFrame:
+        """
+        :param predicted: what the surrogate predicts, one row per configuration.
+        :param surrogate: the surrogate that predicted it.
+        :return: the prediction after the value transformers of the optimizer. A scalarizer gets the columns of the
+        criteria the surrogate declares (of a probabilistic surrogate the means, not their standard deviations), an
+        acquisition function every column.
+        """
+        transformed = predicted
+        for vt in self.value_transformers:
+            if isinstance(vt, ValueScalarizator):
+                transformed = transformed[[criterion.name for criterion in surrogate.output_criteria()]]
+            transformed = vt.transform(transformed)
+        return transformed

@@ -1205,7 +1205,7 @@ class BRISEBenchmarkRunner:
                                         "max_iter": 10,
                                         "tol": 1.0
                                     },
-                                    "Type": "sklearn_model_wrapper",
+                                    "Type": "sklearn_bayesian_ridge",
                                     "Class": "sklearn.linear_model.BayesianRidge"
                                 }
                             }

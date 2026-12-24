@@ -133,8 +133,9 @@ class MOEA(Optimizer):
 
             result = self._surrogate.predict_batch(configurations)
 
-            transformed_result = self._optimizer._transform_values(result)
-            return (transformed_result.values * self.signs).flatten()
+            transformed_result = self._optimizer._transform_values(result, self._surrogate)
+            ranked = transformed_result[[criterion.name for criterion in self.criteria]]
+            return (ranked.values * self.signs).flatten()
 
         def get_nobj(self):
             return len(self.criteria)

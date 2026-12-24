@@ -119,6 +119,11 @@ class TestDeclaredOutput:
 
         assert _directions(surrogate.output_criteria()) == [("Y1", True)]
 
+    def test_a_probabilistic_surrogate_declares_its_means(self, get_experiment):
+        surrogate, _, _, objectives = _from_case(get_experiment, 2, "Model_0")  # a GP of 5 objectives
+
+        assert _directions(surrogate.output_criteria()) == _directions(objectives)
+
     def test_a_multi_armed_bandit_declares_its_upper_confidence_bound_maximized(self, get_experiment):
         surrogate, _, _, _ = _from_case(get_experiment, 11, "Model_0")  # Y1 maximized
 

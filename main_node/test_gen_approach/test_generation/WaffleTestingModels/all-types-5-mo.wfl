@@ -407,7 +407,7 @@ ConfigurationSelection {
               [tol > 0]
             }
             Type -> predefined
-            [Type = "sklearn_model_wrapper"]
+            [Type = "sklearn_bayesian_ridge"]
             Class -> predefined
             [Class = "sklearn.linear_model.BayesianRidge"]
           }
