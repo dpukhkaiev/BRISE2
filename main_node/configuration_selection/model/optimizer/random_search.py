@@ -14,7 +14,7 @@ class RandomSearch(Optimizer):
         self.sampling_size = optimizer_description["Instance"][self.feature_name]["SamplingSize"]
         self.sampler = MersenneTwister({}, region)
 
-    def optimize(self, surrogate: Surrogate) -> pd.DataFrame:
+    def _optimize(self, surrogate: Surrogate) -> pd.DataFrame:
         """
         :returns: pd.Dataframe: (n,m), where n is sampling size and m the number of parameters, followed by the
         predictions after the optimizer's value transformers. The best candidate comes first.

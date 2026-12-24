@@ -5,6 +5,7 @@ from typing import Dict, Sequence, Tuple, Mapping
 from abc import ABC, abstractmethod
 
 from configuration_selection.model.value_transformer.value_transformer_orchestrator import ValueTransformerOrchestrator
+from configuration_selection.model.value_transformer.acquisition_function_abs import AcquisitionFunction
 from configuration_selection.model.value_transformer.value_scalarizator_abs import ValueScalarizator
 from configuration_selection.model.configuration_transformer.configuration_transformer_abs import ConfigurationTransformer
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
@@ -36,8 +37,19 @@ class Optimizer(ABC):
                     value_transformer = self.value_transformer_orchestrator.get_value_transformer(vt, objectives)
                     self.value_transformers.append(value_transformer)
 
-    @abstractmethod
     def optimize(self, surrogate: Surrogate) -> pd.DataFrame:
+        """
+        Passes the measured results of the surrogate to the acquisition functions of the optimizer, then searches.
+        :param surrogate: surrogate used for evaluation.
+        :return: a list of evaluated configurations, sorted by their quality, the best first.
+        """
+        for value_transformer in self.value_transformers:
+            if isinstance(value_transformer, AcquisitionFunction):
+                value_transformer.receive_measured_results(surrogate.measured_results())
+        return self._optimize(surrogate)
+
+    @abstractmethod
+    def _optimize(self, surrogate: Surrogate) -> pd.DataFrame:
         """
         :param surrogate: surrogate used for evaluation.
         :return: a list of evaluated configurations, sorted by their quality, the best first.

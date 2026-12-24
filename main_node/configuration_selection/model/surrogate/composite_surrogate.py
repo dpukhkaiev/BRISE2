@@ -24,7 +24,7 @@ class CompositeSurrogate(Surrogate):
             return None
         return tuple(criterion for declaration in declarations for criterion in declaration)
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         is_built = []
         for s in self.surrogates:
             i_b = s.create(features, labels[s.objectives.names])

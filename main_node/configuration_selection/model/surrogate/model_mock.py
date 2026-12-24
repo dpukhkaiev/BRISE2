@@ -24,7 +24,7 @@ class ModelMock(Surrogate):
         # not a prediction of the objectives, so not named as them
         return tuple(Criterion.derived("random", [label], label.minimization) for label in self._label_criteria())
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         return True
 
     def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:

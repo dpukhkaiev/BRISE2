@@ -29,7 +29,7 @@ class SklearnWrapper(Surrogate):
         """
         return dict(parameters)
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
 
         transformed_features = self._transform_configuration(features)
         transformed_labels = self._transform_values(labels)

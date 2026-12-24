@@ -77,7 +77,7 @@ class MOEA(Optimizer):
 
         self.bounds, self.params, self.masked_params = bounds, params, masked_params
 
-    def optimize(self, surrogate: Surrogate) -> pd.DataFrame:
+    def _optimize(self, surrogate: Surrogate) -> pd.DataFrame:
         self._build_bounds_params_masked()
         problem = self._PygmoProblem(optimizer=self, surrogate=surrogate)
         population = pg.population(problem, self.pop_size, b=pg.default_bfe())  # the initial population in one batch

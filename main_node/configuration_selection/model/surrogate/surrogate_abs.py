@@ -41,10 +41,39 @@ class Surrogate(ABC):
                     self.value_transformers.append(value_transformer)
 
         self.multi_objective = False
+        self._measured_results = pd.DataFrame(columns=[criterion.name for criterion in self._label_criteria()])
+
+    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+        """
+        Builds the surrogate on measured configurations and, if it is built, keeps their results after its value
+        transformers (`measured_results`).
+        :param features: the measured configurations, one per row.
+        :param labels: their measured results, a column per objective.
+        :return: whether the surrogate is built.
+        """
+        is_built = self._create(features, labels)
+        if is_built:
+            # the base's chain of value transformers: a DataFrame, whatever a surrogate makes of the labels for its fit
+            self._measured_results = Surrogate._transform_values(self, labels).reset_index(drop=True)
+        return is_built
 
     @abstractmethod
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+        """
+        Builds the surrogate on measured configurations.
+        :param features: the measured configurations, one per row.
+        :param labels: their measured results, a column per objective.
+        :return: whether the surrogate is built.
+        """
         pass
+
+    def measured_results(self) -> pd.DataFrame:
+        """
+        :return: the measured results of the configurations the surrogate was last built on, after its value
+        transformers, a column per criterion it was built on (the objectives, or what its value transformers make of
+        them); no rows before it is built.
+        """
+        return self._measured_results
 
     def predict(self, configuration: pd.Series, transform: bool = True) -> pd.DataFrame:
         """

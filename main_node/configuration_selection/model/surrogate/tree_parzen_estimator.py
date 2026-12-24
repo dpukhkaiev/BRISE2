@@ -91,7 +91,7 @@ class TreeParzenEstimator(Surrogate):
         # the densities of the good and the bad group have no direction: an acquisition function must turn them into a score
         return None
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         is_built = False
 
         # Skip with predefined probability

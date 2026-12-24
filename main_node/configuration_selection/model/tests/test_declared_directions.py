@@ -22,7 +22,7 @@ TPE_EI = {"ValueTransformers": {"AcquisitionFunction": {"TPE_EI": {"Type": "tpe_
 class ObjectiveSurrogate(Surrogate):
     """Predicts Y1 = x and Y2 = 1 - x, scalarized by its value transformers if it has any."""
 
-    def create(self, features, labels) -> bool:
+    def _create(self, features, labels) -> bool:
         return True
 
     def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
@@ -37,7 +37,7 @@ class ObjectiveSurrogate(Surrogate):
 class DensitySurrogate(Surrogate):
     """Predicts the densities of a Tree Parzen Estimator, whose ratio of good to bad is x + 0.01."""
 
-    def create(self, features, labels) -> bool:
+    def _create(self, features, labels) -> bool:
         return True
 
     def output_criteria(self):

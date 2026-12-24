@@ -20,7 +20,7 @@ class MultiArmedBandit(Surrogate):
         # an upper confidence bound, "optimism in the face of uncertainty": higher is better, whatever the labels' direction
         return tuple(Criterion.derived("ucb", [label], minimization=False) for label in self._label_criteria())
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         transformed_features = self._transform_configuration(features)
         transformed_labels = self._transform_values_to_maximize(labels)  # the rewards: a higher label is better
 

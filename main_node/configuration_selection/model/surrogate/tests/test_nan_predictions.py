@@ -26,7 +26,7 @@ class FixedPrediction(Surrogate):
         super().__init__({}, (X,), _objectives(*prediction.columns))
         self.prediction = prediction
 
-    def create(self, features, labels) -> bool:
+    def _create(self, features, labels) -> bool:
         return True
 
     def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
