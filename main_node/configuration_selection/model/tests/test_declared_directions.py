@@ -83,6 +83,11 @@ def _moea(description: dict, objectives: Objectives) -> MOEA:
     return MOEA(instance | description, (X,), objectives)
 
 
+OPTIMIZERS = [pytest.param(_random_search, id="random_search"), pytest.param(_moea, id="moea")]
+# a minimized and a maximized objective
+MINIMIZATIONS = [True, False]
+
+
 def _from_case(get_experiment, test_case: int, key: str, surrogate_key: str = "Surrogate"):
     """The surrogate of a model of a test case, and the description, the search space and the objectives around it."""
     description, search_space = get_experiment(test_case)
@@ -179,7 +184,7 @@ class TestResolvedCriteria:
 
         assert _directions(resolved) == [("weighted_sum(Y1,Y2)", True)]
 
-    @pytest.mark.parametrize("minimization", [True, False])
+    @pytest.mark.parametrize("minimization", MINIMIZATIONS)
     def test_an_acquisition_function_ranks_its_ratio_maximized_under_its_own_name(self, minimization):
         objectives = _objectives(minimization)
 
@@ -244,7 +249,7 @@ class TestRankingByDeclaredDirection:
         assert (result.iloc[0]["x"] > 0.95) == prefers_large_x
         assert (result.iloc[0]["x"] < 0.05) != prefers_large_x
 
-    @pytest.mark.parametrize("minimization", [True, False])
+    @pytest.mark.parametrize("minimization", MINIMIZATIONS)
     def test_moea_searches_the_ratio_of_good_to_bad_towards_its_maximum_whatever_the_direction_of_the_objective(
             self, minimization):
         objectives = _objectives(minimization)
@@ -254,7 +259,7 @@ class TestRankingByDeclaredDirection:
         assert result["ratio(Y1)"].is_monotonic_decreasing
         assert result.iloc[0]["x"] > 0.95
 
-    @pytest.mark.parametrize("optimizer", [_random_search, _moea], ids=["random_search", "moea"])
+    @pytest.mark.parametrize("optimizer", OPTIMIZERS)
     def test_candidates_are_reported_under_the_name_of_the_weighted_sum_they_are_ranked_by(self, optimizer):
         objectives = _objectives(True, False)
 
@@ -263,6 +268,16 @@ class TestRankingByDeclaredDirection:
 
         assert set(of_surrogate.columns) == {"x", "weighted_sum(Y1,Y2)"}
         assert set(of_optimizer.columns) == {"x", "weighted_sum(Y1,Y2)"}
+
+    @pytest.mark.parametrize("optimizer", OPTIMIZERS)
+    def test_the_scalarizer_of_an_optimizer_is_given_the_criteria_the_surrogate_declares(self, optimizer):
+        objectives = _objectives(True, False)
+        # a surrogate that does not predict the objectives: it declares random(Y1) and random(Y2)
+        surrogate = ModelMock({"Instance": {"ModelMock": {"MultiObjective": True}}}, (X,), objectives)
+
+        result = optimizer(WEIGHTED_SUM, objectives).optimize(surrogate)
+
+        assert set(result.columns) == {"x", "weighted_sum(random(Y1),random(Y2))"}
 
 
 class TestSurrogatesUnderAScalarizer:

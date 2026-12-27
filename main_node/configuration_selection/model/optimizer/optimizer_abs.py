@@ -6,7 +6,6 @@ from abc import ABC, abstractmethod
 
 from configuration_selection.model.value_transformer.value_transformer_orchestrator import ValueTransformerOrchestrator
 from configuration_selection.model.value_transformer.acquisition_function_abs import AcquisitionFunction
-from configuration_selection.model.value_transformer.value_scalarizator_abs import ValueScalarizator
 from configuration_selection.model.configuration_transformer.configuration_transformer_abs import ConfigurationTransformer
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
 from configuration_selection.model import configuration_transformation
@@ -100,13 +99,10 @@ class Optimizer(ABC):
         """
         :param predicted: what the surrogate predicts, one row per configuration.
         :param surrogate: the surrogate that predicted it.
-        :return: the prediction after the value transformers of the optimizer. A scalarizer gets the columns of the
-        criteria the surrogate declares (of a probabilistic surrogate the means, not their standard deviations), an
-        acquisition function every column.
+        :return: the prediction after the value transformers of the optimizer
         """
-        transformed = predicted
+        transformed, criteria = predicted, surrogate.output_criteria()
         for vt in self.value_transformers:
-            if isinstance(vt, ValueScalarizator):
-                transformed = transformed[[criterion.name for criterion in surrogate.output_criteria()]]
-            transformed = vt.transform(transformed)
+            transformed = vt.transform(transformed, criteria)
+            criteria = vt.transform_criteria(criteria)
         return transformed

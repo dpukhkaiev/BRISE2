@@ -29,7 +29,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import pandas as pd
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, Optional, Tuple
 
 from configuration_selection.model.value_transformer.acquisition_function_abs import AcquisitionFunction
 from core_entities.objectives import Criterion, Objectives
@@ -39,7 +39,7 @@ class TpeEi(AcquisitionFunction):
     def __init__(self, value_transformer_description: Dict, objectives: Objectives):
         super().__init__(value_transformer_description, objectives)
 
-    def transform_criteria(self, criteria: Optional[Sequence[Criterion]]) -> Tuple[Criterion, ...]:
+    def transform_criteria(self, criteria: Optional[Tuple[Criterion, ...]]) -> Tuple[Criterion, ...]:
         return (Criterion.derived("ratio", self.objectives, minimization=False),)
 
     def prepare(self, criteria: Optional[Tuple[Criterion, ...]], measured_results: pd.DataFrame) -> None:
@@ -48,7 +48,8 @@ class TpeEi(AcquisitionFunction):
         """
         pass
 
-    def _transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
+    def _transform(self, objective_function_values: pd.DataFrame,
+                   criteria: Optional[Tuple[Criterion, ...]]) -> pd.DataFrame:
         names = objective_function_values.columns.tolist()
         good = None
         bad = None

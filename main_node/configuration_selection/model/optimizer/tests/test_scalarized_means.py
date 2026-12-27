@@ -43,6 +43,6 @@ def test_a_scalarizer_on_the_optimizer_ranks_the_candidates_by_the_weighted_sum_
     weighted_sum = optimizer.resolve_criteria(surrogate)[0].name
     means = surrogate.predict_batch(result[[hp.name for hp in REGION]])[
         [criterion.name for criterion in surrogate.output_criteria()]]
-    expected = optimizer.value_transformers[0].transform(means)[weighted_sum]
+    expected = optimizer.value_transformers[0].transform(means, surrogate.output_criteria())[weighted_sum]
     np.testing.assert_allclose(result[weighted_sum].to_numpy(), expected.to_numpy(), rtol=FLOAT_TOLERANCE)
     assert result[weighted_sum].is_monotonic_increasing  # a weighted sum is minimized: the best candidate first

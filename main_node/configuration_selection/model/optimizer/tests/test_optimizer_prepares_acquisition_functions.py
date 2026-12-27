@@ -50,7 +50,8 @@ def _assert_scored_by_a_function_prepared_for(surrogate: Surrogate, optimizer: O
     score = optimizer.resolve_criteria(surrogate)[0].name
     function = ExpectedHypervolumeImprovement(EXPECTED_HYPERVOLUME_IMPROVEMENT, OBJECTIVES)
     function.prepare(surrogate.output_criteria(), surrogate.measured_results())
-    expected = function.transform(surrogate.predict_batch(result[[hp.name for hp in REGION]]))[score].to_numpy()
+    predicted = surrogate.predict_batch(result[[hp.name for hp in REGION]])
+    expected = function.transform(predicted, surrogate.output_criteria())[score].to_numpy()
     tolerance = FLOAT_TOLERANCE * expected.max()  # on the scale of the scores
     np.testing.assert_allclose(result[score].to_numpy(), expected, rtol=0, atol=tolerance)
 

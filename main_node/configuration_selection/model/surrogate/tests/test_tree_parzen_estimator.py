@@ -110,7 +110,8 @@ def test_the_categories_that_a_group_has_not_measured_score_below_the_one_it_has
 def test_the_acquisition_function_scores_every_candidate_when_the_good_group_has_not_measured_a_category():
     acquisition_function = TpeEi({"TPE_EI": {"Type": "tpe_ei"}}, OBJECTIVES)
 
-    scores = acquisition_function.transform(_estimator(NOMINAL_KINDS["the good group holds one of three"]).predict_batch(_candidates()))
+    densities = _estimator(NOMINAL_KINDS["the good group holds one of three"]).predict_batch(_candidates())
+    scores = acquisition_function.transform(densities, None)  # a TPE declares no criteria
 
     assert np.isfinite(scores.to_numpy()).all()
 

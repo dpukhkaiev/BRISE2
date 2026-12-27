@@ -65,7 +65,7 @@ def _prediction(means, sds) -> pd.DataFrame:
 
 def _scores(function: ExpectedHypervolumeImprovement, criteria: Tuple[Criterion, ...],
             prediction: pd.DataFrame) -> np.ndarray:
-    return function.transform(prediction)[function.transform_criteria(criteria)[0].name].to_numpy()
+    return function.transform(prediction, criteria)[function.transform_criteria(criteria)[0].name].to_numpy()
 
 
 def _scores_of_minimized(results: np.ndarray, means: np.ndarray, sds: np.ndarray) -> np.ndarray:
@@ -146,7 +146,7 @@ def test_a_scalarizing_surrogate_is_scored_by_the_mean_and_standard_deviation_of
     function = _prepared(objectives, surrogate.output_criteria(), surrogate.measured_results())
     predicted = surrogate.predict_batch(pd.DataFrame({hp.name: rng.uniform(0, 1, 50) for hp in REGION}))
 
-    transformed = function.transform(predicted)
+    transformed = function.transform(predicted, surrogate.output_criteria())
 
     criteria = function.transform_criteria(surrogate.output_criteria())
     assert [(criterion.name, criterion.minimization) for criterion in criteria] == [
@@ -168,7 +168,7 @@ def test_a_prediction_without_a_standard_deviation_fails_naming_the_function():
     function = _prepared(objectives, tuple(objectives), FRONT)
 
     with pytest.raises(ValueError, match="ExpectedHypervolumeImprovement"):
-        function.transform(pd.DataFrame({"Y1": [BEYOND[0]], "Y2": [BEYOND[1]]}))  # means only
+        function.transform(pd.DataFrame({"Y1": [BEYOND[0]], "Y2": [BEYOND[1]]}), tuple(objectives))  # means only
 
 
 def test_a_surrogate_that_declares_no_criteria_fails_naming_the_function():

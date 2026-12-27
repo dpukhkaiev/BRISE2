@@ -34,7 +34,7 @@ class QualityValidator(Validator):
             score = r2_score(labels.values, predicted.values)
         else:
             vt: ValueScalarizator = list(filter(lambda vt: issubclass(type(vt), ValueScalarizator), surrogate.value_transformers))[0]
-            score = r2_score(vt.transform(labels), predicted.values)
+            score = r2_score(vt.transform(labels, tuple(self.objectives)), predicted.values)
 
         if isnan(score):
             return False, float(-np.inf)

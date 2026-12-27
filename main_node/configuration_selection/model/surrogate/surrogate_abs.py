@@ -164,13 +164,12 @@ class Surrogate(ABC):
         return self._transform_values(labels) * orientation
 
     def _transform_values(self, labels: pd.DataFrame) -> pd.DataFrame:
-        transformed_labels = pd.DataFrame()
-        if len(self.value_transformers) > 0:
-            for vt in self.value_transformers:
-                if transformed_labels.empty:
-                    transformed_labels = vt.transform(labels)
-                else:
-                    transformed_labels = vt.transform(transformed_labels)
-        else:
-            transformed_labels = labels
-        return transformed_labels
+        """
+        :param labels: the values of the objectives, a column each.
+        :return: the labels after the value transformers of the surrogate
+        """
+        transformed, criteria = labels, tuple(self.objectives)
+        for vt in self.value_transformers:
+            transformed = vt.transform(transformed, criteria)
+            criteria = vt.transform_criteria(criteria)
+        return transformed

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, Optional, Tuple
 
 from configuration_selection.model import hypervolume
 from configuration_selection.model.hypervolume import ExactBoxDecomposition, reference_point
@@ -22,10 +22,9 @@ class ExpectedHypervolumeImprovement(AcquisitionFunction):
 
     def __init__(self, value_transformer_description: Dict, objectives: Objectives):
         super().__init__(value_transformer_description, objectives)
-        self._criteria: Tuple[Criterion, ...] = ()
         self._decomposition: Optional[ExactBoxDecomposition] = None
 
-    def transform_criteria(self, criteria: Optional[Sequence[Criterion]]) -> Tuple[Criterion, ...]:
+    def transform_criteria(self, criteria: Optional[Tuple[Criterion, ...]]) -> Tuple[Criterion, ...]:
         # named after the incoming criteria, or after the objectives if None comes in; the criteria are checked when
         # values are transformed
         inputs = self.objectives if criteria is None else criteria
@@ -44,22 +43,22 @@ class ExpectedHypervolumeImprovement(AcquisitionFunction):
             raise ValueError(f"{type(self).__name__} scores the normal distribution predicted for each criterion, and "
                              f"the surrogate declares no criteria: a probabilistic surrogate declares the objectives it "
                              f"predicts.")
-        self._criteria = tuple(criteria)
-        results = values_to_minimize(measured_results, self._criteria)
+        results = values_to_minimize(measured_results, criteria)
         reference = reference_point(results) if results.shape[1] > 1 else None
         self._decomposition = ExactBoxDecomposition(results, reference)
 
-    def _transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
-        deviations = [Criterion.derived("std", [criterion], minimization=True).name for criterion in self._criteria]
+    def _transform(self, objective_function_values: pd.DataFrame,
+                   criteria: Optional[Tuple[Criterion, ...]]) -> pd.DataFrame:
+        deviations = [Criterion.derived("std", [criterion], minimization=True).name for criterion in criteria]
         missing = [name for name in deviations if name not in objective_function_values.columns]
         if missing:
             raise ValueError(f"{type(self).__name__} scores the normal distribution predicted for each criterion, and "
                              f"the prediction has no standard deviation {missing}: a probabilistic surrogate predicts "
                              f"one with each mean.")
-        means = values_to_minimize(objective_function_values, self._criteria)
+        means = values_to_minimize(objective_function_values, criteria)
         sds = objective_function_values[deviations].to_numpy(dtype=float)
         scores = self._expected_improvement(means, sds)
-        column = self.transform_criteria(self._criteria)[0].name
+        column = self.transform_criteria(criteria)[0].name
         return pd.DataFrame({column: scores}, index=objective_function_values.index)
 
     def _expected_improvement(self, means: np.ndarray, sds: np.ndarray) -> np.ndarray:

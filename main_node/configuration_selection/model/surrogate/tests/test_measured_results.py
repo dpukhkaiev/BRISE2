@@ -46,7 +46,8 @@ def test_a_scalarizing_surrogate_keeps_the_scalarized_results_it_was_built_on():
     assert surrogate.create(configurations, labels)
 
     # the weighted sum as the surrogate's own value transformer computes it, named weighted_sum(Y1,Y2)
-    _assert_results(surrogate.measured_results(), surrogate.value_transformers[0].transform(labels))
+    _assert_results(surrogate.measured_results(),
+                    surrogate.value_transformers[0].transform(labels, tuple(surrogate.objectives)))
 
 
 def test_a_surrogate_keeps_the_results_of_its_last_build():
