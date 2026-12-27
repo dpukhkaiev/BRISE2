@@ -7,7 +7,7 @@ from core_entities.search_space import CategoricalHyperparameter, IntegerHyperpa
 
 from configuration_selection.model.optimizer.optimizer_abs import Optimizer
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
-from core_entities.objectives import Objectives
+from core_entities.objectives import Objectives, values_to_minimize
 
 # these algorithms may leave the bounds of the problem unless explicitly forced to respect them
 FORCE_BOUNDS_ALGORITHMS = frozenset({"cmaes", "xnes"})
@@ -134,8 +134,7 @@ class MOEA(Optimizer):
             result = self._surrogate.predict_batch(configurations)
 
             transformed_result = self._optimizer._transform_values(result, self._surrogate)
-            ranked = transformed_result[[criterion.name for criterion in self.criteria]]
-            return (ranked.values * self.signs).flatten()
+            return values_to_minimize(transformed_result, self.criteria).flatten()
 
         def get_nobj(self):
             return len(self.criteria)

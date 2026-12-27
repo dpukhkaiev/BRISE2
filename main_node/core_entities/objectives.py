@@ -3,6 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Iterable, Iterator, List, Mapping, Tuple
 
+import numpy as np
+import pandas as pd
+
 
 @dataclass(frozen=True)
 class Criterion:
@@ -27,6 +30,16 @@ class Criterion:
         :return: a criterion named in function notation, e.g. "weighted_sum(Y1,Y2)" or "ucb(weighted_sum(Y1,Y2))".
         """
         return Criterion(f"{function}({','.join(criterion.name for criterion in inputs)})", minimization)
+
+
+def values_to_minimize(values: pd.DataFrame, criteria: Tuple[Criterion, ...]) -> np.ndarray:
+    """
+    :param values: a column per criterion, one row each.
+    :param criteria: the criteria whose columns are taken, with their directions.
+    :return: the values of the criteria, a column each in their order, each times its sign: every criterion minimized.
+    """
+    signs = np.array([criterion.sign for criterion in criteria])
+    return values[[criterion.name for criterion in criteria]].to_numpy(dtype=float) * signs
 
 
 @dataclass(frozen=True)

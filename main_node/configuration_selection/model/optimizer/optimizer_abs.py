@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import pygmo as pg
-from typing import Dict, Sequence, Tuple, Mapping
+from typing import Dict, Tuple, Mapping
 from abc import ABC, abstractmethod
 
 from configuration_selection.model.value_transformer.value_transformer_orchestrator import ValueTransformerOrchestrator
@@ -11,7 +11,7 @@ from configuration_selection.model.configuration_transformer.configuration_trans
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
 from configuration_selection.model import configuration_transformation
 from core_entities.search_space import Hyperparameter
-from core_entities.objectives import Criterion, Objectives
+from core_entities.objectives import Criterion, Objectives, values_to_minimize
 
 
 class Optimizer(ABC):
@@ -39,13 +39,14 @@ class Optimizer(ABC):
 
     def optimize(self, surrogate: Surrogate) -> pd.DataFrame:
         """
-        Passes the measured results of the surrogate to the acquisition functions of the optimizer, then searches.
+        Prepares the acquisition functions of the optimizer for the surrogate (the criteria it declares and its
+        measured results), then searches.
         :param surrogate: surrogate used for evaluation.
         :return: a list of evaluated configurations, sorted by their quality, the best first.
         """
         for value_transformer in self.value_transformers:
             if isinstance(value_transformer, AcquisitionFunction):
-                value_transformer.receive_measured_results(surrogate.measured_results())
+                value_transformer.prepare(surrogate.output_criteria(), surrogate.measured_results())
         return self._optimize(surrogate)
 
     @abstractmethod
@@ -73,7 +74,7 @@ class Optimizer(ABC):
                              f"an acquisition function has to turn them into a score.")
         return tuple(criteria)
 
-    def _rank_candidates(self, candidates: pd.DataFrame, criteria: Sequence[Criterion]) -> pd.DataFrame:
+    def _rank_candidates(self, candidates: pd.DataFrame, criteria: Tuple[Criterion, ...]) -> pd.DataFrame:
         """
         Sorts candidates by their predicted quality, the best first, each column in its own direction.
         :param candidates: parameter values of candidates, followed by their predictions.
@@ -82,12 +83,11 @@ class Optimizer(ABC):
         """
         if candidates.empty:
             return candidates
-        label_columns = [criterion.name for criterion in criteria]
-        values_to_minimize = candidates[label_columns].to_numpy(dtype=float) * np.array([c.sign for c in criteria])
-        if len(label_columns) == 1:
-            order = np.argsort(values_to_minimize[:, 0], kind="stable")
+        minimized = values_to_minimize(candidates, criteria)
+        if len(criteria) == 1:
+            order = np.argsort(minimized[:, 0], kind="stable")
         else:
-            order = pg.sort_population_mo(values_to_minimize.tolist())
+            order = pg.sort_population_mo(minimized.tolist())
         return candidates.iloc[order].reset_index(drop=True)
 
     def _transform_configuration(self, features: pd.DataFrame) -> pd.DataFrame:

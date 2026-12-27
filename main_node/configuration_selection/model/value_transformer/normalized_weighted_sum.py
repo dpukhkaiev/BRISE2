@@ -11,7 +11,8 @@ class NormalizedWeightedSum(ValueScalarizator):
         self.weights = value_transformer_description[self.feature_name]["Weights"]
 
     def transform_criteria(self, criteria: Optional[Sequence[Criterion]]) -> Tuple[Criterion, ...]:
-        # the inputs are named when known; a declaration never checks them
+        # named after the incoming criteria, or after the objectives if None comes in; the criteria are checked when
+        # values are transformed
         inputs = self.objectives if criteria is None else criteria
         return (Criterion.derived("normalized_weighted_sum", inputs, minimization=True),)
 

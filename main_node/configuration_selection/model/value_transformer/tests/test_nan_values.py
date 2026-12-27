@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from configuration_selection.model.value_transformer.expected_hypervolume_improvement import (
+    ExpectedHypervolumeImprovement)
 from configuration_selection.model.value_transformer.normalized_weighted_sum import NormalizedWeightedSum
 from configuration_selection.model.value_transformer.tpe_ei import TpeEi
 from configuration_selection.model.value_transformer.weighted_sum import WeightedSum
@@ -29,6 +31,14 @@ def _tpe_ei() -> TpeEi:
     return TpeEi({"TPE_EI": {"Type": "tpe_ei"}}, _objectives("Y1"))
 
 
+def _expected_hypervolume_improvement() -> ExpectedHypervolumeImprovement:
+    objectives = _objectives("Y1", "Y2")
+    function = ExpectedHypervolumeImprovement(
+        {"ExpectedHypervolumeImprovement": {"Type": "expected_hypervolume_improvement"}}, objectives)
+    function.prepare(tuple(objectives), pd.DataFrame({"Y1": [0.0, 1.0], "Y2": [1.0, 0.0]}))
+    return function
+
+
 # every value transformer, with an input whose output is NaN: a scalarization gets plus and minus infinity, which sum to
 # NaN; an acquisition function gets a NaN that no surrogate gives, since the test is for the check, not for the surrogate
 NAN_CASES = [
@@ -37,6 +47,9 @@ NAN_CASES = [
                  id="normalized weighted sum"),
     pytest.param(_tpe_ei, pd.DataFrame({"Y1_probability_good": [np.nan], "Y1_probability_bad": [0.5]}), "TpeEi",
                  id="tpe ei"),
+    pytest.param(_expected_hypervolume_improvement,
+                 pd.DataFrame({"Y1": [np.nan], "Y2": [0.5], "std(Y1)": [0.1], "std(Y2)": [0.1]}),
+                 "ExpectedHypervolumeImprovement", id="expected hypervolume improvement"),
 ]
 SCALARIZATIONS = [pytest.param(_weighted_sum, id="weighted sum"),
                   pytest.param(_normalized_weighted_sum, id="normalized weighted sum")]

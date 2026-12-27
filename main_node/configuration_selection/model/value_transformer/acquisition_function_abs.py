@@ -1,25 +1,25 @@
 import pandas as pd
-from abc import ABC
-from typing import Dict
+from abc import ABC, abstractmethod
+from typing import Optional, Tuple
 
 from configuration_selection.model.value_transformer.value_transformer_abs import ValueTransformer
-from core_entities.objectives import Objectives
+from core_entities.objectives import Criterion
 
 
 class AcquisitionFunction(ValueTransformer, ABC):
     """
-    A value transformer that scores candidates for the optimizer to rank. It keeps the measured results it receives in
-    `measured_results`, which its `_transform` can compare candidates with; no rows before it receives any.
+    A value transformer that scores candidates for the optimizer to rank. The optimizer prepares it for the surrogate it
+    ranks for (`prepare`) before each optimization.
     """
 
-    def __init__(self, value_transformer_description: Dict, objectives: Objectives):
-        super().__init__(value_transformer_description, objectives)
-        self.measured_results = pd.DataFrame()
-
-    def receive_measured_results(self, measured_results: pd.DataFrame) -> None:
+    @abstractmethod
+    def prepare(self, criteria: Optional[Tuple[Criterion, ...]], measured_results: pd.DataFrame) -> None:
         """
-        Takes the measured results of the surrogate the optimizer ranks for, before it ranks.
+        Prepares the function to score candidates for the surrogate, from the criteria it declares and its measured
+        results.
+        :param criteria: the criteria the surrogate declares, with their directions; None if its columns have no
+        rankable direction.
         :param measured_results: the results of the configurations the surrogate was built on, after its value
         transformers, a column per criterion.
         """
-        self.measured_results = measured_results
+        pass
