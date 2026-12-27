@@ -355,7 +355,7 @@ def _model(n_restarts_optimizer: int) -> dict:
                           "Instance": {"GaussianProcessRegressor": {
                               "MultiObjective": "True",
                               "Parameters": {"n_restarts_optimizer": n_restarts_optimizer},
-                              "Type": "sklearn_model_wrapper",
+                              "Type": "sklearn_gaussian_process",
                               "Class": "sklearn.gaussian_process.GaussianProcessRegressor"}}},
             "Objectives_surrogate": deepcopy(OBJECTIVE),
             "Optimizer": {"ConfigurationTransformers": deepcopy(float_scaler),

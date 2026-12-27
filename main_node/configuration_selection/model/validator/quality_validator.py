@@ -28,12 +28,13 @@ class QualityValidator(Validator):
     def validate(self, surrogate: Surrogate, features: pd.DataFrame, labels: pd.DataFrame) -> Tuple[bool, float]:
         if len(features) <= 2:  # not enough configurations for validation
             return False, float(-np.inf)
-        predicted = surrogate.predict_batch(features)
+        # the declared criteria: of a probabilistic surrogate the means, not their standard deviations
+        predicted = surrogate.predict_batch(features)[[criterion.name for criterion in surrogate.output_criteria()]]
         if not surrogate.scalarized:
             score = r2_score(labels.values, predicted.values)
         else:
             vt: ValueScalarizator = list(filter(lambda vt: issubclass(type(vt), ValueScalarizator), surrogate.value_transformers))[0]
-            score = r2_score(vt.transform(labels), predicted.values)
+            score = r2_score(vt.transform(labels, tuple(self.objectives)), predicted.values)
 
         if isnan(score):
             return False, float(-np.inf)

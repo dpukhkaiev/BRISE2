@@ -7,7 +7,7 @@ from core_entities.search_space import CategoricalHyperparameter, IntegerHyperpa
 
 from configuration_selection.model.optimizer.optimizer_abs import Optimizer
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
-from core_entities.objectives import Objectives
+from core_entities.objectives import Objectives, values_to_minimize
 
 # these algorithms may leave the bounds of the problem unless explicitly forced to respect them
 FORCE_BOUNDS_ALGORITHMS = frozenset({"cmaes", "xnes"})
@@ -77,7 +77,7 @@ class MOEA(Optimizer):
 
         self.bounds, self.params, self.masked_params = bounds, params, masked_params
 
-    def optimize(self, surrogate: Surrogate) -> pd.DataFrame:
+    def _optimize(self, surrogate: Surrogate) -> pd.DataFrame:
         self._build_bounds_params_masked()
         problem = self._PygmoProblem(optimizer=self, surrogate=surrogate)
         population = pg.population(problem, self.pop_size, b=pg.default_bfe())  # the initial population in one batch
@@ -133,8 +133,8 @@ class MOEA(Optimizer):
 
             result = self._surrogate.predict_batch(configurations)
 
-            transformed_result = self._optimizer._transform_values(result)
-            return (transformed_result.values * self.signs).flatten()
+            transformed_result = self._optimizer._transform_values(result, self._surrogate)
+            return values_to_minimize(transformed_result, self.criteria).flatten()
 
         def get_nobj(self):
             return len(self.criteria)

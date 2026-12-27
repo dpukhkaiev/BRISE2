@@ -41,13 +41,69 @@ class Surrogate(ABC):
                     self.value_transformers.append(value_transformer)
 
         self.multi_objective = False
+        self._measured_results = pd.DataFrame(columns=[criterion.name for criterion in self._label_criteria()])
+
+    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+        """
+        Builds the surrogate on measured configurations and, if it is built, keeps their results after its value
+        transformers (`measured_results`).
+        :param features: the measured configurations, one per row.
+        :param labels: their measured results, a column per objective.
+        :return: whether the surrogate is built.
+        """
+        is_built = self._create(features, labels)
+        if is_built:
+            # the base's chain of value transformers: a DataFrame, whatever a surrogate makes of the labels for its fit
+            self._measured_results = Surrogate._transform_values(self, labels).reset_index(drop=True)
+        return is_built
 
     @abstractmethod
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+        """
+        Builds the surrogate on measured configurations.
+        :param features: the measured configurations, one per row.
+        :param labels: their measured results, a column per objective.
+        :return: whether the surrogate is built.
+        """
         pass
 
-    @abstractmethod
+    def measured_results(self) -> pd.DataFrame:
+        """
+        :return: the measured results of the configurations the surrogate was last built on, after its value
+        transformers, a column per criterion it was built on (the objectives, or what its value transformers make of
+        them); no rows before it is built.
+        """
+        return self._measured_results
+
     def predict(self, configuration: pd.Series, transform: bool = True) -> pd.DataFrame:
+        """
+        Predict exactly one configuration to be used by the optimizer and validator
+        :param configuration: configuration to be predicted
+        :param transform: whether to apply the transformation or not, e.g., if transformation is already done by the optimizer
+        :return: predicted value(-s) as a Dataframe
+        :raises ValueError: if a predicted value is NaN.
+        """
+        predicted = self._predict(configuration, transform)
+        self._reject_nan(predicted)
+        return predicted
+
+    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+        """
+        Predict several configurations at once, instead of one at a time via predict(). Intended for optimizers
+        that evaluate many candidates per optimize() call (e.g. random search), where batching the predictions
+        can be significantly cheaper than calling predict() once per candidate.
+        :param configurations: configurations to be predicted, one per row
+        :param transform: whether to apply the transformation or not, e.g., if transformation is already done by the optimizer
+        :return: predicted value(-s) as a Dataframe, one row per input configuration, in the same row order,
+        with a default RangeIndex (0..n-1)
+        :raises ValueError: if a predicted value is NaN.
+        """
+        predicted = self._predict_batch(configurations, transform)
+        self._reject_nan(predicted)
+        return predicted
+
+    @abstractmethod
+    def _predict(self, configuration: pd.Series, transform: bool = True) -> pd.DataFrame:
         """
         Predict exactly one configuration to be used by the optimizer and validator
         :param configuration: configuration to be predicted
@@ -57,7 +113,7 @@ class Surrogate(ABC):
         pass
 
     @abstractmethod
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         """
         Predict several configurations at once, instead of one at a time via predict(). Intended for optimizers
         that evaluate many candidates per optimize() call (e.g. random search), where batching the predictions
@@ -68,6 +124,17 @@ class Surrogate(ABC):
         with a default RangeIndex (0..n-1)
         """
         pass
+
+    def _reject_nan(self, predicted: pd.DataFrame) -> None:
+        """
+        A NaN has no rank: an optimizer that gets one carries on without an error. Plus and minus infinity are values.
+        :raises ValueError: if a predicted value is NaN.
+        """
+        has_nan = predicted.isna()
+        if has_nan.to_numpy().any():
+            columns = predicted.columns[has_nan.any()].tolist()
+            raise ValueError(f"{type(self).__name__} predicted NaN in the columns {columns}, "
+                             f"in {int(has_nan.any(axis=1).sum())} of {len(predicted)} predicted rows.")
 
     def _label_criteria(self) -> Tuple[Criterion, ...]:
         """
@@ -97,13 +164,12 @@ class Surrogate(ABC):
         return self._transform_values(labels) * orientation
 
     def _transform_values(self, labels: pd.DataFrame) -> pd.DataFrame:
-        transformed_labels = pd.DataFrame()
-        if len(self.value_transformers) > 0:
-            for vt in self.value_transformers:
-                if transformed_labels.empty:
-                    transformed_labels = vt.transform(labels)
-                else:
-                    transformed_labels = vt.transform(transformed_labels)
-        else:
-            transformed_labels = labels
-        return transformed_labels
+        """
+        :param labels: the values of the objectives, a column each.
+        :return: the labels after the value transformers of the surrogate
+        """
+        transformed, criteria = labels, tuple(self.objectives)
+        for vt in self.value_transformers:
+            transformed = vt.transform(transformed, criteria)
+            criteria = vt.transform_criteria(criteria)
+        return transformed

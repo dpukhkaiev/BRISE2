@@ -15,13 +15,13 @@ class FunctionSurrogate(Surrogate):
     Predicts Y1 = x and, for two objectives, Y2 = 1 - x (a trade-off) for a configuration given by its value of x.
     """
 
-    def create(self, features, labels) -> bool:
+    def _create(self, features, labels) -> bool:
         return True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
-        return self.predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+        return self._predict_batch(pd.DataFrame({"x": [cfg["x"]]}))
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         x = configurations["x"].reset_index(drop=True)
         predicted = pd.DataFrame({"Y1": x})
         if "Y2" in self.objectives.names:

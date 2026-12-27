@@ -24,14 +24,14 @@ class CompositeSurrogate(Surrogate):
             return None
         return tuple(criterion for declaration in declarations for criterion in declaration)
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
         is_built = []
         for s in self.surrogates:
             i_b = s.create(features, labels[s.objectives.names])
             is_built.append(i_b)
         return all(is_built) is True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         result = pd.DataFrame()
 
         for s in self.surrogates:
@@ -42,7 +42,7 @@ class CompositeSurrogate(Surrogate):
                 result = result.join(temp)
         return result
 
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         result = pd.DataFrame()
 
         for s in self.surrogates:

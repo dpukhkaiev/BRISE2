@@ -19,12 +19,17 @@ class SklearnWrapper(Surrogate):
         module = importlib.import_module(module_name)
         surrogate_class = getattr(module, class_name)
 
-        if 'Parameters' in surrogate_description['Instance'][self.feature_name].keys():
-            self.surrogate_instance = surrogate_class(**surrogate_description['Instance'][self.feature_name]['Parameters'])
-        else:
-            self.surrogate_instance = surrogate_class()
+        parameters = surrogate_description['Instance'][self.feature_name].get('Parameters', {})
+        self.surrogate_instance = surrogate_class(**self._model_arguments(parameters))
 
-    def create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
+    def _model_arguments(self, parameters: Dict) -> Dict:
+        """
+        :param parameters: the product's parameters of the model.
+        :return: the keyword arguments the model is constructed with.
+        """
+        return dict(parameters)
+
+    def _create(self, features: pd.DataFrame, labels: pd.DataFrame) -> bool:
 
         transformed_features = self._transform_configuration(features)
         transformed_labels = self._transform_values(labels)
@@ -32,7 +37,7 @@ class SklearnWrapper(Surrogate):
         self.surrogate_instance.fit(transformed_features, transformed_labels)
         return True
 
-    def predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
+    def _predict(self, cfg: pd.Series, transform: bool = True) -> pd.DataFrame:
         # Series to Dataframe
         configuration = pd.DataFrame(columns=cfg.index)
         configuration.loc[0] = cfg.values
@@ -42,11 +47,9 @@ class SklearnWrapper(Surrogate):
         else:
             transformed_configuration = configuration
 
-        predicted = self.surrogate_instance.predict(transformed_configuration)
+        return self._instance_predict(transformed_configuration)
 
-        return pd.DataFrame(predicted, columns=[criterion.name for criterion in self.output_criteria()])
-
-    def predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
+    def _predict_batch(self, configurations: pd.DataFrame, transform: bool = True) -> pd.DataFrame:
         # a single call to the underlying sklearn model's predict() over all rows, instead of one call per row
         configurations = configurations.reset_index(drop=True)
 
@@ -55,8 +58,14 @@ class SklearnWrapper(Surrogate):
         else:
             transformed_configurations = configurations
 
-        predicted = self.surrogate_instance.predict(transformed_configurations)
+        return self._instance_predict(transformed_configurations)
 
+    def _instance_predict(self, configurations: pd.DataFrame) -> pd.DataFrame:
+        """
+        :param configurations: the transformed configurations, one per row.
+        :return: the surrogate instance's prediction, one row per configuration, with a column per declared criterion.
+        """
+        predicted = self.surrogate_instance.predict(configurations)
         return pd.DataFrame(predicted, columns=[criterion.name for criterion in self.output_criteria()])
 
     def _transform_values(self, labels: pd.DataFrame) -> pd.DataFrame:

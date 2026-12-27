@@ -1,15 +1,16 @@
 import numpy as np
 import pandas as pd
 import pygmo as pg
-from typing import Dict, Sequence, Tuple, Mapping
+from typing import Dict, Tuple, Mapping
 from abc import ABC, abstractmethod
 
 from configuration_selection.model.value_transformer.value_transformer_orchestrator import ValueTransformerOrchestrator
+from configuration_selection.model.value_transformer.acquisition_function_abs import AcquisitionFunction
 from configuration_selection.model.configuration_transformer.configuration_transformer_abs import ConfigurationTransformer
 from configuration_selection.model.surrogate.surrogate_abs import Surrogate
 from configuration_selection.model import configuration_transformation
 from core_entities.search_space import Hyperparameter
-from core_entities.objectives import Criterion, Objectives
+from core_entities.objectives import Criterion, Objectives, values_to_minimize
 
 
 class Optimizer(ABC):
@@ -35,8 +36,20 @@ class Optimizer(ABC):
                     value_transformer = self.value_transformer_orchestrator.get_value_transformer(vt, objectives)
                     self.value_transformers.append(value_transformer)
 
-    @abstractmethod
     def optimize(self, surrogate: Surrogate) -> pd.DataFrame:
+        """
+        Prepares the acquisition functions of the optimizer for the surrogate (the criteria it declares and its
+        measured results), then searches.
+        :param surrogate: surrogate used for evaluation.
+        :return: a list of evaluated configurations, sorted by their quality, the best first.
+        """
+        for value_transformer in self.value_transformers:
+            if isinstance(value_transformer, AcquisitionFunction):
+                value_transformer.prepare(surrogate.output_criteria(), surrogate.measured_results())
+        return self._optimize(surrogate)
+
+    @abstractmethod
+    def _optimize(self, surrogate: Surrogate) -> pd.DataFrame:
         """
         :param surrogate: surrogate used for evaluation.
         :return: a list of evaluated configurations, sorted by their quality, the best first.
@@ -60,7 +73,7 @@ class Optimizer(ABC):
                              f"an acquisition function has to turn them into a score.")
         return tuple(criteria)
 
-    def _rank_candidates(self, candidates: pd.DataFrame, criteria: Sequence[Criterion]) -> pd.DataFrame:
+    def _rank_candidates(self, candidates: pd.DataFrame, criteria: Tuple[Criterion, ...]) -> pd.DataFrame:
         """
         Sorts candidates by their predicted quality, the best first, each column in its own direction.
         :param candidates: parameter values of candidates, followed by their predictions.
@@ -69,12 +82,11 @@ class Optimizer(ABC):
         """
         if candidates.empty:
             return candidates
-        label_columns = [criterion.name for criterion in criteria]
-        values_to_minimize = candidates[label_columns].to_numpy(dtype=float) * np.array([c.sign for c in criteria])
-        if len(label_columns) == 1:
-            order = np.argsort(values_to_minimize[:, 0], kind="stable")
+        minimized = values_to_minimize(candidates, criteria)
+        if len(criteria) == 1:
+            order = np.argsort(minimized[:, 0], kind="stable")
         else:
-            order = pg.sort_population_mo(values_to_minimize.tolist())
+            order = pg.sort_population_mo(minimized.tolist())
         return candidates.iloc[order].reset_index(drop=True)
 
     def _transform_configuration(self, features: pd.DataFrame) -> pd.DataFrame:
@@ -83,14 +95,14 @@ class Optimizer(ABC):
     def _inverse_transform_configuration(self, optimized_features: pd.DataFrame) -> pd.DataFrame:
         return configuration_transformation.inverse_transform(optimized_features, self.mapping_config_transformer_parameter)
 
-    def _transform_values(self, labels: pd.DataFrame) -> pd.DataFrame:
-        transformed_labels = pd.DataFrame()
-        if len(self.value_transformers) > 0:
-            for vt in self.value_transformers:
-                if transformed_labels.empty:
-                    transformed_labels = vt.transform(labels)
-                else:
-                    transformed_labels = vt.transform(transformed_labels)
-        else:
-            transformed_labels = labels
-        return transformed_labels
+    def _transform_values(self, predicted: pd.DataFrame, surrogate: Surrogate) -> pd.DataFrame:
+        """
+        :param predicted: what the surrogate predicts, one row per configuration.
+        :param surrogate: the surrogate that predicted it.
+        :return: the prediction after the value transformers of the optimizer
+        """
+        transformed, criteria = predicted, surrogate.output_criteria()
+        for vt in self.value_transformers:
+            transformed = vt.transform(transformed, criteria)
+            criteria = vt.transform_criteria(criteria)
+        return transformed

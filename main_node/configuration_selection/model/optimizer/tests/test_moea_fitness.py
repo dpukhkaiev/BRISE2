@@ -1,5 +1,3 @@
-import copy
-
 import numpy as np
 import pandas as pd
 import pygmo as pg
@@ -15,11 +13,13 @@ from core_entities.search_space import FloatHyperparameter, NominalHyperparamete
 # test case, region, keys of the model, its surrogate and its optimizer, and how many of the objectives are taken (test
 # case 3 has a surrogate and an optimizer per objective, and 'Surrogate_0' and 'Optimizer_0' serve the first one)
 CASES = {
+    # the first two: BayesianRidge, its prediction holds a standard deviation next to the mean
     "flat_one_objective": (13, 0, "Model", "Surrogate", "Optimizer", 1),
     "hierarchical_maximized_objective": (11, 1, "Model_1", "Surrogate", "Optimizer", 1),
     "flat_scalarized_objectives": (1, 0, "Model", "Surrogate", "Optimizer", 2),
     "flat_acquisition_function": (3, 0, "Model", "Surrogate_0", "Optimizer_0", 1),
-    # 5 objectives, NSGA2, the transformers of the optimizer and of the surrogate are equal
+    # a GP of 5 objectives, its prediction holds a standard deviation next to each mean; NSGA2; the transformers of the
+    # optimizer and of the surrogate are equal
     "hierarchical_equal_transformers": (2, 1, "Model_0", "Surrogate", "Optimizer", 5),
 }
 MASKED_PARAMETER = "masked_parameter"  # a region built in the test, not taken from a test case
@@ -45,13 +45,7 @@ def _configurations(region, count, rng) -> pd.DataFrame:
 
 
 def _setup(model, surrogate_key, optimizer_key, region, objectives) -> Setup:
-    surrogate_description = copy.deepcopy(model[surrogate_key])
-    gaussian_process = surrogate_description["Instance"].get("GaussianProcessRegressor")
-    if gaussian_process:
-        # With the default noise term (1e-10) the kernel matrix of the fixed kernel is nearly singular, so rows predicted
-        # together and one by one differ by about 3e-5. A larger one keeps them equal up to rounding on any machine.
-        gaussian_process["Parameters"]["alpha"] = 1e-6
-    surrogate = SurrogateOrchestrator().get_surrogate(surrogate_description, region, objectives)
+    surrogate = SurrogateOrchestrator().get_surrogate(model[surrogate_key], region, objectives)
     optimizer = OptimizerOrchestrator().get_optimizer(model[optimizer_key], region, objectives)
 
     rng = np.random.default_rng(0)
@@ -96,7 +90,8 @@ def setup(request, get_experiment) -> Setup:
 def _fitness_of_an_individual(setup: Setup, x: np.ndarray) -> list:
     """
     The fitness of an individual step by step: put back the parameters left out of the search, transform the individual
-    back into the configuration it stands for, predict that configuration, transform the values and apply the signs.
+    back into the configuration it stands for, predict that configuration, transform the values, take the ranked
+    criteria and apply the signs.
     """
     params = list(setup.optimizer.params)
     for param, (value, position) in setup.optimizer.masked_params.items():
@@ -104,7 +99,9 @@ def _fitness_of_an_individual(setup: Setup, x: np.ndarray) -> list:
         x = np.insert(x, position, value)
     configuration = setup.optimizer._inverse_transform_configuration(pd.DataFrame([x], columns=params))
     prediction = setup.surrogate.predict(configuration.loc[0])
-    return (setup.optimizer._transform_values(prediction).values.flatten() * setup.problem.signs).tolist()
+    transformed = setup.optimizer._transform_values(prediction, setup.surrogate)
+    ranked = transformed[[criterion.name for criterion in setup.problem.criteria]]
+    return (ranked.values.flatten() * setup.problem.signs).tolist()
 
 
 class TestFitnessOfAPopulation:
@@ -181,4 +178,5 @@ class TestReportedPredictions:
 
         labels = [criterion.name for criterion in setup.optimizer.resolve_criteria(setup.surrogate)]
         predicted = setup.surrogate.predict_batch(result.drop(columns=labels))
-        np.testing.assert_allclose(result[labels].values, setup.optimizer._transform_values(predicted).values)
+        transformed = setup.optimizer._transform_values(predicted, setup.surrogate)
+        np.testing.assert_allclose(result[labels].values, transformed[labels].values)

@@ -29,8 +29,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import pandas as pd
-import numpy as np
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, Optional, Tuple
 
 from configuration_selection.model.value_transformer.acquisition_function_abs import AcquisitionFunction
 from core_entities.objectives import Criterion, Objectives
@@ -40,10 +39,17 @@ class TpeEi(AcquisitionFunction):
     def __init__(self, value_transformer_description: Dict, objectives: Objectives):
         super().__init__(value_transformer_description, objectives)
 
-    def transform_criteria(self, criteria: Optional[Sequence[Criterion]]) -> Tuple[Criterion, ...]:
+    def transform_criteria(self, criteria: Optional[Tuple[Criterion, ...]]) -> Tuple[Criterion, ...]:
         return (Criterion.derived("ratio", self.objectives, minimization=False),)
 
-    def transform(self, objective_function_values: pd.DataFrame) -> pd.DataFrame:
+    def prepare(self, criteria: Optional[Tuple[Criterion, ...]], measured_results: pd.DataFrame) -> None:
+        """
+        Prepares nothing: the ratio is computed from the prediction alone.
+        """
+        pass
+
+    def _transform(self, objective_function_values: pd.DataFrame,
+                   criteria: Optional[Tuple[Criterion, ...]]) -> pd.DataFrame:
         names = objective_function_values.columns.tolist()
         good = None
         bad = None
@@ -57,12 +63,6 @@ class TpeEi(AcquisitionFunction):
             raise ValueError("Check Tree Parzen Estimator implementation for output columns!")
 
         ratio = good / bad  # the higher, the better, whatever the direction of the objective
-
-        # Applies if prediction is infinity.
-        # right now, this happens because a KDE does not contain all values for a categorical parameter
-        # this cannot be fixed with the statsmodels KDE, so for now, we are just going to evaluate this one
-        # if the good_kde has a finite value, i.e. there is no config with that value in the bad kde, so it shouldn't be terrible.
-        ratio = np.where(~np.isfinite(ratio) & np.isfinite(good), good, ratio)
 
         result = pd.DataFrame({self.transform_criteria(None)[0].name: ratio})
 
